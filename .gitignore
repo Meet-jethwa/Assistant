@@ -1,0 +1,10 @@
+# Computer Agent Git Ignore
+traces/
+results/*.tmp
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/

@@ -1,0 +1,26 @@
+# docker-compose.yml — one command to build and run the fake computer.
+# WHY compose: easier than remembering a long `docker run` command with ports.
+
+services:
+  desktop:
+    build:
+      context: ./docker    # look for Dockerfile inside the docker/ folder
+    image: computer-agent-desktop:phase0
+    container_name: computer-agent
+    # Map container ports to your real computer's ports:
+    #   5900 = raw VNC (optional, for VNC clients)
+    #   6080 = noVNC web page (open this in a browser)
+    ports:
+      - "5900:5900"
+      - "6080:6080"
+    # Keep stdin open so we can later send commands into the container
+    stdin_open: true
+    tty: true
+    # shared memory: Firefox and Chrome need this or they crash
+    shm_size: "256mb"
+    # Mount the local project folder so edits on Windows reflect inside the container instantly
+    # Traces and code are directly shared without needing slow docker exec file transfers
+    working_dir: /app
+    volumes:
+      - .:/app
+    # 100% Offline and Private - No external API keys or Ollama needed

@@ -1,0 +1,4 @@
+# 100% Offline & Private dependencies (No external API keys or Ollama)
+pillow==10.4.0
+python-dotenv==1.0.1
+pydantic==2.8.2
