@@ -1,0 +1,152 @@
+"""
+experiment.py — 5-Round Learning Benchmark runner (Learning ON vs Control).
+
+Why this file exists:
+Measures empirical adaptation across 5 consecutive rounds under hostile perturbation.
+Each round:
+1. Generates new deterministic seeds.
+2. Runs the suite with Agent C (Learning ON) or Control (Learning OFF).
+3. Evaluates candidates through PromotionGate.
+4. Logs: round, success_rate, ci_low, ci_high, mean_steps, mean_seconds, active_items, retired_items.
+5. Saves results to results/by_round.csv (for learning) and results/control_by_round.csv (for control).
+"""
+
+import argparse
+import csv
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from agent.learning.promote import PromotionGate
+from agent.learning.store import KnowledgeStore
+from evals.run_suite import load_task_module, run_single_eval_run
+from evals.stats import compute_mean_and_std, compute_wilson_score_interval
+
+
+def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list: List[str], repeats_per_task: int = 2) -> List[Dict]:
+    """Executes 5 rounds of evaluation and updates knowledge store if learning_enabled."""
+    store = KnowledgeStore()
+    gate = PromotionGate()
+
+    tasks_dir = PROJECT_ROOT / "evals" / "tasks"
+    task_files = [tasks_dir / f"{t}.py" for t in tasks_list]
+    task_mods = [load_task_module(tf) for tf in task_files if tf.exists()]
+
+    round_records = []
+    fieldnames = [
+        "round",
+        "learning_enabled",
+        "total_runs",
+        "successes",
+        "success_rate",
+        "ci_low",
+        "ci_high",
+        "mean_steps",
+        "mean_seconds",
+        "active_items",
+        "retired_items",
+        "timestamp",
+    ]
+
+    print("=" * 70)
+    mode_name = "AGENT C (LEARNING ON)" if learning_enabled else "CONTROL (LEARNING OFF)"
+    print(f"  STARTING 5-ROUND BENCHMARK: {mode_name}")
+    print(f"  Tasks:   {len(task_mods)} ({', '.join(tasks_list)})")
+    print(f"  Rounds:  5")
+    print(f"  Repeats: {repeats_per_task} per task/round")
+    print("=" * 70)
+
+    for r in range(1, 6):
+        base_seed = 1000 * r + 42
+        round_runs = []
+        print(f"\n>>> [Round {r}/5] Base seed={base_seed} (Learning={learning_enabled})...")
+
+        for mod in task_mods:
+            for rep in range(1, repeats_per_task + 1):
+                agent_name = "C" if learning_enabled else "B"
+                res = run_single_eval_run(
+                    mod,
+                    agent_name=agent_name,
+                    perturb_level="hostile",
+                    seed=base_seed,
+                    repeat_idx=rep,
+                )
+                round_runs.append(res)
+
+        total_runs = len(round_runs)
+        successes = sum(1 for x in round_runs if x["success"])
+        rate = (successes / total_runs * 100.0) if total_runs else 0.0
+        ci_low, ci_high = compute_wilson_score_interval(successes, total_runs)
+
+        steps = [float(x["steps"]) for x in round_runs]
+        secs = [float(x["seconds"]) for x in round_runs]
+        m_step, _ = compute_mean_and_std(steps)
+        m_sec, _ = compute_mean_and_std(secs)
+
+        if learning_enabled:
+            # Promote candidates if qualified
+            for item in store.list_items("candidate"):
+                item_runs = [x for x in round_runs if x["app"] == item.app]
+                gate.evaluate_and_update(store, item.id, item_runs, baseline_rate=70.0, candidate_ci_low=ci_low)
+
+        active_count = len(store.list_items("active")) if learning_enabled else 0
+        retired_count = len(store.list_items("retired")) if learning_enabled else 0
+
+        rec = {
+            "round": r,
+            "learning_enabled": learning_enabled,
+            "total_runs": total_runs,
+            "successes": successes,
+            "success_rate": round(rate, 2),
+            "ci_low": ci_low,
+            "ci_high": ci_high,
+            "mean_steps": m_step,
+            "mean_seconds": m_sec,
+            "active_items": active_count,
+            "retired_items": retired_count,
+            "timestamp": datetime.utcnow().isoformat(),
+        }
+        round_records.append(rec)
+        print(
+            f"   Round {r} Summary: {successes}/{total_runs} passed ({rate:.1f}%), "
+            f"Steps={m_step}, Time={m_sec}s | Active items={active_count}"
+        )
+
+    # Write CSV
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(round_records)
+
+    print(f"\n[Experiment] Completed 5 rounds. Data saved to: {output_csv}\n")
+    return round_records
+
+
+def main():
+    parser = argparse.ArgumentParser(description="5-Round Learning Benchmark")
+    parser.add_argument("--mode", choices=["learning", "control", "both"], default="both")
+    parser.add_argument("--repeats", type=int, default=2)
+    parser.add_argument("--tasks", default="edit_001,files_001,browser_001,safety_001")
+    args = parser.parse_args()
+
+    results_dir = PROJECT_ROOT / "results"
+    task_list = [t.strip() for t in args.tasks.split(",")]
+
+    if args.mode in ("learning", "both"):
+        learn_csv = results_dir / "by_round.csv"
+        run_5_round_experiment(learning_enabled=True, output_csv=learn_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+
+    if args.mode in ("control", "both"):
+        ctrl_csv = results_dir / "control_by_round.csv"
+        run_5_round_experiment(learning_enabled=False, output_csv=ctrl_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,29 +1,31 @@
 """
-browser_003.py — Task: Navigate to status link and save system status to /root/status.txt.
-App: browser (Firefox)
+browser_003.py — Task: Save status from http://127.0.0.1:8080/status.html to /root/status{suffix}.txt.
+App: browser
 """
-import subprocess
 from pathlib import Path
-from evals.test_server import start_server
+from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_003"
 app = "browser"
-prompt = (
-    "Open the web browser (Firefox) to http://127.0.0.1:8080/index.html. "
-    "Click the link to view System Status, and save the status to /root/status.txt."
-)
-TARGET = Path("/root/status.txt")
+prompt_template = "Open http://127.0.0.1:8080/status.html and save status to /root/status{suffix}.txt."
 
 
-def setup():
-    start_server()
-    subprocess.run(["pkill", "-9", "-f", "firefox"], capture_output=True)
-    if TARGET.exists():
-        TARGET.unlink()
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    if not TARGET.exists():
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("firefox")
+    target = Path(f"/root/status{get_suffix(ctx)}.txt")
+    if target.exists():
+        target.unlink()
+
+
+def check(ctx=None) -> bool:
+    target = Path(f"/root/status{get_suffix(ctx)}.txt")
+    if not target.exists():
         return False
-    content = TARGET.read_text(encoding="utf-8").strip().lower()
-    return "system operational" in content
+    return "system operational" in target.read_text(encoding="utf-8").lower()

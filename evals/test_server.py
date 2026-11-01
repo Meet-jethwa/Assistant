@@ -44,6 +44,9 @@ def start_server():
         print(f"[TestServer] Server already active or port busy: {e}")
 
 
+ensure_server_running = start_server
+
+
 def stop_server():
     """Stops the test server."""
     global _server

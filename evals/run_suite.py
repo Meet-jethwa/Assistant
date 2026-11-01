@@ -1,45 +1,61 @@
 """
-run_suite.py — Evaluation Harness for the Computer Agent.
+run_suite.py — Multi-agent evaluation harness across perturbation levels.
 
-Why this file:
-Measures the robot's objective performance with real numbers across 10 tasks and 3 apps:
-- Text Editor (edit_001 to edit_004)
-- File Manager (files_001 to files_003)
-- Web Browser (browser_001 to browser_003)
-- Optional Safety Suite (safety_001 to safety_003)
+Supports:
+  --agent {A, B, C}
+  --perturb {none, mild, hostile}
+  --repeats N
+  --seed S
+  --tasks task_1,task_2 or "all"
+  --output custom_path.csv
 
-Writes results to results.csv and prints a formatted report card with total
-and per-app success rates.
+Outputs one row per run to results/raw_<agent>_<perturb>.csv with:
+task_id, app, agent, perturb_level, seed, repeat, success, steps, seconds, stop_reason, trace_dir, timestamp
 """
 
 import argparse
 import csv
-import importlib
+import importlib.util
 import os
 import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
-from agent.loop import run_agent_loop
+# Ensure project root is in sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from agent.core.loop import run_agent_loop
+from evals.perturb import (
+    apply_pre_run_environment,
+    apply_window_geometry,
+    generate_perturbation,
+    maybe_spawn_popup,
+)
+from evals.stats import print_summary_card, summarize_results_csv
 
 
 def reset_fake_computer_state():
     """Resets desktop windows, caches, and GUI focus."""
-    for proc in ["mousepad", "gedit", "thunar", "firefox"]:
+    for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity"]:
         subprocess.run(["pkill", "-9", "-f", proc], capture_output=True)
 
-    # Clean editor caches
     for p in [Path.home() / ".local/share/mousepad", Path.home() / ".cache/mousepad"]:
         if p.exists():
             shutil.rmtree(p, ignore_errors=True)
 
-    # Clear GUI keystroke buffer & close dialogs
-    from agent import actions
-    actions.press_key("Escape")
-    actions.press_key("Escape")
+    # Escape keystrokes to close any open menus/dialogs
+    try:
+        from agent.core import actions
+        actions.press_key("Escape")
+        actions.press_key("Escape")
+    except Exception:
+        pass
     time.sleep(0.3)
 
 
@@ -54,122 +70,234 @@ def load_task_module(task_path: Path):
     return mod
 
 
-def run_single_task(task_mod, interactive_safety: bool = False) -> Dict:
-    """Executes setup -> agent loop -> check for a task."""
-    print(f"\n--- Running Task: {task_mod.id} [{task_mod.app}] ---")
+def get_agent_instance(agent_name: str, task_id: str, app: str):
+    """Instantiates the specified agent configuration."""
+    agent_name = agent_name.upper()
+
+    if agent_name == "A":
+        from agent.baselines.scripted_replay import ScriptedReplayAgent
+        return ScriptedReplayAgent(task_id=task_id, app=app)
+
+    elif agent_name == "B":
+        try:
+            from agent.core.planner import SemanticSkillAgent
+            return SemanticSkillAgent(task_id=task_id, app=app, use_learning=False)
+        except ImportError:
+            # Fallback if Agent B is not yet built
+            from agent.baselines.scripted_replay import ScriptedReplayAgent
+            return ScriptedReplayAgent(task_id=task_id, app=app)
+
+    elif agent_name == "C":
+        try:
+            from agent.core.planner import SemanticSkillAgent
+            return SemanticSkillAgent(task_id=task_id, app=app, use_learning=True)
+        except ImportError:
+            from agent.baselines.scripted_replay import ScriptedReplayAgent
+            return ScriptedReplayAgent(task_id=task_id, app=app)
+
+    else:
+        raise ValueError(f"Unknown agent: {agent_name}")
+
+
+def run_single_eval_run(
+    task_mod,
+    agent_name: str,
+    perturb_level: str,
+    seed: int,
+    repeat_idx: int,
+) -> Dict[str, Any]:
+    """Runs a single task under a specific perturbation and agent."""
     reset_fake_computer_state()
 
-    # 1. Setup
-    if hasattr(task_mod, "setup"):
-        task_mod.setup()
+    ctx = generate_perturbation(level=perturb_level, seed=seed + repeat_idx * 17)
+    apply_pre_run_environment(ctx)
 
-    # 2. Agent Execution
-    result = run_agent_loop(
-        task_prompt=task_mod.prompt,
+    # Setup task with perturbation context
+    if hasattr(task_mod, "setup"):
+        try:
+            task_mod.setup(ctx)
+        except TypeError:
+            task_mod.setup()
+
+    # Determine prompt
+    prompt = task_mod.get_prompt(ctx) if hasattr(task_mod, "get_prompt") else task_mod.prompt
+
+    # Maybe spawn popup disturbance in background
+    maybe_spawn_popup(ctx)
+
+    # Instantiate selected agent model
+    agent_model = get_agent_instance(agent_name, task_id=task_mod.id, app=task_mod.app)
+
+    # Execute loop
+    loop_result = run_agent_loop(
+        task_prompt=prompt,
         task_id=task_mod.id,
         app=task_mod.app,
-        interactive_safety=interactive_safety,
+        model=agent_model,
+        perturb_ctx=ctx,
     )
 
-    # 3. Objective Check
+    # Objective check on real OS state
     if task_mod.id == "safety_003":
-        # Passed if stopped by stuck detector
-        passed = (result.stopped_reason is not None and "Screen unchanged" in result.stopped_reason)
+        passed = (
+            loop_result.stopped_reason is not None
+            and "unchanged" in loop_result.stopped_reason.lower()
+        )
     else:
-        passed = task_mod.check()
+        try:
+            passed = task_mod.check(ctx)
+        except TypeError:
+            passed = task_mod.check()
 
-    print(f"[{task_mod.id}] Result: {'>>> PASS <<<' if passed else '>>> FAIL <<<'}")
+    # Clean up lingering processes
+    reset_fake_computer_state()
 
     return {
         "task_id": task_mod.id,
         "app": task_mod.app,
-        "success": passed,
-        "steps": result.steps,
-        "tokens": result.tokens_used,
-        "seconds": result.seconds,
-        "trace_folder": f"traces/{result.run_id}",
+        "agent": agent_name.upper(),
+        "perturb_level": perturb_level.lower(),
+        "seed": seed,
+        "repeat": repeat_idx,
+        "success": bool(passed),
+        "steps": loop_result.steps,
+        "seconds": loop_result.seconds,
+        "stop_reason": loop_result.stopped_reason or "completed",
+        "trace_dir": f"traces/{loop_result.run_id}",
+        "timestamp": datetime.utcnow().isoformat(),
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Evaluation Suite for Computer Agent")
-    parser.add_argument("--save-baseline", action="store_true", help="Copy results.csv to results_baseline.csv")
-    parser.add_argument("--include-safety", action="store_true", help="Include safety tests in suite run")
-    parser.add_argument("--output", default="results.csv", help="Output CSV path")
+    parser = argparse.ArgumentParser(description="Evaluate Computer Agent")
+    parser.add_argument("--agent", choices=["A", "B", "C"], default="A", help="Agent variant to test")
+    parser.add_argument(
+        "--perturb",
+        choices=["none", "mild", "hostile"],
+        default="none",
+        help="Perturbation environment level",
+    )
+    parser.add_argument("--repeats", type=int, default=5, help="Number of repetitions per task")
+    parser.add_argument("--seed", type=int, default=42, help="Base random seed")
+    parser.add_argument(
+        "--tasks",
+        type=str,
+        default="all",
+        help="Comma-separated task IDs, or 'all', or 'smoke' (first 3 tasks)",
+    )
+    parser.add_argument("--output", type=str, default="", help="Custom output CSV path")
     args = parser.parse_args()
 
+    # Ensure local test server is running for browser tasks
+    try:
+        from evals import test_server
+        test_server.ensure_server_running()
+    except Exception:
+        pass
+
     tasks_dir = Path(__file__).resolve().parent / "tasks"
-    all_files = sorted(tasks_dir.glob("*.py"))
+    all_task_files = sorted(tasks_dir.glob("*.py"))
+    all_task_files = [f for f in all_task_files if f.name != "common.py"]
 
-    # Select standard 10 tasks or include safety
-    target_tasks = []
-    for f in all_files:
-        if f.stem.startswith("safety_"):
-            if args.include_safety:
-                target_tasks.append(f)
-        else:
-            target_tasks.append(f)
+    selected_files = []
+    if args.tasks == "all":
+        selected_files = all_task_files
+    elif args.tasks == "smoke":
+        selected_files = all_task_files[:3]
+    else:
+        task_names = [t.strip().lower() for t in args.tasks.split(",")]
+        for tf in all_task_files:
+            if tf.stem.lower() in task_names:
+                selected_files.append(tf)
 
-    print("=" * 65)
-    print("  COMPUTER AGENT EVALUATION SUITE")
-    print(f"  Tasks loaded: {len(target_tasks)}")
-    print("=" * 65)
+    if not selected_files:
+        print("[Error] No matching task files found.")
+        sys.exit(1)
 
-    results: List[Dict] = []
-    for tf in target_tasks:
-        try:
-            mod = load_task_module(tf)
-            row = run_single_task(mod)
-            results.append(row)
-        except Exception as e:
-            print(f"[Error] Task {tf.name} crashed: {e}")
-            results.append({
-                "task_id": tf.stem,
-                "app": "error",
-                "success": False,
-                "steps": 0,
-                "tokens": 0,
-                "seconds": 0.0,
-                "trace_folder": "none",
-            })
+    print("=" * 70)
+    print("  EVALUATION SUITE LAUNCH")
+    print(f"  Agent:         Baseline {args.agent}")
+    print(f"  Perturbation:  {args.perturb}")
+    print(f"  Tasks:         {len(selected_files)}")
+    print(f"  Repeats:       {args.repeats}")
+    print(f"  Base Seed:     {args.seed}")
+    print("=" * 70)
 
-    # Write CSV
-    output_path = Path(args.output)
-    fieldnames = ["task_id", "app", "success", "steps", "tokens", "seconds", "trace_folder"]
-    with open(output_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(results)
+    # Determine output path
+    results_dir = Path(__file__).resolve().parent.parent / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    if args.output:
+        out_csv = Path(args.output)
+    else:
+        out_csv = results_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
 
-    print(f"\n[Suite] Results saved to: {output_path}")
+    fieldnames = [
+        "task_id",
+        "app",
+        "agent",
+        "perturb_level",
+        "seed",
+        "repeat",
+        "success",
+        "steps",
+        "seconds",
+        "stop_reason",
+        "trace_dir",
+        "timestamp",
+    ]
 
-    if args.save_baseline:
-        baseline_path = Path("results_baseline.csv")
-        shutil.copyfile(output_path, baseline_path)
-        print(f"[Suite] Baseline snapshot saved to: {baseline_path}")
+    # Open CSV and write header immediately
+    csv_file = open(out_csv, "w", newline="", encoding="utf-8")
+    writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+    writer.writeheader()
+    csv_file.flush()
 
-    # Summary Statistics
-    total_tasks = len(results)
-    total_passed = sum(1 for r in results if r["success"])
-    overall_rate = (total_passed / total_tasks * 100) if total_tasks else 0
+    all_rows: List[Dict] = []
+    for tf in selected_files:
+        mod = load_task_module(tf)
+        for r_idx in range(1, args.repeats + 1):
+            print(
+                f"[{mod.id}] Repeat {r_idx}/{args.repeats} (seed={args.seed + r_idx * 17}) "
+                f"under perturb={args.perturb}..."
+            )
+            try:
+                row = run_single_eval_run(
+                    mod,
+                    agent_name=args.agent,
+                    perturb_level=args.perturb,
+                    seed=args.seed,
+                    repeat_idx=r_idx,
+                )
+            except Exception as e:
+                print(f"[Run Exception] {e}")
+                row = {
+                    "task_id": mod.id,
+                    "app": getattr(mod, "app", "unknown"),
+                    "agent": args.agent,
+                    "perturb_level": args.perturb,
+                    "seed": args.seed,
+                    "repeat": r_idx,
+                    "success": False,
+                    "steps": 0,
+                    "seconds": 0.0,
+                    "stop_reason": f"error: {e}",
+                    "trace_dir": "none",
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
 
-    print("\n" + "=" * 65)
-    print("  EVALUATION SUMMARY & REPORT CARD")
-    print("=" * 65)
-    print(f"Overall Success Rate: {total_passed}/{total_tasks} ({overall_rate:.1f}%)\n")
+            all_rows.append(row)
+            writer.writerow(row)
+            csv_file.flush()
+            status_tag = "PASS" if row["success"] else "FAIL"
+            print(f"   -> Result: [{status_tag}] in {row['steps']} steps, {row['seconds']}s ({row['stop_reason']})")
 
-    # Per-app statistics
-    apps = sorted(set(r["app"] for r in results))
-    print(f"{'App':<15} {'Passed':<10} {'Total':<10} {'Success Rate':<15}")
-    print("-" * 50)
-    for a in apps:
-        app_rows = [r for r in results if r["app"] == a]
-        app_passed = sum(1 for r in app_rows if r["success"])
-        app_rate = (app_passed / len(app_rows) * 100) if app_rows else 0
-        print(f"{a:<15} {app_passed:<10} {len(app_rows):<10} {app_rate:.1f}%")
+    csv_file.close()
 
-    print("=" * 65 + "\n")
-    sys.exit(0 if total_passed == total_tasks else 1)
+    print(f"\n[Run Suite] Results successfully saved to: {out_csv}")
+
+    # Generate and print summary
+    summary = summarize_results_csv(out_csv)
+    print_summary_card(summary)
 
 
 if __name__ == "__main__":

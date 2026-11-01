@@ -26,6 +26,7 @@ Pass an instance as `model=YourModel(...)` to run_agent_loop().
 
 import json
 import os
+import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -81,6 +82,13 @@ def _execute_action(action_dict: Dict[str, Any]) -> Dict[str, Any]:
     elif act_type == "wait":
         return actions.wait(action_dict.get("duration", 1.0))
 
+    elif act_type == "launch":
+        cmd = action_dict.get("command", "")
+        if cmd:
+            subprocess.Popen(cmd, shell=True)
+            return {"ok": True, "launched": cmd}
+        return {"ok": False, "error": "No command specified"}
+
     elif act_type == "scroll":
         coord = action_dict.get("coordinate", [640, 400])
         direction = action_dict.get("direction", "down")
@@ -99,6 +107,8 @@ def run_agent_loop(
     app: Optional[str] = None,
     interactive_safety: bool = False,
     enable_guards: bool = True,
+    model: Optional[Any] = None,
+    perturb_ctx: Optional[Any] = None,
 ) -> LoopResult:
     """Runs the full look-think-guard-act-record cycle offline."""
     if not run_id:
@@ -115,7 +125,8 @@ def run_agent_loop(
     relevant_cards = []
     applied_card_ids = []
 
-    model = ScriptedBaseline(task_id=task_id, app=app)
+    if model is None:
+        model = ScriptedBaseline(task_id=task_id, app=app)
     step_cap = guards.StepCap(max_steps=max_steps)
     time_cap = guards.TimeCap(max_seconds=120.0)
     stuck_detector = guards.StuckDetector(threshold_steps=4)
@@ -215,6 +226,13 @@ def run_agent_loop(
 
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
+        if perturb_ctx and getattr(perturb_ctx, "level", "none") in ("mild", "hostile"):
+            try:
+                from evals.perturb import apply_window_geometry
+                for w_name in ["mousepad", "gedit", "thunar", "firefox"]:
+                    apply_window_geometry(w_name, perturb_ctx)
+            except Exception:
+                pass
 
         # 6. RECORD (Diary entry)
         trace_entry = {
@@ -226,6 +244,8 @@ def run_agent_loop(
             "thought": action_decision.get("thought"),
             "policy_decision": p_decision.value,
             "policy_reason": p_reason,
+            "resolver_strategy": action_decision.get("resolver_strategy"),
+            "resolver_confidence": action_decision.get("resolver_confidence"),
             "applied_cards": applied_card_ids,
             "task_prompt": task_prompt,
             "app": app or "desktop",

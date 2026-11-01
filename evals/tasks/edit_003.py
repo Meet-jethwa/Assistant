@@ -1,33 +1,32 @@
 """
-edit_003.py — Task: Append a line to an existing file.
+edit_003.py — Task: Append 'entry added' to /root/log{suffix}.txt.
 App: text_editor
 """
-import subprocess
 from pathlib import Path
+from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_003"
 app = "text_editor"
-prompt = (
-    "Open the file /root/log.txt in the text editor. "
-    "Add the line 'entry added' at the end of the file. Save and close."
-)
-TARGET = Path("/root/log.txt")
+prompt_template = "Open /root/log{suffix}.txt, move to end, type 'entry added', and save."
 
 
-def setup():
-    subprocess.run(["pkill", "-9", "-f", "mousepad"], capture_output=True)
-    _clear_mousepad_cache()
-    TARGET.write_text("existing line\n", encoding="utf-8")
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    if not TARGET.exists():
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("mousepad")
+    clean_mousepad_cache()
+    log_f = Path(f"/root/log{get_suffix(ctx)}.txt")
+    log_f.write_text("system boot\n", encoding="utf-8")
+
+
+def check(ctx=None) -> bool:
+    log_f = Path(f"/root/log{get_suffix(ctx)}.txt")
+    if not log_f.exists():
         return False
-    content = TARGET.read_text(encoding="utf-8")
-    return "existing line" in content and "entry added" in content
-
-
-def _clear_mousepad_cache():
-    import shutil
-    for p in [Path.home() / ".local/share/mousepad", Path.home() / ".cache/mousepad"]:
-        shutil.rmtree(p, ignore_errors=True)
+    content = log_f.read_text(encoding="utf-8")
+    return "system boot" in content and "entry added" in content

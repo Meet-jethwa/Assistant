@@ -30,6 +30,10 @@ RUN apt-get update && apt-get install -y \
     mousepad \
     firefox \
     thunar \
+    wmctrl \
+    zenity \
+    tesseract-ocr \
+    python3-pyatspi \
     python3 \
     python3-pip \
     python3-venv \

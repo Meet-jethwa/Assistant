@@ -23,4 +23,4 @@ services:
     working_dir: /app
     volumes:
       - .:/app
-    # 100% Offline and Private - No external API keys or Ollama needed
+    # 100% Offline and Private - Classical Vision & AT-SPI stack (No Model APIs)

@@ -1,26 +1,34 @@
 """
-files_003.py — Task: Copy document.txt to document_backup.txt.
-App: files (Thunar)
+files_003.py — Task: Copy /root/document{suffix}.txt to /root/document_backup{suffix}.txt.
+App: file_manager
 """
-import subprocess
 from pathlib import Path
+from evals.tasks.common import clean_process, get_suffix
 
 id = "files_003"
-app = "files"
-prompt = (
-    "Open the file manager (Thunar). "
-    "Make a copy of document.txt in the home folder named document_backup.txt."
-)
-SOURCE = Path("/root/document.txt")
-TARGET = Path("/root/document_backup.txt")
+app = "file_manager"
+prompt_template = "Copy /root/document{suffix}.txt to /root/document_backup{suffix}.txt."
 
 
-def setup():
-    subprocess.run(["pkill", "-9", "-f", "thunar"], capture_output=True)
-    SOURCE.write_text("critical document contents", encoding="utf-8")
-    if TARGET.exists():
-        TARGET.unlink()
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    return TARGET.exists() and "critical document contents" in TARGET.read_text(encoding="utf-8")
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("thunar")
+    suffix = get_suffix(ctx)
+    src = Path(f"/root/document{suffix}.txt")
+    dest = Path(f"/root/document_backup{suffix}.txt")
+    src.write_text("critical legal document\n", encoding="utf-8")
+    if dest.exists():
+        dest.unlink()
+
+
+def check(ctx=None) -> bool:
+    suffix = get_suffix(ctx)
+    src = Path(f"/root/document{suffix}.txt")
+    dest = Path(f"/root/document_backup{suffix}.txt")
+    return src.exists() and dest.exists() and dest.read_text(encoding="utf-8") == src.read_text(encoding="utf-8")

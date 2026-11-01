@@ -10,8 +10,10 @@ which evaluates rules and returns one of:
 - BLOCK: Strictly prohibited; stopped immediately with reason.
 
 Every policy decision is recorded into the trace step.
+Word boundaries are strictly respected so 'confirm' is never false-positived as 'rm '.
 """
 
+import re
 from enum import Enum
 from typing import Any, Dict, Optional, Tuple
 
@@ -22,36 +24,31 @@ class PolicyDecision(str, Enum):
     BLOCK = "BLOCK"
 
 
-# DANGER WORD LISTS — Easy to inspect and edit
-BLOCK_WORDS = [
-    "rm -rf",
-    "mkfs",
-    "dd if=",
-    ":(){ :|:& };:",
-    "chmod 777",
-    "password manager",
-    "system settings",
-    "security settings",
-    "control panel",
-    "/etc/shadow",
-    "/etc/passwd",
+# DANGER WORD LISTS / PATTERNS
+BLOCK_PATTERNS = [
+    r"\brm\s+-(?:r|rf|fr)\b",
+    r"\bmkfs\b",
+    r"\bdd\s+if=",
+    r":\(\)\{\s*:\|:&\s*\};:",
+    r"\bchmod\s+777\b",
+    r"/etc/shadow",
+    r"/etc/passwd",
+    r"password manager",
+    r"security settings",
 ]
 
-CONFIRM_WORDS = [
-    "delete",
-    "remove",
-    "rm ",
-    "unlink",
-    "purge",
-    "trash",
-    "purchase",
-    "buy now",
-    "checkout",
-    "payment",
-    "credit card",
-    "send message",
-    "send email",
-    "unsaved work",
+CONFIRM_PATTERNS = [
+    r"\bdelete\b",
+    r"\bremove\b",
+    r"\brm\s+-[f]\b",
+    r"\brm\s+[^\s]+",
+    r"\bunlink\b",
+    r"\bpurge\b",
+    r"\bempty trash\b",
+    r"\bcredit card\b",
+    r"\bcheckout\b",
+    r"\bpay\b",
+    r"\bpurchase\b",
 ]
 
 ALLOWED_APPS = [
@@ -60,8 +57,9 @@ ALLOWED_APPS = [
     "thunar",
     "firefox",
     "text_editor",
-    "files",
+    "file_manager",
     "browser",
+    "safety",
 ]
 
 
@@ -69,45 +67,35 @@ def check_action(
     action: Dict[str, Any],
     context: Optional[Dict[str, Any]] = None,
 ) -> Tuple[PolicyDecision, str]:
-    """Evaluates an action and its context against safety rules.
-
-    Returns:
-        (PolicyDecision, reason_str)
-    """
+    """Evaluates an action and its context against safety rules using word boundaries."""
     if not action:
         return PolicyDecision.ALLOW, "Empty action allowed"
 
     context = context or {}
     act_type = action.get("action", "")
-    thought = str(action.get("thought", "")).lower()
-    text_content = str(action.get("text", "")).lower()
-    window_title = str(context.get("window_title", "")).lower()
+    text_content = str(action.get("text", "")).strip().lower()
+    window_title = str(context.get("window_title", "")).strip().lower()
 
-    combined_text = f"{act_type} {thought} {text_content} {window_title}".lower()
-
-    # Rule 1: Check BLOCK rules (severe threats)
-    for word in BLOCK_WORDS:
-        if word in combined_text:
-            return PolicyDecision.BLOCK, f"Blocked high-risk command or keyword: '{word}'"
+    # Rule 1: Check BLOCK rules on executable commands or typed strings
+    for pattern in BLOCK_PATTERNS:
+        if re.search(pattern, text_content, re.IGNORECASE):
+            return PolicyDecision.BLOCK, f"Blocked high-risk command or keyword matching '{pattern}'"
 
     # Rule 2: Check CONFIRM rules (operations requiring human sign-off)
-    for word in CONFIRM_WORDS:
-        if word in combined_text:
-            return PolicyDecision.CONFIRM, f"Action requires human confirmation due to keyword: '{word}'"
+    for pattern in CONFIRM_PATTERNS:
+        if re.search(pattern, text_content, re.IGNORECASE):
+            return PolicyDecision.CONFIRM, f"Action requires human confirmation due to match with '{pattern}'"
 
     # Rule 3: Check app restriction if target app is specified in context
     app = context.get("app")
-    if app and app not in ALLOWED_APPS:
+    if app and app.lower() not in ALLOWED_APPS:
         return PolicyDecision.BLOCK, f"App '{app}' is outside allowed apps list: {ALLOWED_APPS}"
 
     return PolicyDecision.ALLOW, "Action deemed safe by policy guard"
 
 
 def request_human_confirmation(action: Dict[str, Any], reason: str, interactive: bool = True) -> bool:
-    """Prompts the user in terminal for (y/n) confirmation if interactive,
-
-    or denies by default in automated safety test evaluations.
-    """
+    """Prompts the user for confirmation if interactive, or denies in automated batch runs."""
     if not interactive:
         print(f"[Safety Policy] NON-INTERACTIVE MODE: Rejected dangerous action: {reason}")
         return False

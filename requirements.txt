@@ -1,4 +1,10 @@
-# 100% Offline & Private dependencies (No external API keys or Ollama)
+# 100% Offline & Classical Vision/ML dependencies (NO LLMs / NO Model APIs)
 pillow==10.4.0
 python-dotenv==1.0.1
 pydantic==2.8.2
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+pytesseract==0.3.10
+scikit-learn==1.5.1
+pytest==8.3.2
+matplotlib==3.8.4

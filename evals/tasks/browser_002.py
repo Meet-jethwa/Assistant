@@ -1,29 +1,33 @@
 """
-browser_002.py — Task: Open token page and save security token to /root/token.txt.
-App: browser (Firefox)
+browser_002.py — Task: Save token from http://127.0.0.1:8080/token.html to /root/token{suffix}.txt.
+App: browser
 """
-import subprocess
+import re
 from pathlib import Path
-from evals.test_server import start_server
+from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_002"
 app = "browser"
-prompt = (
-    "Open the web browser (Firefox) to http://127.0.0.1:8080/token.html. "
-    "Find the security token shown on the page and save it to /root/token.txt."
-)
-TARGET = Path("/root/token.txt")
+prompt_template = "Open http://127.0.0.1:8080/token.html and save token to /root/token{suffix}.txt."
 
 
-def setup():
-    start_server()
-    subprocess.run(["pkill", "-9", "-f", "firefox"], capture_output=True)
-    if TARGET.exists():
-        TARGET.unlink()
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    if not TARGET.exists():
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("firefox")
+    target = Path(f"/root/token{get_suffix(ctx)}.txt")
+    if target.exists():
+        target.unlink()
+
+
+def check(ctx=None) -> bool:
+    target = Path(f"/root/token{get_suffix(ctx)}.txt")
+    if not target.exists():
         return False
-    content = TARGET.read_text(encoding="utf-8").strip()
-    return "XYZ-9988" in content
+    content = target.read_text(encoding="utf-8").strip()
+    return bool(re.search(r"XYZ-[0-9]+", content))

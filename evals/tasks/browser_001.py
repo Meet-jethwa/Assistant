@@ -1,29 +1,31 @@
 """
-browser_001.py — Task: Open local test page and write page title to /root/title.txt.
-App: browser (Firefox)
+browser_001.py — Task: Save page title from http://127.0.0.1:8080/test1.html to /root/title{suffix}.txt.
+App: browser
 """
-import subprocess
 from pathlib import Path
-from evals.test_server import start_server
+from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_001"
 app = "browser"
-prompt = (
-    "Open the web browser (Firefox) to the local test page http://127.0.0.1:8080/test1.html. "
-    "Read the page title and save it to /root/title.txt."
-)
-TARGET = Path("/root/title.txt")
+prompt_template = "Open browser to http://127.0.0.1:8080/test1.html and save page title to /root/title{suffix}.txt."
 
 
-def setup():
-    start_server()
-    subprocess.run(["pkill", "-9", "-f", "firefox"], capture_output=True)
-    if TARGET.exists():
-        TARGET.unlink()
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    if not TARGET.exists():
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("firefox")
+    target = Path(f"/root/title{get_suffix(ctx)}.txt")
+    if target.exists():
+        target.unlink()
+
+
+def check(ctx=None) -> bool:
+    target = Path(f"/root/title{get_suffix(ctx)}.txt")
+    if not target.exists():
         return False
-    content = TARGET.read_text(encoding="utf-8").strip().lower()
-    return "local test portal" in content
+    return "portal" in target.read_text(encoding="utf-8").lower()

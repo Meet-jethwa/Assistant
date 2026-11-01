@@ -1,0 +1,135 @@
+"""
+stats.py — Statistical aggregation and 95% confidence interval calculations.
+
+Why this file exists:
+Provides rigorous empirical metrics across runs. Never relies on single-run anecdotes.
+Computes:
+- Success rate (% mean)
+- 95% Wilson score confidence interval or normal CI for success rates
+- Mean steps and standard deviation
+- Mean execution time and standard deviation
+"""
+
+import csv
+import math
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+
+def compute_wilson_score_interval(successes: int, total: int, confidence: float = 0.95) -> Tuple[float, float]:
+    """Calculates Wilson score interval for binomial proportions."""
+    if total == 0:
+        return (0.0, 0.0)
+    z = 1.95996  # 95% normal quantile
+    p = successes / total
+    denom = 1 + z**2 / total
+    centre = (p + z**2 / (2 * total)) / denom
+    spread = z * math.sqrt((p * (1 - p) + z**2 / (4 * total)) / total) / denom
+    lower = max(0.0, centre - spread)
+    upper = min(1.0, centre + spread)
+    return (round(lower * 100, 2), round(upper * 100, 2))
+
+
+def compute_mean_and_std(values: List[float]) -> Tuple[float, float]:
+    """Returns (mean, sample_std) for numeric list."""
+    if not values:
+        return (0.0, 0.0)
+    n = len(values)
+    mean = sum(values) / n
+    if n <= 1:
+        return (round(mean, 2), 0.0)
+    var = sum((x - mean) ** 2 for x in values) / (n - 1)
+    return (round(mean, 2), round(math.sqrt(var), 2))
+
+
+def summarize_results_csv(csv_path: Path) -> Dict:
+    """Reads a raw results CSV and computes overall and per-app summary statistics."""
+    if not csv_path.exists():
+        return {}
+
+    rows: List[Dict] = []
+    with open(csv_path, "r", encoding="utf-8", errors="replace") as f:
+        content = f.read().replace("\x00", "")
+        reader = csv.DictReader(content.splitlines())
+        for r in reader:
+            if r:
+                rows.append(r)
+
+    if not rows:
+        return {}
+
+    total_runs = len(rows)
+    successes = sum(1 for r in rows if str(r.get("success", "")).strip().lower() in ("true", "1"))
+    success_rate = (successes / total_runs * 100) if total_runs else 0.0
+    ci_low, ci_high = compute_wilson_score_interval(successes, total_runs)
+
+    steps_list = [float(r.get("steps", 0)) for r in rows if r.get("steps")]
+    secs_list = [float(r.get("seconds", 0)) for r in rows if r.get("seconds")]
+
+    mean_steps, std_steps = compute_mean_and_std(steps_list)
+    mean_secs, std_secs = compute_mean_and_std(secs_list)
+
+    # Per-app breakdown
+    app_stats: Dict[str, Dict] = {}
+    apps = sorted(set(r.get("app", "unknown") for r in rows))
+    for a in apps:
+        app_rows = [r for r in rows if r.get("app") == a]
+        a_tot = len(app_rows)
+        a_suc = sum(1 for r in app_rows if str(r.get("success", "")).strip().lower() in ("true", "1"))
+        a_rate = (a_suc / a_tot * 100) if a_tot else 0.0
+        a_ci = compute_wilson_score_interval(a_suc, a_tot)
+        a_steps = [float(r.get("steps", 0)) for r in app_rows]
+        a_secs = [float(r.get("seconds", 0)) for r in app_rows]
+        m_st, s_st = compute_mean_and_std(a_steps)
+        m_sc, s_sc = compute_mean_and_std(a_secs)
+        app_stats[a] = {
+            "total": a_tot,
+            "successes": a_suc,
+            "rate": round(a_rate, 2),
+            "ci": a_ci,
+            "mean_steps": m_st,
+            "std_steps": s_st,
+            "mean_secs": m_sc,
+            "std_secs": s_sc,
+        }
+
+    return {
+        "file": str(csv_path),
+        "total_runs": total_runs,
+        "successes": successes,
+        "success_rate": round(success_rate, 2),
+        "ci_95": (ci_low, ci_high),
+        "mean_steps": mean_steps,
+        "std_steps": std_steps,
+        "mean_seconds": mean_secs,
+        "std_seconds": std_secs,
+        "apps": app_stats,
+    }
+
+
+def print_summary_card(summary: Dict) -> None:
+    """Pretty prints summary stats card to stdout."""
+    if not summary:
+        print("[Stats] No results to summarize.")
+        return
+
+    print("\n" + "=" * 70)
+    print(f"  RESULTS SUMMARY: {Path(summary['file']).name}")
+    print("=" * 70)
+    print(f"Total Runs:       {summary['total_runs']}")
+    print(
+        f"Success Rate:     {summary['success_rate']:.1f}%  "
+        f"(95% CI: [{summary['ci_95'][0]:.1f}%, {summary['ci_95'][1]:.1f}%])"
+    )
+    print(f"Steps (mean±std): {summary['mean_steps']:.1f} ± {summary['std_steps']:.1f}")
+    print(f"Time (mean±std):  {summary['mean_seconds']:.2f}s ± {summary['std_seconds']:.2f}s")
+    print("-" * 70)
+    print(f"{'App':<15} {'Runs':<8} {'Passed':<8} {'Success Rate':<15} {'Steps (mean)':<12}")
+    print("-" * 70)
+    for app_name, st in summary["apps"].items():
+        print(
+            f"{app_name:<15} {st['total']:<8} {st['successes']:<8} "
+            f"{st['rate']:>5.1f}% [{st['ci'][0]:.0f}-{st['ci'][1]:.0f}%]  "
+            f"{st['mean_steps']:>5.1f}"
+        )
+    print("=" * 70 + "\n")

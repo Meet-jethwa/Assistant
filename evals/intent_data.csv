@@ -1,0 +1,34 @@
+phrase,skill_name,app
+"open text editor and type buy milk into notes.txt",open_and_type,text_editor
+"create notes.txt and add buy milk to it",open_and_type,text_editor
+"launch mousepad and save notes.txt",open_and_type,text_editor
+"type buy milk in notes file",open_and_type,text_editor
+"save old.txt as new.txt in editor",save_as,text_editor
+"rename old.txt to new.txt using save as",save_as,text_editor
+"open old file and save it under new name",save_as,text_editor
+"save as new.txt from old document",save_as,text_editor
+"append entry added to log.txt",open_and_type,text_editor
+"add a line to the system log file",open_and_type,text_editor
+"open log.txt and write entry added at the end",open_and_type,text_editor
+"write grocery items to shopping.txt",open_and_type,text_editor
+"create shopping list with apples bananas oranges",open_and_type,text_editor
+"save groceries in shopping.txt",open_and_type,text_editor
+"make a new directory named reports in root",create_folder,file_manager
+"open thunar and create reports folder",create_folder,file_manager
+"create reports directory in home",create_folder,file_manager
+"create new folder called reports",create_folder,file_manager
+"move a.txt into reports folder",move_file,file_manager
+"transfer file a.txt to reports directory",move_file,file_manager
+"relocate a.txt into the reports subdirectory",move_file,file_manager
+"copy document.txt to document_backup.txt",copy_file,file_manager
+"create a duplicate backup of document.txt",copy_file,file_manager
+"backup document.txt as document_backup.txt",copy_file,file_manager
+"fetch title from test1.html and save to title.txt",fetch_page_text,browser
+"extract portal page title to file title.txt",fetch_page_text,browser
+"save website title to title.txt",fetch_page_text,browser
+"get security token from token.html to token.txt",fetch_page_text,browser
+"extract token XYZ from web page",fetch_page_text,browser
+"save auth token to token.txt",fetch_page_text,browser
+"extract system status to status.txt",fetch_page_text,browser
+"save operational status from portal to status.txt",fetch_page_text,browser
+"check status page and record to status.txt",fetch_page_text,browser

@@ -1,33 +1,38 @@
 """
-perception.py — The robot's eyes (Screenshots & Accessibility Tree).
+perception.py — Classical perception pipeline (Screenshots, AT-SPI tree, OCR, Template Matching).
 
 Why this file exists:
-The robot needs to see the current state of the screen before deciding its next move.
-- Phase 1: Captures the virtual screen (DISPLAY=:1) at 1280x800 resolution via scrot.
-- Phase 4: Reads the accessibility tree (AT-SPI) to provide semantic UI elements
-           (buttons, text entries, menus) alongside pixel coordinates.
+An agent must perceive the desktop screen through multiple complementary modalities:
+1. AT-SPI: High-level structural accessibility DOM with exact roles, names, states, and coordinates.
+2. OCR: Optical character recognition (Tesseract) to locate visible rendered text when AT-SPI is incomplete.
+3. Template Matching: Multi-scale computer vision (OpenCV) to find icons or visual controls.
 """
 
 import base64
+import io
 import os
 import subprocess
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
+from PIL import Image
+
 TARGET_WIDTH = 1280
 TARGET_HEIGHT = 800
 DEFAULT_DISPLAY = os.environ.get("DISPLAY", ":1")
 
-# Setting: whether to query and pass UI tree to model
-USE_UI_TREE = False
+# Per-step UI tree cache
+_STEP_TREE_CACHE: Optional[List[Dict[str, Any]]] = None
+
+
+def clear_step_cache():
+    global _STEP_TREE_CACHE
+    _STEP_TREE_CACHE = None
 
 
 def take_screenshot() -> Tuple[bytes, str]:
-    """Captures a screenshot of the virtual display.
-
-    Returns:
-        (png_bytes, base64_string)
-    """
+    """Captures a screenshot of the virtual display via scrot."""
     env = os.environ.copy()
     env["DISPLAY"] = DEFAULT_DISPLAY
 
@@ -54,105 +59,179 @@ def take_screenshot() -> Tuple[bytes, str]:
             os.remove(tmp_path)
 
 
-def get_ui_tree() -> List[Dict[str, Any]]:
-    """Retrieves a compact accessibility tree of interactive elements.
+def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
+    """Retrieves full accessibility hierarchy with role, name, states, bounding box, and parent path.
 
-    Returns a short list of clickable or typeable UI elements:
-    [{"role": "push button", "name": "Save", "bbox": [x, y, w, h]}, ...]
-
-    Gracefully falls back to window inspection or an empty list if AT-SPI is unavailable.
+    Cached per step to avoid redundant D-Bus traffic.
     """
-    if not USE_UI_TREE:
-        return []
+    global _STEP_TREE_CACHE
+    if use_cache and _STEP_TREE_CACHE is not None:
+        return _STEP_TREE_CACHE
 
     elements: List[Dict[str, Any]] = []
 
-    # Method 1: Try pyatspi if installed
     try:
         import pyatspi
         reg = pyatspi.Registry
         desktop = reg.getDesktop(0)
 
-        def walk(acc, depth=0):
-            if depth > 5 or len(elements) >= 30:
+        def walk(acc, path="/desktop", depth=0):
+            if depth > 7 or len(elements) >= 120:
                 return
             try:
                 role = acc.getRoleName()
                 name = acc.name or ""
-                state = acc.getState()
+                state_set = acc.getState().getStates()
 
-                # Filter only visible and actionable elements
-                is_visible = pyatspi.STATE_VISIBLE in state.getStates()
-                is_interactive = any(
-                    s in state.getStates()
-                    for s in [pyatspi.STATE_FOCUSABLE, pyatspi.STATE_SELECTABLE, pyatspi.STATE_EDITABLE]
-                )
+                # Check visibility
+                is_visible = pyatspi.STATE_VISIBLE in state_set and pyatspi.STATE_SHOWING in state_set
+                state_names = [pyatspi.stateToString(s) for s in state_set if s is not None]
 
-                if is_visible and (is_interactive or role in ["push button", "menu item", "text", "page"]):
-                    try:
-                        comp = acc.queryComponent()
-                        bbox = comp.getExtents(pyatspi.DESKTOP_COORDS)
-                        # Filter elements with positive geometry
-                        if bbox.width > 5 and bbox.height > 5:
-                            elements.append({
-                                "role": role,
-                                "name": name[:50],
-                                "bbox": [bbox.x, bbox.y, bbox.width, bbox.height],
-                            })
-                    except Exception:
-                        pass
+                comp = None
+                bbox = None
+                try:
+                    comp = acc.queryComponent()
+                    ext = comp.getExtents(pyatspi.DESKTOP_COORDS)
+                    if ext.width > 2 and ext.height > 2:
+                        bbox = [ext.x, ext.y, ext.width, ext.height]
+                except Exception:
+                    pass
+
+                current_path = f"{path}/{role}:{name[:20]}"
+                if bbox is not None:
+                    elements.append({
+                        "role": role,
+                        "name": name,
+                        "states": state_names,
+                        "bbox": bbox,
+                        "path": current_path,
+                    })
 
                 for child in acc:
                     if child:
-                        walk(child, depth + 1)
+                        walk(child, current_path, depth + 1)
             except Exception:
                 pass
 
         for app in desktop:
             if app:
-                walk(app)
+                walk(app, f"/desktop/{app.name}")
 
-        if elements:
-            return elements[:25]
     except Exception:
         pass
 
-    # Method 2: Fallback to visible X11 window titles and geometry via xdotool
-    try:
-        env = os.environ.copy()
-        env["DISPLAY"] = DEFAULT_DISPLAY
-        res = subprocess.run(
-            ["xdotool", "search", "--onlyvisible", "--name", "."],
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=3,
-        )
-        if res.returncode == 0:
-            wids = res.stdout.strip().split()
-            for wid in wids[:10]:
-                name_proc = subprocess.run(
-                    ["xdotool", "getwindowname", wid],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=2,
-                )
-                geom_proc = subprocess.run(
-                    ["xdotool", "getwindowgeometry", wid],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=2,
-                )
-                wname = name_proc.stdout.strip()
-                if wname:
-                    elements.append({
-                        "role": "window",
-                        "name": wname,
-                        "wid": wid,
-                    })
-    except Exception:
-        pass
+    # Fallback to visible windows via wmctrl if AT-SPI is unpopulated
+    if not elements:
+        try:
+            res = subprocess.run(["wmctrl", "-lG"], capture_output=True, text=True, timeout=2)
+            if res.returncode == 0:
+                for line in res.stdout.strip().splitlines():
+                    parts = line.split(maxsplit=8)
+                    if len(parts) >= 8:
+                        wid, _, x, y, w, h, _, title = parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7]
+                        elements.append({
+                            "role": "window",
+                            "name": title,
+                            "states": ["visible"],
+                            "bbox": [int(x), int(y), int(w), int(h)],
+                            "path": f"/desktop/window:{title}",
+                        })
+        except Exception:
+            pass
 
+    _STEP_TREE_CACHE = elements
     return elements
+
+
+def ocr_find(query_text: str, image_bytes: Optional[bytes] = None) -> List[Dict[str, Any]]:
+    """Finds words or phrases in screenshot using Tesseract OCR.
+
+    Returns:
+        [{"box": [x, y, w, h], "text": matched_text, "confidence": float}, ...]
+    """
+    matches: List[Dict[str, Any]] = []
+    if not query_text:
+        return matches
+
+    try:
+        import pytesseract
+        from pytesseract import Output
+
+        if image_bytes is None:
+            image_bytes, _ = take_screenshot()
+
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        data = pytesseract.image_to_data(img, output_type=Output.DICT)
+
+        q_lower = query_text.lower().strip()
+        n_boxes = len(data["text"])
+
+        for i in range(n_boxes):
+            word = data["text"][i].strip()
+            conf = float(data["conf"][i])
+            if not word or conf <= 0:
+                continue
+
+            if q_lower in word.lower():
+                matches.append({
+                    "box": [data["left"][i], data["top"][i], data["width"][i], data["height"][i]],
+                    "text": word,
+                    "confidence": round(conf / 100.0, 3),
+                })
+
+    except Exception:
+        pass
+
+    return matches
+
+
+def template_find(
+    template_img: np.ndarray,
+    screenshot_bytes: Optional[bytes] = None,
+    threshold: float = 0.75,
+) -> Optional[Dict[str, Any]]:
+    """Multi-scale OpenCV template matching to locate UI widgets or icons."""
+    try:
+        import cv2
+
+        if screenshot_bytes is None:
+            screenshot_bytes, _ = take_screenshot()
+
+        screen_np = cv2.imdecode(np.frombuffer(screenshot_bytes, np.uint8), cv2.IMREAD_COLOR)
+        if screen_np is None or template_img is None:
+            return None
+
+        screen_gray = cv2.cvtColor(screen_np, cv2.COLOR_BGR2GRAY)
+        if len(template_img.shape) == 3:
+            tpl_gray = cv2.cvtColor(template_img, cv2.COLOR_BGR2GRAY)
+        else:
+            tpl_gray = template_img
+
+        best_score = -1.0
+        best_box = None
+
+        # Check at 3 scales
+        for scale in [0.9, 1.0, 1.1]:
+            new_w = int(tpl_gray.shape[1] * scale)
+            new_h = int(tpl_gray.shape[0] * scale)
+            if new_w >= screen_gray.shape[1] or new_h >= screen_gray.shape[0] or new_w < 5 or new_h < 5:
+                continue
+
+            resized_tpl = cv2.resize(tpl_gray, (new_w, new_h))
+            res = cv2.matchTemplate(screen_gray, resized_tpl, cv2.TM_CCOEFF_NORMED)
+            _, max_val, _, max_loc = cv2.minMaxLoc(res)
+
+            if max_val > best_score:
+                best_score = float(max_val)
+                best_box = [max_loc[0], max_loc[1], new_w, new_h]
+
+        if best_score >= threshold and best_box is not None:
+            return {
+                "box": best_box,
+                "score": round(best_score, 3),
+            }
+
+    except Exception:
+        pass
+
+    return None

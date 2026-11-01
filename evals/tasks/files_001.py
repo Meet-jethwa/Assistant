@@ -1,25 +1,30 @@
 """
-files_001.py — Task: Create a folder named 'reports' in the home folder.
-App: files (Thunar file manager)
+files_001.py — Task: Create directory /root/reports{suffix}.
+App: file_manager
 """
-import subprocess
+import shutil
 from pathlib import Path
+from evals.tasks.common import clean_process, get_suffix
 
 id = "files_001"
-app = "files"
-prompt = (
-    "Open the file manager (Thunar). "
-    "In the home folder, create a new folder named 'reports'."
-)
-TARGET = Path("/root/reports")
+app = "file_manager"
+prompt_template = "Open file manager and create a new folder named 'reports{suffix}' in /root."
 
 
-def setup():
-    subprocess.run(["pkill", "-9", "-f", "thunar"], capture_output=True)
-    if TARGET.exists():
-        import shutil
-        shutil.rmtree(TARGET)
+def get_prompt(ctx=None) -> str:
+    return prompt_template.format(suffix=get_suffix(ctx))
 
 
-def check() -> bool:
-    return TARGET.exists() and TARGET.is_dir()
+prompt = get_prompt()
+
+
+def setup(ctx=None):
+    clean_process("thunar")
+    target = Path(f"/root/reports{get_suffix(ctx)}")
+    if target.exists():
+        shutil.rmtree(target, ignore_errors=True)
+
+
+def check(ctx=None) -> bool:
+    target = Path(f"/root/reports{get_suffix(ctx)}")
+    return target.exists() and target.is_dir()
