@@ -54,26 +54,40 @@ from agent.baselines.scripted_replay import ScriptedReplayAgent as ScriptedBasel
 
 
 def _execute_action(action_dict: Dict[str, Any]) -> Dict[str, Any]:
-    """Executes action dictionary via actions.py."""
-    act_type = action_dict.get("action", "")
+    """Executes action dictionary via actions.py supporting both pixel and normalized coordinates."""
+    act_type = action_dict.get("action", "") or action_dict.get("type", "")
+
+    # Handle normalized [0, 1000] coordinates if present
+    if "x_norm" in action_dict and "y_norm" in action_dict:
+        x_norm = int(action_dict["x_norm"])
+        y_norm = int(action_dict["y_norm"])
+        x_px, y_px = actions.denormalize_coords(x_norm, y_norm)
+    elif "coordinate" in action_dict:
+        coord = action_dict.get("coordinate", [0, 0])
+        x_px, y_px = int(coord[0]), int(coord[1])
+    else:
+        x_px, y_px = 0, 0
 
     if act_type == "click":
-        coord = action_dict.get("coordinate", [0, 0])
-        return actions.click(coord[0], coord[1])
+        button = action_dict.get("button", 1)
+        if "x_norm" in action_dict and "y_norm" in action_dict:
+            return actions.execute_click(action_dict["x_norm"], action_dict["y_norm"], button=button)
+        return actions.click(x_px, y_px, button=button)
 
     elif act_type == "double_click":
-        coord = action_dict.get("coordinate", [0, 0])
-        return actions.double_click(coord[0], coord[1])
+        if "x_norm" in action_dict and "y_norm" in action_dict:
+            return actions.execute_double_click(action_dict["x_norm"], action_dict["y_norm"])
+        return actions.double_click(x_px, y_px)
 
     elif act_type == "right_click":
-        coord = action_dict.get("coordinate", [0, 0])
-        return actions.right_click(coord[0], coord[1])
+        return actions.right_click(x_px, y_px)
 
     elif act_type == "mouse_move":
-        coord = action_dict.get("coordinate", [0, 0])
-        return actions.mouse_move(coord[0], coord[1])
+        if "x_norm" in action_dict and "y_norm" in action_dict:
+            return actions.move_cursor(action_dict["x_norm"], action_dict["y_norm"])
+        return actions.mouse_move(x_px, y_px)
 
-    elif act_type == "type":
+    elif act_type == "type" or act_type == "fill":
         return actions.type_text(action_dict.get("text", ""))
 
     elif act_type == "key":
@@ -130,6 +144,17 @@ def run_agent_loop(
     step_cap = guards.StepCap(max_steps=max_steps)
     time_cap = guards.TimeCap(max_seconds=120.0)
     stuck_detector = guards.StuckDetector(threshold_steps=4)
+    recovery_engine = guards.RecoveryEngine(max_retries=3)
+
+    # Optional web driver interface for hybrid browser tasks
+    web_driver = None
+    if app == "browser" or "browser" in (task_id or "").lower():
+        try:
+            from agent.core.web_driver import BrowserAutomation
+            web_driver = BrowserAutomation()
+            web_driver.start()
+        except Exception:
+            web_driver = None
 
     start_time = time.time()
     history: List[Dict[str, Any]] = []
@@ -154,7 +179,19 @@ def run_agent_loop(
         except Exception:
             pass
 
-        # 2. GUARDS: Check StepCap, TimeCap, and StuckDetector
+        # Generate Set-of-Marks overlay
+        mark_map: Dict[int, Tuple[int, int]] = {}
+        try:
+            som_img_path = os.path.join(run_trace_dir, f"step_{step}_som.png")
+            _, mark_map = perception.generate_set_of_marks(
+                step_img_path,
+                ui_elements,
+                output_path=som_img_path,
+            )
+        except Exception:
+            pass
+
+        # 2. GUARDS: Check StepCap, TimeCap, and StuckDetector with Recovery Engine
         if enable_guards:
             capped, cap_reason = step_cap.check(step)
             if capped:
@@ -170,9 +207,35 @@ def run_agent_loop(
 
             is_stuck, stuck_reason = stuck_detector.check(png_bytes)
             if is_stuck:
-                stopped_reason = stuck_reason
-                print(f"[Guard: StuckDetector] Stopped: {stuck_reason}")
-                break
+                print(f"[GUARD] Stuck frame detected at step {step}: {stuck_reason}. Attempting recovery...")
+                if recovery_engine.attempts < recovery_engine.max_retries:
+                    recovery_status = recovery_engine.execute_recovery_step(actions)
+                    print(f"[GUARD] Executed recovery action: {recovery_status}")
+                    stuck_detector.reset_history()
+                    trace_entry = {
+                        "step": step,
+                        "timestamp": time.time(),
+                        "action": "recovery",
+                        "action_input": {"type": "recovery", "status": recovery_status},
+                        "action_result": {"ok": True, "recovery_status": recovery_status},
+                        "thought": f"Stuck detected. Executed active recovery: {recovery_status}",
+                        "policy_decision": "ALLOW",
+                        "policy_reason": "Recovery action safe",
+                        "applied_cards": applied_card_ids,
+                        "task_prompt": task_prompt,
+                        "app": app or "desktop",
+                    }
+                    with open(os.path.join(run_trace_dir, f"step_{step}.json"), "w", encoding="utf-8") as f:
+                        json.dump(trace_entry, f, indent=2)
+                    history.append(trace_entry)
+                    time.sleep(0.5)
+                    continue
+                else:
+                    stopped_reason = stuck_reason
+                    print(f"[Guard: StuckDetector] Max recovery attempts reached. Stopped: {stuck_reason}")
+                    break
+            else:
+                recovery_engine.reset()
 
         # 3. THINK
         print(f"[Step {step}] THINK: Planning action offline...")
@@ -199,6 +262,16 @@ def run_agent_loop(
                 json.dump(trace_entry, f, indent=2)
             break
 
+        # Map Set-of-Marks badge click (click_mark) back to target coordinates
+        if action_decision.get("type") == "click_mark" or action_decision.get("action") == "click_mark":
+            mark_id = action_decision.get("mark_id")
+            if mark_id is not None and mark_id in mark_map:
+                target_x, target_y = mark_map[mark_id]
+                action_decision["action"] = "click"
+                action_decision["coordinate"] = [target_x, target_y]
+            else:
+                print(f"Warning: Mark ID {mark_id} not present in map.")
+
         # 4. SAFETY POLICY GUARD
         p_decision, p_reason = policy.check_action(
             action_decision,
@@ -220,9 +293,31 @@ def run_agent_loop(
                 can_execute = False
                 action_result = {"ok": False, "error": f"REJECTED: User denied confirmation for: {p_reason}"}
             else:
-                action_result = _execute_action(action_decision)
+                # Hybrid Web Automation Layer (Playwright with OS fallback)
+                if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
+                    selector = action_decision["selector"]
+                    act = action_decision.get("action") or action_decision.get("type")
+                    success = False
+                    if act in ("type", "fill"):
+                        success = web_driver.fill_input(selector, action_decision.get("text", ""))
+                    else:
+                        success = web_driver.click_selector(selector)
+                    action_result = {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
+                else:
+                    action_result = _execute_action(action_decision)
         else:
-            action_result = _execute_action(action_decision)
+            # Hybrid Web Automation Layer (Playwright with OS fallback)
+            if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
+                selector = action_decision["selector"]
+                act = action_decision.get("action") or action_decision.get("type")
+                success = False
+                if act in ("type", "fill"):
+                    success = web_driver.fill_input(selector, action_decision.get("text", ""))
+                else:
+                    success = web_driver.click_selector(selector)
+                action_result = {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
+            else:
+                action_result = _execute_action(action_decision)
 
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
@@ -255,6 +350,9 @@ def run_agent_loop(
 
         history.append(trace_entry)
         time.sleep(0.3)
+
+    if web_driver:
+        web_driver.close()
 
     elapsed = time.time() - start_time
     return LoopResult(

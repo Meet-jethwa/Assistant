@@ -235,3 +235,96 @@ def template_find(
         pass
 
     return None
+
+
+def grab_screen() -> bytes:
+    """Captures and returns raw screenshot PNG bytes."""
+    png_bytes, _ = take_screenshot()
+    return png_bytes
+
+
+def normalize_bbox(x: int, y: int, w: int, h: int, screen_w: int = 1280, screen_h: int = 800) -> Dict[str, int]:
+    """Normalizes bounding box coordinates into [0, 1000] scale."""
+    return {
+        "x_norm": int((x / float(screen_w)) * 1000),
+        "y_norm": int((y / float(screen_h)) * 1000),
+        "w_norm": int((w / float(screen_w)) * 1000),
+        "h_norm": int((h / float(screen_h)) * 1000),
+    }
+
+
+def generate_set_of_marks(
+    image_input: Any,
+    ui_elements: List[Dict[str, Any]],
+    output_path: Optional[str] = None,
+) -> Tuple[str, Dict[int, Tuple[int, int]]]:
+    """Overlays numbered badges on interactive UI bounding boxes (Set-of-Marks).
+
+    Args:
+        image_input: File path (str) or raw PNG bytes.
+        ui_elements: List of UI elements with 'bbox': [x, y, w, h] or {'x', 'y', 'width', 'height'}.
+        output_path: Optional explicit output path for annotated image.
+
+    Returns:
+        (tagged_image_path, {mark_id: (center_x, center_y)})
+    """
+    import cv2
+
+    if isinstance(image_input, str):
+        img_path = image_input
+        img = cv2.imread(img_path)
+        if output_path is None:
+            output_path = img_path.replace(".png", "_som.png")
+    elif isinstance(image_input, (bytes, bytearray)):
+        img = cv2.imdecode(np.frombuffer(image_input, np.uint8), cv2.IMREAD_COLOR)
+        if output_path is None:
+            with tempfile.NamedTemporaryFile(suffix="_som.png", delete=False) as tmp:
+                output_path = tmp.name
+    else:
+        raise ValueError(f"Unsupported image_input type: {type(image_input)}")
+
+    if img is None:
+        raise RuntimeError("Failed to decode screenshot for Set-of-Marks overlay.")
+
+    mark_mapping: Dict[int, Tuple[int, int]] = {}
+
+    for idx, elem in enumerate(ui_elements, start=1):
+        # Support both 'bbox': [x, y, w, h] and {'x', 'y', 'width', 'height'}
+        if "bbox" in elem and isinstance(elem["bbox"], (list, tuple)) and len(elem["bbox"]) >= 4:
+            x, y, w, h = [int(v) for v in elem["bbox"][:4]]
+        else:
+            x = int(elem.get("x", 0))
+            y = int(elem.get("y", 0))
+            w = int(elem.get("width", elem.get("w", 0)))
+            h = int(elem.get("height", elem.get("h", 0)))
+
+        if w <= 0 or h <= 0:
+            continue
+
+        center_x = x + (w // 2)
+        center_y = y + (h // 2)
+        mark_mapping[idx] = (center_x, center_y)
+
+        # Draw bounding box outline
+        cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)
+
+        # Draw solid badge background label
+        label = str(idx)
+        (text_w, text_h), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 2)
+        badge_y1 = max(0, y - text_h - 6)
+        badge_y2 = max(text_h + 6, y)
+        cv2.rectangle(img, (x, badge_y1), (x + text_w + 6, badge_y2), (0, 255, 0), -1)
+
+        # Draw badge number
+        cv2.putText(
+            img,
+            label,
+            (x + 3, max(text_h + 2, y - 3)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (0, 0, 0),
+            2,
+        )
+
+    cv2.imwrite(output_path, img)
+    return output_path, mark_mapping

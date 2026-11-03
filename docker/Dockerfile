@@ -46,7 +46,8 @@ RUN apt-get update && apt-get install -y \
 
 # Install python dependencies for the agent
 COPY requirements.txt /tmp/requirements.txt
-RUN pip3 install --no-cache-dir -r /tmp/requirements.txt
+RUN pip3 install --no-cache-dir -r /tmp/requirements.txt \
+    && python3 -m playwright install --with-deps chromium || true
 
 # ── Screen settings ──────────────────────────────────────────────────────────
 # WHY fixed size: click coordinates like (640, 400) must mean the same thing

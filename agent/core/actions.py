@@ -20,6 +20,48 @@ from typing import Any, Dict
 DEFAULT_DISPLAY = os.environ.get("DISPLAY", ":1")
 
 
+def get_screen_resolution() -> tuple[int, int]:
+    """Queries xdotool for active display dimensions."""
+    env = os.environ.copy()
+    env["DISPLAY"] = DEFAULT_DISPLAY
+    try:
+        output = subprocess.check_output(
+            ["xdotool", "getdisplaygeometry"],
+            env=env,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).decode().strip()
+        width, height = map(int, output.split())
+        return width, height
+    except Exception:
+        return 1280, 800  # Default Xvfb fallback
+
+
+def denormalize_coords(x_norm: int, y_norm: int) -> tuple[int, int]:
+    """Converts 0-1000 scale coordinates to actual screen pixel coordinates."""
+    screen_w, screen_h = get_screen_resolution()
+    
+    # Scale and round
+    x_px = int(round((x_norm / 1000.0) * screen_w))
+    y_px = int(round((y_norm / 1000.0) * screen_h))
+    
+    # Clamp bounds to screen boundaries
+    x_px = max(0, min(screen_w - 1, x_px))
+    y_px = max(0, min(screen_h - 1, y_px))
+    
+    return x_px, y_px
+
+
+def normalize_coords(x_px: int, y_px: int) -> tuple[int, int]:
+    """Converts screen pixel coordinates to 0-1000 scale normalized coordinates."""
+    screen_w, screen_h = get_screen_resolution()
+    x_norm = int(round((x_px / float(screen_w)) * 1000.0))
+    y_norm = int(round((y_px / float(screen_h)) * 1000.0))
+    x_norm = max(0, min(1000, x_norm))
+    y_norm = max(0, min(1000, y_norm))
+    return x_norm, y_norm
+
+
 def _run_xdotool(args: list[str]) -> Dict[str, Any]:
     """Helper to run an xdotool command on the virtual display.
 
@@ -130,3 +172,32 @@ def wait(seconds: float) -> Dict[str, Any]:
         return {"ok": True, "waited": safe_seconds}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+
+
+def execute_click(x_norm: int, y_norm: int, button: int = 1) -> Dict[str, Any]:
+    """Moves to normalized 0-1000 scale coordinates and clicks."""
+    x_px, y_px = denormalize_coords(x_norm, y_norm)
+    return click(x_px, y_px, button=button)
+
+
+def execute_pixel_click(x_px: int, y_px: int, button: int = 1) -> Dict[str, Any]:
+    """Clicks directly at real screen pixel coordinates."""
+    return click(x_px, y_px, button=button)
+
+
+def execute_double_click(x_norm: int, y_norm: int) -> Dict[str, Any]:
+    """Double-clicks at normalized 0-1000 scale coordinates."""
+    x_px, y_px = denormalize_coords(x_norm, y_norm)
+    return double_click(x_px, y_px)
+
+
+def move_cursor(x_norm: int, y_norm: int) -> Dict[str, Any]:
+    """Moves the cursor to normalized 0-1000 scale coordinates."""
+    x_px, y_px = denormalize_coords(x_norm, y_norm)
+    return mouse_move(x_px, y_px)
+
+
+def key_chord(chord: str) -> Dict[str, Any]:
+    """Executes a key shortcut chord (e.g. 'ctrl+a', 'alt+Tab')."""
+    return press_key(chord)
+

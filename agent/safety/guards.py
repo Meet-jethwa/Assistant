@@ -83,3 +83,56 @@ class StuckDetector:
                 return True, f"Screen unchanged for {self.threshold_steps} consecutive steps (perceptual hash: {fp[:12]}...)"
 
         return False, None
+
+    def reset_history(self):
+        """Clears perceptual hash history (e.g. after a recovery step)."""
+        self.history_hashes.clear()
+
+    def is_stuck(self, png_bytes: bytes) -> bool:
+        """Returns True if the screen is stuck."""
+        stuck, _ = self.check(png_bytes)
+        return stuck
+
+
+class RecoveryEngine:
+    """Multi-tier recovery state machine for stuck UI mitigation."""
+
+    def __init__(self, max_retries: int = 3):
+        self.attempts = 0
+        self.max_retries = max_retries
+
+    def reset(self):
+        """Resets attempt counter when screen progresses."""
+        self.attempts = 0
+
+    def execute_recovery_step(self, actions_module) -> str:
+        """Executes non-destructive UI mitigation steps."""
+        self.attempts += 1
+
+        if self.attempts == 1:
+            # Tier 1: Cancel active menus or modals
+            actions_module.press_key("Escape")
+            return "RECOVERY_ESC_PRESSED"
+
+        elif self.attempts == 2:
+            # Tier 2: Unselect text and click safe neutral area (center screen: 500, 500 in [0, 1000] scale)
+            if hasattr(actions_module, "execute_click"):
+                actions_module.execute_click(500, 500)
+            else:
+                actions_module.click(640, 400)
+            if hasattr(actions_module, "key_chord"):
+                actions_module.key_chord("ctrl+a")
+            else:
+                actions_module.press_key("ctrl+a")
+            actions_module.press_key("Escape")
+            return "RECOVERY_NEUTRAL_FOCUS"
+
+        elif self.attempts == 3:
+            # Tier 3: Toggle app window focus
+            if hasattr(actions_module, "key_chord"):
+                actions_module.key_chord("alt+Tab")
+            else:
+                actions_module.press_key("alt+Tab")
+            return "RECOVERY_ALT_TAB"
+
+        return "RECOVERY_FAILED"
