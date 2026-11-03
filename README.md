@@ -165,7 +165,6 @@ computer-agent/
 │   └── *.csv                       # Raw timestamped evaluation logs (never hand-edited)
 │
 ├── scripts/
-│   ├── generate_detailed_readme.py # Assembles full README with blueprint and verified data
 │   └── verify_no_fabrication.sh    # Integrity gate: ensures every claim matches raw execution CSVs
 │
 ├── tests/                          # Automated unit test suite (28/28 passing)
