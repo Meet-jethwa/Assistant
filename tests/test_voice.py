@@ -72,3 +72,4 @@ def test_voice_interface_listen_command_with_override():
     finally:
         if os.path.exists(tmp_wav):
             os.remove(tmp_wav)
+

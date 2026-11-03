@@ -125,3 +125,4 @@ class VoiceInterface:
             logger.error(f"Voice capture error: {e}")
             self.speak("An audio error occurred.")
             return None
+
