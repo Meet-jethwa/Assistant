@@ -53,7 +53,7 @@ The system does **not** employ Large Language Models (LLMs) or Vision-Language M
 | - Strategy Selection: UCB1 Multi-Armed Bandit                                             |
 | - Locator Memory: Success-rate weighted caching per widget                               |
 | - Skill Distillation: Parameterized template abstraction ({{PARAM}})                     |
-| - Smoke-Test Promotion Gate: 3-seed perturbed regression validation                       |
+| - Smoke-Test Promotion Gate: 3-seed perturbed smoke-test validation                       |
 +-------------------------------------------------------------------------------------------+
 ```
 
@@ -226,7 +226,7 @@ For web tasks (`browser_*`), the system coordinates between high-level browser D
 
 ---
 
-## 5. Generalized Skill Distillation & Perturbation Promotion Gates
+## 5. Generalized Skill Distillation & Smoke-Test Promotion Gates
 
 ### Location
 `agent/learning/store.py`, `agent/memory/distill.py`, `agent/memory/promote.py`

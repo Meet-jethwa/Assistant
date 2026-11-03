@@ -99,7 +99,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
   - Faster-Whisper downloads model weights on first run unless pre-provisioned via volume.
   - Playwright runs Chromium with `--no-sandbox` (required for containerized headless use; review before production deployment).
 - **Not a general-purpose conversational agent:** Tasks are structured parameterized skill sequences with defined preconditions and postconditions — not free-form natural language commands.
-- **Zero fabrication guarantee:** Every number in every report originates from code that actually ran. Results are compiled automatically by `evals/make_report.py` from raw execution CSVs. The anti-fabrication gate `scripts/verify_no_fabrication.sh` verifies this continuously.
+- **Metric verification against execution logs:** Reported numerical evaluation metrics originate from automated runs recorded in raw CSV logs and compiled by `evals/make_report.py`. The integrity script `scripts/verify_no_fabrication.sh` cross-checks percentages and benchmark values in this documentation against `results/summary.md` and raw CSV data to ensure reported numbers have not been manually fabricated.
 
 ---
 
@@ -111,92 +111,23 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 | **Phase B: Hostile Environment & Baseline A** | **Done** | Implemented seeded environment perturbations (window repositioning, launch delay, zenity popups); benchmarked Baseline A across 30 runs. |
 | **Phase C: Semantic Locators (Agent B)** | **Done** | Implemented AT-SPI tree walker, OCR word matching, multi-scale template matcher, interruption handler, and 20 eval tasks. |
 | **Phase D: Safety Policy & Guards** | **Done** | Enforced word-boundary regex policies, StepCap, TimeCap, and dHash StuckDetector. Verified zero false positives. |
-| **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed regression promotion gate. |
-| **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via `evals/make_report.py`, verified anti-fabrication gate (`scripts/verify_no_fabrication.sh`). |
+| **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed smoke-test promotion gate. |
+| **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via `evals/make_report.py`, verified metric verification script (`scripts/verify_no_fabrication.sh`). |
 | **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine, numbered visual region indexing. |
 | **Phase H: Voice-Driven Interaction** | **Done** | Faster-Whisper offline STT, pyttsx3/eSpeak TTS, PulseAudio container binding, `demo_voice.py`, 37/37 unit tests passing. |
 
 ---
 
 ## Empirical Benchmark Results
-[![Docker](https://img.shields.io/badge/docker-isolated%20sandbox-blue)]()
-[![Model](https://img.shields.io/badge/LLM%2FVLM-None%20(Classical%20Only)-lightgrey)]()
-[![License](https://img.shields.io/badge/license-MIT-green)]()
-
----
-
-## Table of Contents
-- [Overview & Architecture](#overview--architecture)
-- [Absolute Hard Constraints](#absolute-hard-constraints)
-- [Project Status & Milestones](#project-status--milestones)
-- [Empirical Benchmark Results](#empirical-benchmark-results)
-- [Key Technical Subsystems](#key-technical-subsystems)
-- [Safety Policy & Guard Enforcement](#safety-policy--guard-enforcement)
-- [Quickstart & Usage](#quickstart--usage)
-- [Repository Structure](#repository-structure)
-- [Visual Audit Trails](#visual-audit-trails)
-- [Limitations & Honest Engineering Notes](#limitations--honest-engineering-notes)
-- [Contributing & License](#contributing--license)
-
----
-
-## Overview & Architecture
-
-`computer-agent` operates a virtual Linux desktop inside an isolated Docker sandbox (`Xvfb` + `XFCE4` + `xdotool` + `pyatspi` + `noVNC`).
-
-Instead of brittle coordinate sequences that break whenever windows shift or dialogs pop up, the agent resolves targets through semantic perception, executes via a hybrid dispatch engine, and recovers automatically from frozen states.
-
-```
-+---------------------------------------------------------------------------------------+
-|                                    User Prompt                                        |
-+---------------------------------------------------------------------------------------+
-                                           │
-                                           ▼
-+-----------------------+      +-----------------------+      +-----------------------+
-| Perception Subsystem  | ───> | Safety Policy Gate    | ───> | Action Dispatcher     |
-| - AT-SPI Tree Walker  |      | - ALLOW Safe Actions  |      | - Playwright DOM      |
-| - OpenCV Edge Contours|      | - CONFIRM File Deletes|      | - Normalized [0, 1000]|
-| - Tesseract OCR Boxes |      | - BLOCK Root Threats  |      | - xdotool OS Controls |
-| - Set-of-Marks Badges |      | - 3-Tier Recovery     |      | - Offline Voice I/O   |
-+-----------------------+      +-----------------------+      +-----------------------+
-                                           │
-                                           ▼
-+---------------------------------------------------------------------------------------+
-|                     State Verifier & Adaptive Knowledge Store                         |
-|             (Concrete file/process checks, UCB1 bandit, locator memory)               |
-+---------------------------------------------------------------------------------------+
-```
-
----
-
-## Absolute Hard Constraints
-
-- **Zero LLMs or VLMs:** No OpenAI, Anthropic, Ollama, Qwen, or Hugging Face transformers. All perception, resolution, and decisions rely strictly on deterministic classical algorithms (AT-SPI, OpenCV, Tesseract OCR, scikit-learn, UCB1 multi-armed bandit).
-- **100% Offline Sandbox:** Runs completely inside Docker. Never executes commands or touches the host machine.
-- **Not a General-Purpose Chat Agent:** The system does not parse free-form conversational text. Tasks are structured sequences of parameterized skills with verified preconditions and observable postconditions.
-- **Zero Fabrication Guarantee:** Every number in every report, chart, or table originates from code that actually ran. Results sections are compiled automatically by `evals/make_report.py` directly from raw execution CSVs.
-
----
-
-## Project Status & Milestones
-
-| Milestone | Status | Description |
-|---|---|---|
-| **Phase A: Clean-up & Honesty Reset** | **Done** | Purged legacy mocked benchmarks; isolated hardcoded coordinates into Baseline A fixture; reset commit log. |
-| **Phase B: Hostile Environment & Baseline A** | **Done** | Implemented seeded environment perturbations (window repositioning, launch delay, zenity popups); benchmarked Baseline A across 30 runs. |
-| **Phase C: Semantic Locators (Agent B)** | **Done** | Implemented AT-SPI tree walker, OCR word matching, multi-scale template matcher, interruption handler, and 20 eval tasks. |
-| **Phase D: Safety Policy & Guards** | **Done** | Enforced word-boundary regex policies (`\brm\b`), StepCap, TimeCap, and perceptual hash StuckDetector. Verified zero false positives. |
-| **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed regression promotion gate. |
-| **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via `evals/make_report.py`, verified anti-fabrication gate (`scripts/verify_no_fabrication.sh`). |
-| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding. |
-| **Phase H: Voice-Driven Interaction** | **Done** | Faster-Whisper offline STT, pyttsx3 / eSpeak TTS, PulseAudio sound routing, `demo_voice.py` hands-free loop, 37/37 unit tests passing. |
-
----
-
-## Empirical Benchmark Results
 
 > [!IMPORTANT]
-> **Evaluation scope:** Results are based on synthetic tasks executed in a Docker-hosted Xvfb desktop environment. They should not be interpreted as real-world desktop reliability. Sample sizes differ across configurations (Agent C uses 20 runs vs 30 for A/B). The Agent C `file_manager` results (0/5 under both conditions) indicate an unresolved failure area that requires root-cause analysis. The Round 3 control time of 188.92 s is an anomaly that exceeds the 120 s `TimeCap` and is documented as an open investigation item in [`docs/EVALUATION.md`](docs/EVALUATION.md). The learning experiment is preliminary: 5 rounds at 8 runs each do not establish statistical generalization.
+> **Evaluation scope:** Results are based on synthetic tasks executed in a Docker-hosted Xvfb desktop environment. They should not be interpreted as real-world desktop reliability.
+>
+> **Distinct Evaluation Experiments (Do Not Conflate Sample Sizes):**
+> - **Experiment 1 (Three-Way Agent Comparison & Per-App Breakdown):** Evaluates Baseline A ($N=30$ runs), Agent B ($N=30$ runs), and Agent C ($N=20$ runs per perturbation condition) across 20 distinct synthetic tasks.
+> - **Experiment 2 (5-Round Learning Benchmark):** A separate multi-round experiment tracking Agent C vs. an unadapted control across 5 consecutive rounds under hostile perturbation ($N=8$ runs per round, 40 total runs per condition).
+>
+> The Agent C `file_manager` results (0/5 under both conditions) indicate an unresolved failure area that requires root-cause analysis. The Round 3 control time of 188.92 s is an anomaly that exceeds the 120 s `TimeCap` and is documented as an open investigation item in [`docs/EVALUATION.md`](docs/EVALUATION.md). The learning experiment is preliminary: 5 rounds at 8 runs each do not establish statistical generalization.
 
 ### Verified Evaluation Report
 
@@ -381,6 +312,10 @@ docker compose up -d
 Access the live graphical desktop in any browser at: `http://localhost:6080/vnc.html` (Display `:1`).
 
 ### 2. Run Voice Agent (Hands-Free)
+
+> [!NOTE]
+> For fully offline operation, the Whisper model weights (`tiny.en`) must already be cached locally or pre-provisioned in the container (e.g. at `~/.cache/huggingface/hub/`). On initial execution without a cached model, `faster-whisper` will attempt to fetch weights from Hugging Face. Host microphone capture also requires mapping the host PulseAudio client socket into the container (configured in `docker-compose.yml`).
+
 Launch interactive offline voice control:
 ```bash
 docker exec -it -e DISPLAY=:1 computer-agent python3 /app/demo_voice.py
@@ -409,7 +344,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
 # Update summary.md and README results
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent python3 /app/evals/make_report.py
 
-# Verify zero data fabrication
+# Verify metrics against raw execution CSVs
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent bash /app/scripts/verify_no_fabrication.sh
 ```
 
@@ -447,7 +382,7 @@ computer-agent/
 │   ├── core/                       # Core implementation modules (actions, perception, loop, etc.)
 │   ├── safety/                     # Deterministic regex policy & guard bounds
 │   ├── learning/                   # UCB1 bandit, locator memory, timing calibration, store
-│   ├── memory/                     # Skill distillation and perturbed promotion gates
+│   ├── memory/                     # Skill distillation and smoke-test promotion gates
 │   ├── skills/                     # Domain automation skills (editor, files, browser)
 │   └── baselines/                  # Baseline A blind coordinate replay fixture
 ├── docs/
@@ -475,7 +410,7 @@ computer-agent/
     ├── test_fuzzy.py               # String normalization and fuzzy matching tests
     ├── test_intent.py              # Scikit-learn classifier tests
     ├── test_policy.py              # Safety policy and guard tests
-    ├── test_promotion_gate.py      # 3-seed regression promotion gate tests
+    ├── test_promotion_gate.py      # 3-seed smoke-test promotion gate tests
     ├── test_resolver.py            # Layered resolver tests
     ├── test_verifier.py            # State verifier tests
     └── test_voice.py               # Offline voice STT/TTS tests
@@ -494,7 +429,7 @@ The system records step-by-step screenshots, mouse click targets, and policy dec
 
 1. **No Natural Language Understanding:** The agent does NOT parse free-form conversational text. It matches structured skills with predefined parameters and verified preconditions.
 2. **Synthetic Desktop Environment:** Tasks operate inside an isolated Docker Xvfb sandbox. Real-world desktops contain unpredictable overlays, CAPTCHAs, and anti-automation mechanisms this system is not designed to bypass.
-3. **Intentional Baseline:** Baseline A uses blind pixel replay by design. Its failure under perturbation demonstrates why semantic perception is necessary — not an implementation defect.
+3. **Deliberately Weak Reference Baseline:** Baseline A is an intentionally fragile reference baseline (fixed coordinates with static sleep delays). Its failure under perturbation illustrates why semantic perception is necessary, but should not be taken as conclusive proof that the overall approach is broadly superior to modern automation frameworks.
 4. **Learning Scope:** Agent C's adaptive mechanisms (locator memory, strategy bandit, timing calibration) optimize for known skill parameters. They do not discover new application skills autonomously.
 5. **Browser Dependency:** Non-browser tasks (Thunar, Mousepad, desktop menus) remain dependent on AT-SPI and computer vision, which have lower element recall than DOM selectors.
 6. **Agent C file_manager (0/5):** Both Agent C evaluation conditions show 0/5 success for file_manager tasks. Root cause is undetermined and documented as an open gap in [`docs/EVALUATION.md`](docs/EVALUATION.md).

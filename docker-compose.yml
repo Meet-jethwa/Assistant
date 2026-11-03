@@ -30,4 +30,4 @@ services:
       - ~/.config/pulse/cookie:/root/.config/pulse/cookie
     devices:
       - "/dev/snd:/dev/snd"
-    # 100% Offline and Private - Classical Vision & AT-SPI stack (No Model APIs)
+    # Offline-oriented - Classical Vision & AT-SPI stack (No Cloud Model APIs)

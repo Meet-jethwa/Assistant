@@ -113,3 +113,4 @@ The agent is designed to run in a containerized environment defined in `docker/D
 | **Playwright Browser** | Chromium with `--no-sandbox` | Containerized Chromium requires `--no-sandbox` due to Linux namespace restrictions inside Docker. Mitigates multi-process sandboxing within the container. |
 | **Network Access** | Standard Docker bridge network | Container has outbound internet access unless started with `--network none`. Offline voice execution requires pre-cached models to function without outbound calls. |
 | **File Mounts** | Code workspace mounted via compose | Write operations inside `/app` persist to the host working directory. Destructive writes within mounted volumes affect local files. |
+

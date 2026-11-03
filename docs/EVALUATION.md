@@ -22,6 +22,13 @@ A common failure in automation evaluation is conflating loop completion with tas
 
 ## 2. Experimental Setup & Benchmark Environment
 
+> [!NOTE]
+> **Two Separate Evaluation Experiments:**
+> 1. **Multi-Agent Comparative Benchmark (Section 3):** Evaluates Baseline A ($N=30$ runs), Agent B ($N=30$ runs), and Agent C ($N=20$ runs per condition) across 20 distinct synthetic tasks under unperturbed (`none`) and hostile (`hostile`) environments.
+> 2. **5-Round Learning Benchmark (Section 5):** A separate multi-round experiment tracking Agent C vs. an unadapted control across 5 consecutive rounds under hostile perturbation ($N=8$ runs per round, 40 total runs per condition).
+>
+> These two experiments measure different properties and have distinct sample sizes. Their sample sizes and metrics must not be combined or conflated.
+
 ### Environment Conditions
 1. **Unperturbed (`none`):** Application windows spawn at standard default positions and dimensions. No background interruptions or simulated latency.
 2. **Hostile Perturbation (`hostile`):**
@@ -125,3 +132,4 @@ The 5-round learning curve compares Agent C (adaptive learning enabled) against 
 1. **Sample Size Limitations:** 8 runs per round yields very wide 95% Wilson score confidence intervals (spanning roughly $\pm 25\%$). A difference of 1 task outcome alters the measured rate by 12.5 percentage points.
 2. **Head-to-Head Record:** Across 5 rounds, Agent C recorded 1 win, 1 loss, and 3 ties against the control.
 3. **Interpretation:** These results demonstrate that the learning pipeline functions end-to-end without degrading performance, but they do **not** yet establish a statistically significant superiority over the non-learning control. The results represent an initial experimental baseline that requires larger sample sizes ($N \ge 100$) for definitive claims.
+
