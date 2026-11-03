@@ -2,7 +2,7 @@
 
 > **An offline, self-healing UI automation agent that finds desktop elements by semantic properties instead of fixed pixel coordinates, recovers under hostile environment randomization, and measurably adapts through verified learning.**
 
-[![Tests](https://img.shields.io/badge/pytest-21%2F21%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/pytest-28%2F28%20passing-brightgreen)]()
 [![Docker](https://img.shields.io/badge/docker-isolated%20sandbox-blue)]()
 [![Model](https://img.shields.io/badge/LLM%2FVLM-None%20(Classical%20Only)-lightgrey)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
@@ -37,7 +37,8 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 | **Phase C: Semantic Locators (Agent B)** | **Done** | Implemented AT-SPI tree walker, OCR word matching, multi-scale template matcher, interruption handler, and 20 parameterized eval tasks. |
 | **Phase D: Safety Policy & Guards** | **Done** | Enforced word-boundary regex policies (\brm\b), StepCap, TimeCap, and perceptual hash StuckDetector. Verified zero false positives. |
 | **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed regression promotion gate. |
-| **Phase F: Quality Assurance & Verification** | **Done** | 21/21 passing unit tests, automated reports via evals/make_report.py, and verified anti-fabrication script (scripts/verify_no_fabrication.sh). |
+| **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via evals/make_report.py, verified anti-fabrication script (scripts/verify_no_fabrication.sh). |
+| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding, 28/28 unit tests passing. |
 
 ---
 
@@ -87,24 +88,26 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 `
 
 ### Core Subsystems
-- **gent/core/perception.py**: Per-step cached AT-SPI tree extraction, Tesseract OCR bounding box extraction, and OpenCV multi-scale normalized cross-correlation.
-- **gent/core/resolver.py**: Layered resolution ladder that attempts AT-SPI exact -> AT-SPI fuzzy difflib -> contextual label -> OCR -> OpenCV template matching.
-- **gent/core/planner.py**: Semantic skill executor that orchestrates structured task actions and auto-dismisses unexpected modal dialogs.
-- **gent/core/verifier.py**: Inspects concrete operating system state (file contents, window presence, focus) rather than asking the agent if it succeeded.
-- **gent/safety/policy.py & guards.py**: Word-boundary regex policy rules preventing destructive command execution (\brm\b, \bmkfs\b), paired with a perceptual hash StuckDetector that halts the agent if the screen is static for 4 consecutive steps.
-- **gent/learning/**: SQLite-free persistent JSON KnowledgeStore with candidate -> active -> retired lifecycles, UCB1 bandit strategy selection, and promotion gates requiring success across at least 3 distinct seeds without statistical regression.
+- **agent/core/actions.py**: Normalized coordinate scaling ([0, 1000] grid dynamically mapped to display pixels via xdotool getdisplaygeometry) and standardized OS action wrappers.
+- **agent/core/perception.py**: Cached AT-SPI tree extraction, Tesseract OCR word bounding boxes, OpenCV multi-scale template matching, and Set-of-Marks visual element grounding badges.
+- **agent/core/resolver.py**: Layered resolution ladder that attempts AT-SPI exact -> AT-SPI fuzzy difflib -> contextual label -> OCR -> OpenCV template matching.
+- **agent/core/web_driver.py**: Playwright Chromium driver inside virtual display (DISPLAY=:1) supporting DOM selector actions with seamless fallback to OS visual clicks.
+- **agent/core/planner.py**: Semantic skill executor that orchestrates structured task actions and auto-dismisses unexpected modal dialogs.
+- **agent/core/verifier.py**: Inspects concrete operating system state (file contents, window presence, focus) rather than asking the agent if it succeeded.
+- **agent/safety/policy.py & guards.py**: Word-boundary regex policy rules preventing destructive command execution, perceptual hash StuckDetector, and 3-tier RecoveryEngine (Escape -> neutral focus click -> Alt+Tab).
+- **agent/learning/**: Persistent JSON KnowledgeStore with candidate -> active -> retired lifecycles, UCB1 bandit strategy selection, and promotion gates requiring success across at least 3 distinct seeds without statistical regression.
 
 ---
 
 ## Agent Configurations
 
-1. **Baseline A: Scripted Coordinate Replay** (gent/baselines/scripted_replay.py)
+1. **Baseline A: Scripted Coordinate Replay** (agent/baselines/scripted_replay.py)
    - *What it is:* A smoke-test fixture and straw-man comparison baseline that replays static pixel coordinates.
    - *Behavior:* Breaks immediately when window placement changes, dialogs appear, or startup timings shift.
-2. **Agent B: Semantic Locators (Learning OFF)** (gent/core/planner.py)
+2. **Agent B: Semantic Locators (Learning OFF)** (agent/core/planner.py)
    - *What it is:* Semantic skill agent using dynamic AT-SPI, OCR, and template matching with interruption handling.
    - *Behavior:* Robust to moved windows and dialog popups; treats each task attempt independently.
-3. **Agent C: Adaptive Learning (Learning ON)** (gent/learning/)
+3. **Agent C: Adaptive Learning (Learning ON)** (agent/learning/)
    - *What it is:* Semantic skill agent augmented with persistent locator memory, application timing calibration, and bandit strategy selection.
    - *Behavior:* Converges on the fastest reliable locator strategy per element, optimizes wait timings, and self-heals across repeated executions.
 
@@ -120,8 +123,9 @@ computer-agent/
 │   ├── core/
 │   │   ├── actions.py              # xdotool action dispatchers (click, type, key, launch)
 │   │   ├── loop.py                 # Core control loop: look -> think -> guard -> act -> verify
-│   │   ├── perception.py           # AT-SPI tree traversal, Tesseract OCR, OpenCV matching
+│   │   ├── perception.py           # AT-SPI traversal, OCR, OpenCV, Set-of-Marks grounding
 │   │   ├── planner.py              # Semantic skill agent (Agent B & C) & popup dismissal
+│   │   ├── web_driver.py           # Playwright Chromium driver (DISPLAY=:1) with DOM selectors
 │   │   ├── resolver.py             # Layered fallback resolver for target UI elements
 │   │   └── verifier.py             # Observable state assertions (files, windows, processes)
 │   ├── intent.py                   # Scikit-learn TF-IDF + Logistic Regression skill mapper
@@ -159,7 +163,7 @@ computer-agent/
 ├── run_demo.py                     # Side-by-side comparison runner (Baseline A vs Agent C)
 ├── scripts/
 │   └── verify_no_fabrication.sh    # Verifies all README numbers match raw CSV summaries
-├── tests/                          # 21 pytest unit and component tests
+├── tests/                          # 28 pytest unit and component tests
 ├── traces/                         # Step-by-step screenshots, actions, and viewer.html
 ├── docker-compose.yml              # Sandbox container composition
 └── Makefile                        # Shortcuts for running tests, suites, and reports
@@ -185,7 +189,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
 `
 
 ### 3. Run the Full Test Suite
-Run the 21 pytest unit tests covering policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
+Run the 28 pytest unit tests covering policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
 `ash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
 `
