@@ -243,14 +243,89 @@ def grab_screen() -> bytes:
     return png_bytes
 
 
-def normalize_bbox(x: int, y: int, w: int, h: int, screen_w: int = 1280, screen_h: int = 800) -> Dict[str, int]:
-    """Normalizes bounding box coordinates into [0, 1000] scale."""
+def normalize_bbox(*args, **kwargs) -> Dict[str, int]:
+    """Normalizes bounding box coordinates into [0, 1000] scale.
+
+    Supports both:
+      normalize_bbox(x, y, w, h, screen_w=1280, screen_h=800)
+      normalize_bbox(bbox_dict, screen_w=1280, screen_h=800)
+    """
+    if len(args) == 1 and isinstance(args[0], dict):
+        d = args[0]
+        x = d.get("x", 0)
+        y = d.get("y", 0)
+        w = d.get("width", d.get("w", 0))
+        h = d.get("height", d.get("h", 0))
+        screen_w = kwargs.get("screen_w", 1280)
+        screen_h = kwargs.get("screen_h", 800)
+    elif len(args) >= 3 and isinstance(args[0], dict):
+        d = args[0]
+        x = d.get("x", 0)
+        y = d.get("y", 0)
+        w = d.get("width", d.get("w", 0))
+        h = d.get("height", d.get("h", 0))
+        screen_w = args[1]
+        screen_h = args[2]
+    elif len(args) >= 4:
+        x, y, w, h = args[:4]
+        screen_w = args[4] if len(args) > 4 else kwargs.get("screen_w", 1280)
+        screen_h = args[5] if len(args) > 5 else kwargs.get("screen_h", 800)
+    else:
+        raise ValueError("Invalid arguments for normalize_bbox")
+
     return {
         "x_norm": int((x / float(screen_w)) * 1000),
         "y_norm": int((y / float(screen_h)) * 1000),
         "w_norm": int((w / float(screen_w)) * 1000),
         "h_norm": int((h / float(screen_h)) * 1000),
     }
+
+
+def extract_visual_bounding_boxes(image_path: Any) -> List[Dict[str, Any]]:
+    """Fallback visual parser: detects interactive buttons/inputs via OpenCV contours."""
+    import cv2
+    if isinstance(image_path, str):
+        img = cv2.imread(image_path)
+    elif isinstance(image_path, (bytes, bytearray)):
+        img = cv2.imdecode(np.frombuffer(image_path, np.uint8), cv2.IMREAD_COLOR)
+    else:
+        return []
+
+    if img is None:
+        return []
+
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edged = cv2.Canny(blurred, 50, 150)
+
+    contours, _ = cv2.findContours(edged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    boxes: List[Dict[str, Any]] = []
+
+    for c in contours:
+        x, y, w, h = cv2.boundingRect(c)
+        # Filter out tiny noise and full-screen outer frames
+        if 15 < w < 800 and 15 < h < 600:
+            boxes.append({"x": x, "y": y, "w": w, "h": h, "bbox": [x, y, w, h], "source": "cv_contour"})
+
+    return boxes
+
+
+# Alias matching get_ui_tree_atspi
+get_ui_tree_atspi = get_ui_tree
+
+
+def get_unified_elements(image_path: Optional[Any] = None) -> List[Dict[str, Any]]:
+    """Hybrid pipeline: Tries AT-SPI, falls back to OpenCV vision on low yield (< 3 elements)."""
+    elements = get_ui_tree_atspi()
+
+    if len(elements) < 3:
+        if image_path is None:
+            image_path = grab_screen()
+        cv_boxes = extract_visual_bounding_boxes(image_path)
+        if cv_boxes:
+            elements = cv_boxes
+
+    return elements
 
 
 def generate_set_of_marks(

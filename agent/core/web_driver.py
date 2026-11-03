@@ -55,6 +55,10 @@ class BrowserAutomation:
             print(f"[BrowserAutomation] goto failed for {url}: {e}")
             return False
 
+    def navigate(self, url: str, timeout: int = 5000) -> bool:
+        """Alias for goto."""
+        return self.goto(url, timeout=timeout)
+
     def click_selector(self, selector: str, timeout: int = 3000) -> bool:
         """Attempts to click a DOM element directly."""
         if not self.page:
@@ -65,6 +69,10 @@ class BrowserAutomation:
         except Exception as e:
             print(f"[BrowserAutomation] click_selector failed for {selector}: {e}")
             return False
+
+    def try_dom_click(self, selector: str, timeout: int = 1500) -> bool:
+        """Attempts direct DOM element interaction."""
+        return self.click_selector(selector, timeout=timeout)
 
     def fill_input(self, selector: str, text: str, timeout: int = 3000) -> bool:
         """Attempts to fill an input field directly."""
@@ -101,4 +109,8 @@ class BrowserAutomation:
             self.page = None
             self.browser = None
             self.playwright = None
+
+
+# Alias matching PlaywrightDriver
+PlaywrightDriver = BrowserAutomation
 

@@ -105,34 +105,37 @@ class RecoveryEngine:
         """Resets attempt counter when screen progresses."""
         self.attempts = 0
 
-    def execute_recovery_step(self, actions_module) -> str:
-        """Executes non-destructive UI mitigation steps."""
+    def execute_recovery(self, actions_module) -> str:
+        """Executes progressive non-destructive mitigation actions."""
         self.attempts += 1
 
         if self.attempts == 1:
-            # Tier 1: Cancel active menus or modals
             actions_module.press_key("Escape")
-            return "RECOVERY_ESC_PRESSED"
-
+            return "RECOVERY_ESC"
         elif self.attempts == 2:
-            # Tier 2: Unselect text and click safe neutral area (center screen: 500, 500 in [0, 1000] scale)
+            # Click neutral top-right margin and clear focus
             if hasattr(actions_module, "execute_click"):
-                actions_module.execute_click(500, 500)
-            else:
-                actions_module.click(640, 400)
-            if hasattr(actions_module, "key_chord"):
-                actions_module.key_chord("ctrl+a")
-            else:
-                actions_module.press_key("ctrl+a")
+                actions_module.execute_click(950, 50)
+            elif hasattr(actions_module, "click"):
+                actions_module.click(1200, 40)
             actions_module.press_key("Escape")
-            return "RECOVERY_NEUTRAL_FOCUS"
-
+            return "RECOVERY_NEUTRAL_CLICK"
         elif self.attempts == 3:
-            # Tier 3: Toggle app window focus
             if hasattr(actions_module, "key_chord"):
                 actions_module.key_chord("alt+Tab")
             else:
                 actions_module.press_key("alt+Tab")
             return "RECOVERY_ALT_TAB"
 
-        return "RECOVERY_FAILED"
+        return "RECOVERY_EXHAUSTED"
+
+    def execute_recovery_step(self, actions_module) -> str:
+        """Executes non-destructive UI mitigation steps (backwards-compatible alias)."""
+        res = self.execute_recovery(actions_module)
+        if res == "RECOVERY_ESC":
+            return "RECOVERY_ESC_PRESSED"
+        elif res == "RECOVERY_NEUTRAL_CLICK":
+            return "RECOVERY_NEUTRAL_FOCUS"
+        elif res == "RECOVERY_EXHAUSTED":
+            return "RECOVERY_FAILED"
+        return res

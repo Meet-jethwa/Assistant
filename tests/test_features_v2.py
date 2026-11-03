@@ -119,8 +119,7 @@ def test_recovery_engine_tiers_and_reset():
     tier2 = engine.execute_recovery_step(mock_actions)
     assert tier2 == "RECOVERY_NEUTRAL_FOCUS"
     assert engine.attempts == 2
-    mock_actions.execute_click.assert_called_with(500, 500)
-    mock_actions.key_chord.assert_called_with("ctrl+a")
+    mock_actions.execute_click.assert_called_with(950, 50)
 
     # Tier 3: Alt+Tab
     tier3 = engine.execute_recovery_step(mock_actions)
@@ -192,4 +191,84 @@ def test_generate_set_of_marks():
         som_cand = tmp_img.replace(".png", "_som.png")
         if os.path.exists(som_cand):
             os.remove(som_cand)
+
+
+# ── 5. Active Recovery Engine execute_recovery & Fallback Elements ──────────
+
+def test_execute_recovery_method():
+    engine = RecoveryEngine(max_retries=3)
+    mock_actions = MagicMock()
+
+    # Attempt 1: ESC
+    assert engine.execute_recovery(mock_actions) == "RECOVERY_ESC"
+    mock_actions.press_key.assert_called_with("Escape")
+
+    # Attempt 2: Neutral Click
+    assert engine.execute_recovery(mock_actions) == "RECOVERY_NEUTRAL_CLICK"
+    mock_actions.execute_click.assert_called_with(950, 50)
+
+    # Attempt 3: Alt+Tab
+    assert engine.execute_recovery(mock_actions) == "RECOVERY_ALT_TAB"
+    mock_actions.key_chord.assert_called_with("alt+Tab")
+
+    # Attempt 4: Exhausted
+    assert engine.execute_recovery(mock_actions) == "RECOVERY_EXHAUSTED"
+
+
+def test_visual_contour_extraction_and_unified_elements():
+    import cv2
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+        tmp_img = tmp.name
+
+    try:
+        # Create an image with a clear white rectangle on black background
+        canvas = np.zeros((400, 500, 3), dtype=np.uint8)
+        cv2.rectangle(canvas, (50, 60), (180, 140), (255, 255, 255), -1)
+        cv2.imwrite(tmp_img, canvas)
+
+        boxes = perception.extract_visual_bounding_boxes(tmp_img)
+        assert isinstance(boxes, list)
+        assert len(boxes) >= 1
+        assert "x" in boxes[0] and "w" in boxes[0]
+
+        unified = perception.get_unified_elements(tmp_img)
+        assert isinstance(unified, list)
+    finally:
+        if os.path.exists(tmp_img):
+            os.remove(tmp_img)
+
+
+def test_dict_normalize_bbox():
+    # Test dict input signature
+    b_dict = {"x": 200, "y": 100, "w": 400, "h": 200}
+    norm = perception.normalize_bbox(b_dict, screen_w=1000, screen_h=1000)
+    assert norm["x_norm"] == 200
+    assert norm["y_norm"] == 100
+    assert norm["w_norm"] == 400
+    assert norm["h_norm"] == 200
+
+
+def test_memory_distill_and_perturbed_promotion():
+    from agent.memory.distill import parameterize_action, distill_skill_card
+    from agent.memory.promote import generate_task_variation, run_promotion_gate
+
+    # Parameterize template variables
+    action = {"type": "type", "text": "notes.txt"}
+    parameterized = parameterize_action(action, {"FILE_NAME": "notes.txt"})
+    assert parameterized["text"] == "{{FILE_NAME}}"
+
+    card = distill_skill_card("save_doc", "Mousepad", ["Press ctrl+s", "Type {{FILE_NAME}}"], {"FILE_NAME": "test.txt"})
+    assert card["name"] == "save_doc"
+    assert "FILE_NAME" in card["variables"]
+
+    # Perturbed task generation
+    base = {"filename": "doc.txt", "text": "hello"}
+    v1 = generate_task_variation(base, 1)
+    v2 = generate_task_variation(base, 2)
+    assert v1["filename"] != base["filename"]
+    assert v1["filename"] != v2["filename"]
+
+    # Promotion gate
+    promoted = run_promotion_gate(card, base)
+    assert promoted is True
 

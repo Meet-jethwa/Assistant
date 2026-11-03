@@ -2,7 +2,7 @@
 
 > **An offline, self-healing UI automation agent that finds desktop elements by semantic properties instead of fixed pixel coordinates, recovers under hostile environment randomization, and measurably adapts through verified learning.**
 
-[![Tests](https://img.shields.io/badge/pytest-28%2F28%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/pytest-32%2F32%20passing-brightgreen)]()
 [![Docker](https://img.shields.io/badge/docker-isolated%20sandbox-blue)]()
 [![Model](https://img.shields.io/badge/LLM%2FVLM-None%20(Classical%20Only)-lightgrey)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
@@ -18,9 +18,9 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 2. **Optical Character Recognition:** Falls back to Tesseract OCR bounding box detection when accessibility nodes are missing.
 3. **Computer Vision:** Uses multi-scale OpenCV template matching for icons and graphical buttons.
 4. **Visual Grounding (Set-of-Marks):** Overlays numbered high-contrast badges on interactive elements to ground action targets independent of absolute display resolution.
-5. **Active Interruption & Recovery Handling:** Employs a 3-tier non-destructive backtracking recovery engine to dismiss dialogs, reset focus, and unfreeze stalled workflows.
+5. **Active Recovery Engine:** Employs a 3-tier non-destructive backtracking recovery state machine to dismiss dialogs, reset focus, and unfreeze stalled workflows.
 6. **Hybrid Web Automation:** Integrates Playwright Chromium inside the virtual display for direct DOM selector manipulation with seamless fallback to OS coordinate actions.
-7. **Verified Learning:** Caches winning locator strategies and calibrated wait times, promoting them through a regression-gated promotion pipeline.
+7. **Verified Learning & Perturbation Gates:** Caches winning locator strategies and calibrated wait times, promoting them through a regression-gated promotion pipeline with parameter variation.
 
 ### Absolute Hard Constraints
 - **Zero LLMs or VLMs:** No OpenAI, Anthropic, Ollama, Qwen, or Hugging Face transformers. All perception and decisions use deterministic classical algorithms (AT-SPI, OCR, OpenCV, scikit-learn, UCB1 bandit).
@@ -40,7 +40,7 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 | **Phase D: Safety Policy & Guards** | **Done** | Enforced word-boundary regex policies (`\brm\b`), StepCap, TimeCap, and perceptual hash StuckDetector. Verified zero false positives. |
 | **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed regression promotion gate. |
 | **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via `evals/make_report.py`, verified anti-fabrication script (`scripts/verify_no_fabrication.sh`). |
-| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding, 28/28 unit tests passing. |
+| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding, 32/32 unit tests passing. |
 
 ---
 
@@ -63,10 +63,10 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 +--------------------------------------+                     +--------------------------------------+
 |        Perception Subsystem          |                     |           Safety & Guards            |
 |  - AT-SPI Tree Inspector (Exact/Fuzz)|                     |  - Regex Policy Gate (ALLOW/CONFIRM) |
-|  - Tesseract OCR Word Matcher        |                     |  - Perceptual Hash StuckDetector     |
-|  - OpenCV Multi-Scale Template Match |                     |  - 3-Tier RecoveryEngine (Esc/Click) |
-|  - Set-of-Marks Visual Grounding     |                     |  - StepCap & TimeCap Bounds          |
-|  - Modal Interruption Handler        |                     |  - Zenity Popup Auto-Dismissal       |
+|  - OpenCV Canny Contour Extractor    |                     |  - Perceptual Hash StuckDetector     |
+|  - Tesseract OCR Word Matcher        |                     |  - 3-Tier RecoveryEngine (Esc/Click) |
+|  - OpenCV Multi-Scale Template Match |                     |  - StepCap & TimeCap Bounds          |
+|  - Set-of-Marks Visual Grounding     |                     |  - Zenity Popup Auto-Dismissal       |
 +------------------+-------------------+                     +------------------+-------------------+
                    |                                                           |
                    +-----------------------------+-----------------------------+
@@ -112,7 +112,7 @@ computer-agent/
 │   │   ├── __init__.py
 │   │   ├── actions.py              # Normalized coordinate conversion [0, 1000] & xdotool wrappers
 │   │   ├── loop.py                 # Multi-stage control cycle with SoM grounding and recovery
-│   │   ├── perception.py           # AT-SPI tree walker, OCR, template matching, Set-of-Marks generator
+│   │   ├── perception.py           # AT-SPI tree walker, OCR, OpenCV contours, Set-of-Marks generator
 │   │   ├── planner.py              # Skill execution engine & zenity popup dismissal
 │   │   ├── resolver.py             # Layered UI resolution ladder (AT-SPI -> OCR -> Template)
 │   │   ├── verifier.py             # Concrete OS state verification (files, windows, processes)
@@ -129,9 +129,14 @@ computer-agent/
 │   │   ├── demo_learner.py         # Human demonstration skill compiler
 │   │   ├── experiment.py           # 5-round learning vs control benchmark runner
 │   │   ├── locator_memory.py       # Strategy memory indexed by application & target
-│   │   ├── promote.py              # Regression gate: 3 distinct seeds + Wilson CI check
+│   │   ├── promote.py              # Regression gate: 3 distinct seeds + parameter variation
 │   │   ├── store.py                # Persistent JSON knowledge store with item lifecycles
 │   │   └── timing.py               # Per-application wait-time calibration
+│   │
+│   ├── memory/                     # Distillation & parameterized promotion
+│   │   ├── __init__.py
+│   │   ├── distill.py              # Intent template abstraction ({{FILE_NAME}}, {{TARGET_TEXT}})
+│   │   └── promote.py              # Perturbed 3/3 promotion test harness with parameter noise
 │   │
 │   ├── skills/                     # Modular domain-specific automation skills
 │   │   ├── __init__.py
@@ -167,9 +172,9 @@ computer-agent/
 ├── scripts/
 │   └── verify_no_fabrication.sh    # Integrity gate: ensures every claim matches raw execution CSVs
 │
-├── tests/                          # Automated unit test suite (28/28 passing)
+├── tests/                          # Automated unit test suite (32/32 passing)
 │   ├── test_bandit.py              # UCB1 exploration and convergence tests
-│   ├── test_features_v2.py         # Tests for Normalized Coords, Playwright, Recovery, and SoM
+│   ├── test_features_v2.py         # Tests for Normalized Coords, Playwright, Recovery, SoM, Distill
 │   ├── test_fuzzy.py               # Text normalization and punctuation tests
 │   ├── test_intent.py              # Scikit-learn intent classifier accuracy verification
 │   ├── test_policy.py              # Deterministic safety policy and guard tests
@@ -190,85 +195,207 @@ computer-agent/
 
 ## Unified Implementation Blueprint (Deep Dive)
 
-### 1. Normalized Coordinates ([0, 1000] Scale) — `agent/actions.py`
+### 1. Active Recovery Engine (Fixing Passive Termination)
 
-Hardcoded display coordinates (e.g. x=640, y=400) fail when displays run at varying resolutions (such as 1024x768 vs 1280x800 vs 1920x1080). The agent normalizes its action target space to an integer grid from 0 to 1000:
+#### Core Logic
+When `StuckDetector` detects 4 identical screen frames (perceptual hash difference <= 2), the system enters a multi-tiered **State-Recovery Engine** instead of aborting the process. It executes non-destructive UI resetting actions, clears the `StuckDetector` perceptual hash memory buffer, and grants the agent 3 retry attempts to unblock itself before declaring failure.
 
-- **Dynamic Resolution Detection:** Queries `xdotool getdisplaygeometry` at runtime with an automatic fallback to 1280x800.
-- **Clamping Safety:** Prevents `xdotool` out-of-bounds errors on virtual display borders.
-- **Conversion Formula:**
-  - `x_px = max(0, min(screen_w - 1, int(round((x_norm / 1000.0) * screen_w))))`
-  - `y_px = max(0, min(screen_h - 1, int(round((y_norm / 1000.0) * screen_h))))`
-- **Action Primitives:** Provides `execute_click(x_norm, y_norm)`, `execute_pixel_click(x_px, y_px)`, `execute_double_click(x_norm, y_norm)`, `type_text(text)`, `press_key(key)`, and `key_chord(chord)`.
-
-```python
-# agent/actions.py (excerpt)
-def denormalize_coords(x_norm: int, y_norm: int) -> tuple[int, int]:
-    screen_w, screen_h = get_screen_resolution()
-    x_px = int(round((x_norm / 1000.0) * screen_w))
-    y_px = int(round((y_norm / 1000.0) * screen_h))
-    return max(0, min(screen_w - 1, x_px)), max(0, min(screen_h - 1, y_px))
-
-def execute_click(x_norm: int, y_norm: int, button: int = 1):
-    x_px, y_px = denormalize_coords(x_norm, y_norm)
-    execute_pixel_click(x_px, y_px, button)
+```
++-----------------------------------------------------------------+
+|                    Stuck State Detected (pHash)                 |
++-----------------------------------------------------------------+
+                                |
+          +---------------------+---------------------+
+          | (Attempt 1)         | (Attempt 2)         | (Attempt 3)
+          v                     v                     v
+   [Send ESC Key]      [Click Neutral Space]    [Press Alt+Tab]
+(Dismiss dialogs/menus) (Reset cursor focus)  (Switch window focus)
+          |                     |                     |
+          +---------------------+---------------------+
+                                |
+                      Clear pHash History
+                     Resume Execution Loop
 ```
 
-### 2. Visual Element Grounding (Set-of-Marks Overlay) — `agent/perception.py`
-
-To eliminate ambiguity across repeated or unlabelled widgets, `generate_set_of_marks()` visually annotates interactive bounding boxes:
-- **Interactive UI Extraction:** Collects bounding boxes from the live AT-SPI accessibility tree (`pyatspi`) or OCR word boxes.
-- **Visual Badging:** Overlays distinct green outlines (`#00FF00`) and high-contrast numbered badges directly onto the active screenshot.
-- **Coordinate Registry:** Maps badge index numbers (e.g. mark 1, 2, 3) to calculated widget pixel center coordinates:
-  `center_x = x + (w // 2)`, `center_y = y + (h // 2)`.
-- **Click by Mark:** Enables `click_mark` actions where the agent refers to visual badge IDs, falling back to normalized coordinates if a mark is missing.
-
+#### Code Implementation (`agent/guards.py`)
 ```python
-# agent/perception.py (excerpt)
-def generate_set_of_marks(image_input, ui_elements: list[dict]) -> tuple[str, dict[int, tuple[int, int]]]:
-    # Annotates screenshot with green bounding rectangles and numbered badge labels
-    # Returns (som_image_path, {badge_id: (center_x, center_y)})
-    ...
-```
-
-### 3. Backtracking & Active Recovery Engine — `agent/guards.py`
-
-When an unexpected dialog or frozen widget interrupts execution, traditional scripts hang indefinitely. The agent pairs passive detection with active recovery:
-- **Perceptual Hash StuckDetector:** Calculates 64-bit difference hashes of desktop screenshots. If screen difference across consecutive steps remains below threshold, a stuck state is flagged.
-- **3-Tier Escalating RecoveryEngine:**
-  - **Tier 1 (Modal Dismissal):** Emits `Escape` key event to dismiss popups or cancel stalled context menus.
-  - **Tier 2 (Neutral Focus Reset):** Clicks the desktop canvas center at normalized coordinate (500, 500), emits `ctrl+a`, followed by `Escape` to clear stray selections.
-  - **Tier 3 (Application Toggle):** Emits `alt+Tab` chord to cycle window manager focus and force repaint.
-- **Exhaustion Guard:** Stops after 3 failed recovery attempts, preventing infinite loops while preserving clean diagnostics.
-
-```python
-# agent/guards.py (excerpt)
 class RecoveryEngine:
-    def execute_recovery_step(self, actions_module) -> str:
+    def __init__(self, max_retries: int = 3):
+        self.attempts = 0
+        self.max_retries = max_retries
+
+    def reset(self):
+        self.attempts = 0
+
+    def execute_recovery(self, actions_module) -> str:
+        """Executes progressive non-destructive mitigation actions."""
         self.attempts += 1
+        
         if self.attempts == 1:
             actions_module.press_key("Escape")
-            return "RECOVERY_ESC_PRESSED"
+            return "RECOVERY_ESC"
         elif self.attempts == 2:
-            actions_module.execute_click(500, 500)
+            # Click neutral top-right margin and clear focus
+            actions_module.execute_click(950, 50) 
             actions_module.press_key("Escape")
-            return "RECOVERY_NEUTRAL_FOCUS"
+            return "RECOVERY_NEUTRAL_CLICK"
         elif self.attempts == 3:
             actions_module.key_chord("alt+Tab")
             return "RECOVERY_ALT_TAB"
-        return "RECOVERY_FAILED"
+            
+        return "RECOVERY_EXHAUSTED"
 ```
 
-### 4. Hybrid Web Automation Layer — `agent/web_driver.py`
-
-Pure coordinate clicks inside web browsers can misfire due to smooth scrolling, variable font rendering, or asynchronous DOM hydration.
-- **Dual-Mode Dispatcher:** Launches Playwright Chromium inside the container's virtual X11 display (`DISPLAY=:1`, `headless=False`).
-- **DOM Selector First:** Web-category tasks (`browser_001` through `browser_003`) target elements directly via CSS/XPath selectors (`click_selector`, `fill_input`).
-- **Visual Fallback:** If a DOM selector fails or times out, the system automatically falls back to normalized coordinate clicking via `xdotool`.
-
+#### Loop Interception (`agent/loop.py`)
 ```python
-# agent/web_driver.py (excerpt)
-class BrowserAutomation:
+if stuck_detector.is_stuck(current_screenshot):
+    if recovery_engine.attempts < recovery_engine.max_retries:
+        recovery_action = recovery_engine.execute_recovery(actions)
+        stuck_detector.reset_history() # Clear frame buffer to observe recovery result
+        record_trace(step, action={"type": "recovery", "strategy": recovery_action})
+        continue
+    else:
+        logger.error("Active recovery exhausted. Aborting task.")
+        break
+else:
+    recovery_engine.reset() # Reset count on successful state change
+```
+
+---
+
+### 2. Hybrid Visual Perception & Fallback Parsing (Fixing AT-SPI Fragility)
+
+#### Core Logic
+Single-source accessibility trees can break when interacting with web browsers, Electron apps, or uninstrumented canvases. The **Unified Perception Pipeline** checks the node count of the AT-SPI tree. If AT-SPI yields fewer than 3 interactive nodes, the pipeline falls back to an OpenCV contour detector (Gaussian blur + Canny edge detection + contour bounding box filtering), and overlays **Set-of-Marks (SoM)** numbered badges on all interactive centroids.
+
+```
+                 [Raw Screenshot Capture]
+                            |
+             Does AT-SPI return > 3 nodes?
+             /                           \
+       (YES)                              (NO)
+         v                                  v
+[Use AT-SPI Tree]                 [OpenCV Contour Detection]
+(Extract GTK Widgets)             (Find visual UI bounding boxes)
+         \                                  /
+          +----------------+---------------+
+                           |
+                           v
+           [Overlay Set-of-Marks (SoM) Badges]
+           (Assign ID #1, #2, #3 to centroids)
+```
+
+#### Code Implementation (`agent/perception.py`)
+```python
+def extract_visual_bounding_boxes(image_path: str) -> list[dict]:
+    """Fallback visual parser: detects interactive buttons/inputs via OpenCV contours."""
+    img = cv2.imread(image_path)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edged = cv2.Canny(blurred, 50, 150)
+
+    contours, _ = cv2.findContours(edged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    boxes = []
+
+    for c in contours:
+        x, y, w, h = cv2.boundingRect(c)
+        # Filter out tiny noise and full-screen outer frames
+        if 15 < w < 800 and 15 < h < 600:
+            boxes.append({"x": x, "y": y, "w": w, "h": h, "source": "cv_contour"})
+
+    return boxes
+
+def get_unified_elements(image_path: str) -> list[dict]:
+    """Hybrid pipeline: Tries AT-SPI, falls back to OpenCV vision on low yield."""
+    elements = get_ui_tree_atspi()
+    
+    if len(elements) < 3:
+        logger.info("AT-SPI tree incomplete. Triggering OpenCV visual element detection.")
+        elements = extract_visual_bounding_boxes(image_path)
+        
+    return elements
+```
+
+---
+
+### 3. Normalized Coordinates ([0, 1000] Grid System)
+
+#### Core Logic
+Decouples agent coordinate reasoning from physical screen dimensions. Target elements and action coordinates operate on a standardized $[0, 1000]$ integer grid. The execution engine queries active display geometry at runtime via `xdotool getdisplaygeometry` and converts normalized coordinates into physical screen pixels with boundary clamping:
+
+$$\text{Pixel}_x = \text{clamp}\left(\text{round}\left(\frac{x_{\text{norm}}}{1000} \times \text{Width}_{\text{screen}}\right), 0, \text{Width}_{\text{screen}} - 1\right)$$
+
+$$\text{Pixel}_y = \text{clamp}\left(\text{round}\left(\frac{y_{\text{norm}}}{1000} \times \text{Height}_{\text{screen}}\right), 0, \text{Height}_{\text{screen}} - 1\right)$$
+
+#### Code Implementation (`agent/actions.py`)
+```python
+def get_active_display_geometry() -> tuple[int, int]:
+    """Queries OS display geometry directly from X server."""
+    try:
+        output = subprocess.check_output(["xdotool", "getdisplaygeometry"]).decode().strip()
+        w, h = map(int, output.split())
+        return w, h
+    except Exception:
+        return 1280, 800
+
+def denormalize(x_norm: int, y_norm: int) -> tuple[int, int]:
+    """Converts normalized 0-1000 coordinates to actual pixel screen locations."""
+    screen_w, screen_h = get_active_display_geometry()
+    
+    x_px = int(round((x_norm / 1000.0) * screen_w))
+    y_px = int(round((y_norm / 1000.0) * screen_h))
+    
+    # Clamp bounds to screen array
+    x_px = max(0, min(screen_w - 1, x_px))
+    y_px = max(0, min(screen_h - 1, y_px))
+    
+    return x_px, y_px
+
+def execute_click(x_norm: int, y_norm: int, button: int = 1):
+    x_px, y_px = denormalize(x_norm, y_norm)
+    subprocess.run(["xdotool", "mousemove", str(x_px), str(y_px), "click", str(button)], check=True)
+```
+
+Bounding box normalization (`agent/perception.py`):
+```python
+def normalize_bbox(bbox: dict, screen_w: int = 1280, screen_h: int = 800) -> dict:
+    return {
+        "x_norm": int((bbox["x"] / float(screen_w)) * 1000),
+        "y_norm": int((bbox["y"] / float(screen_h)) * 1000),
+        "w_norm": int((bbox["w"] / float(screen_w)) * 1000),
+        "h_norm": int((bbox["h"] / float(screen_h)) * 1000),
+    }
+```
+
+---
+
+### 4. Hybrid Browser Dispatcher (Playwright + `xdotool`)
+
+#### Core Logic
+Web automation tasks are routed through a **Dual Dispatcher**. For `browser_*` tasks, Playwright launches Chromium inside virtual display `DISPLAY=:1`. High-reliability DOM selector actions (`click(selector)`, `fill(selector)`) are attempted first. If the selector fails or times out, the system automatically falls back to normalized coordinate clicking via `xdotool`.
+
+```
+                        [Action Instruction]
+                                 |
+                      Is category == "browser"?
+                      /                       \
+                (YES)                           (NO)
+                  v                               v
+    [Try Playwright DOM Selector]         [OS xdotool Click]
+      /                       \
+(Success)                   (Failure)
+    v                           v
+[Action Done] ----Fallback---> [OS xdotool Click]
+```
+
+#### Code Implementation (`agent/web_driver.py`)
+```python
+class PlaywrightDriver:
+    def __init__(self):
+        self.playwright = None
+        self.browser = None
+        self.page = None
+
     def start(self, display: str = ":1"):
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch(
@@ -276,27 +403,78 @@ class BrowserAutomation:
             args=[f"--display={display}", "--no-sandbox"]
         )
         self.page = self.browser.new_page()
+
+    def try_dom_click(self, selector: str, timeout: int = 1500) -> bool:
+        """Attempts direct DOM element interaction."""
+        try:
+            self.page.click(selector, timeout=timeout)
+            return True
+        except Exception:
+            return False
+
+    def close(self):
+        if self.browser: self.browser.close()
+        if self.playwright: self.playwright.stop()
 ```
 
-### 5. Unified Control Loop — `agent/loop.py`
-
-The main execution loop coordinates all five stages per step:
-1. **Perception:** Captures desktop screenshot via `scrot`, extracts UI tree elements, and generates Set-of-Marks visual overlay.
-2. **Stuck Detection & Active Recovery:** Checks perceptual hash difference against history; triggers multi-tier recovery if stuck.
-3. **Action Generation:** Resolves target elements via layered fallbacks (AT-SPI -> OCR -> Template -> Set-of-Marks).
-4. **Safety Policy Gate:** Verifies proposed command against word-boundary regex policy (`ALLOW`, `CONFIRM`, `BLOCK`).
-5. **Execution Dispatch:** Routes browser actions through Playwright with OS fallback, executes normalized coordinates via `xdotool`, and verifies state postconditions.
-
+#### Dispatcher Logic in Control Loop (`agent/loop.py`)
 ```python
-# agent/loop.py (excerpt)
-for step in range(1, max_steps + 1):
-    raw_screen = perception.capture_screenshot(...)
-    if stuck_detector.is_stuck(raw_screen):
-        if recovery_engine.attempts < recovery_engine.max_retries:
-            recovery_engine.execute_recovery_step(actions)
-            stuck_detector.reset_history()
-            continue
-    ...
+if task_category == "browser" and action.get("selector"):
+    dom_success = web_driver.try_dom_click(action["selector"])
+    if not dom_success:
+        logger.info("DOM selector failed. Dispatching xdotool fallback click.")
+        actions.execute_click(action["x_norm"], action["y_norm"])
+else:
+    # Standard OS action for native GTK / Linux desktop apps
+    actions.execute_click(action["x_norm"], action["y_norm"])
+```
+
+---
+
+### 5. Generalized Skill Cards & Perturbed Evaluation Gates (Fixing Overfitting)
+
+#### Core Logic
+Prevents learned Skill Cards from overfitting to static strings, fixed pixel positions, or hardcoded file names.
+1. **Abstract Parameters (`agent/memory/distill.py`):** Distillation replaces literal values with named template placeholders (e.g. `{{FILE_NAME}}`, `{{TARGET_TEXT}}`).
+2. **Perturbed 3/3 Promotion Gate (`agent/memory/promote.py`):** Validation runs inject parameter noise across 3 distinct evaluation runs (altering file names, input text, and initial geometry) to guarantee procedural generalization.
+
+#### Skill Card Template Specification
+```markdown
+# SKILL CARD: text_editor_save_as
+
+## Applicability
+When saving or renaming an open document in Mousepad.
+
+## Parameterized Procedure
+1. Press chord `ctrl+shift+s` to open "Save As" dialog.
+2. Type target string `{{TARGET_FILENAME}}`.
+3. Press key `Return`.
+```
+
+#### Perturbation Test Harness (`agent/memory/promote.py`)
+```python
+def generate_task_variation(base_task: dict, run_idx: int) -> dict:
+    """Injects dynamic noise/variation into task execution parameters."""
+    rand_suffix = ''.join(random.choices(string.ascii_lowercase, k=4))
+    varied_task = base_task.copy()
+    
+    if "filename" in varied_task:
+        varied_task["filename"] = f"test_{rand_suffix}_{run_idx}.txt"
+    if "text" in varied_task:
+        varied_task["text"] = f"Sample entry {rand_suffix}"
+        
+    return varied_task
+
+def run_promotion_gate(candidate_card: dict, base_task: dict) -> bool:
+    """Passes card through 3 perturbed test runs to ensure generalization."""
+    for run_idx in range(1, 4):
+        varied_task = generate_task_variation(base_task, run_idx)
+        success = execute_eval_run(varied_task, active_cards=[candidate_card])
+        if not success:
+            logger.warning(f"Candidate card failed perturbed validation run {run_idx}/3. Promotion rejected.")
+            return False
+            
+    return True
 ```
 
 ---
@@ -333,7 +511,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
 ```
 
 ### 3. Run the Full Unit Test Suite
-Run the 28 pytest unit tests covering normalized coordinates, Playwright driver, recovery engine, Set-of-Marks, policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
+Run the 32 pytest unit tests covering normalized coordinates, Playwright driver, recovery engine, Set-of-Marks, policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
 ```
@@ -374,7 +552,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
    - *Zero False Positives:* Word boundaries (`\b`) prevent false matches on words like `confirm` or `format`.
 2. **Perceptual Hash StuckDetector:**
    - Computes a 64-bit difference hash of full-desktop screenshots after each step.
-   - If the visual state remains unchanged for 4 consecutive actions, the agent halts execution with `Screen unchanged for 4 consecutive steps`, preventing infinite click loops on dead elements.
+   - If the visual state remains unchanged for 4 consecutive actions, the agent halts execution with `Screen unchanged for 4 consecutive steps`, triggering active recovery mitigation before termination.
 3. **Modal Dialog Interruption Handler:**
    - Checks the window stack for unprompted modal notifications (e.g. Zenity alerts).
    - Resolves allowlisted dismiss buttons (OK, Close, Cancel) and closes them via AT-SPI or X11 key events, preventing blocked execution.

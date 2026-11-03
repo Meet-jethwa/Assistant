@@ -37,6 +37,10 @@ def get_screen_resolution() -> tuple[int, int]:
         return 1280, 800  # Default Xvfb fallback
 
 
+# Alias matching get_active_display_geometry
+get_active_display_geometry = get_screen_resolution
+
+
 def denormalize_coords(x_norm: int, y_norm: int) -> tuple[int, int]:
     """Converts 0-1000 scale coordinates to actual screen pixel coordinates."""
     screen_w, screen_h = get_screen_resolution()
@@ -50,6 +54,10 @@ def denormalize_coords(x_norm: int, y_norm: int) -> tuple[int, int]:
     y_px = max(0, min(screen_h - 1, y_px))
     
     return x_px, y_px
+
+
+# Alias matching denormalize
+denormalize = denormalize_coords
 
 
 def normalize_coords(x_px: int, y_px: int) -> tuple[int, int]:

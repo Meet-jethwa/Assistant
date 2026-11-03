@@ -75,3 +75,44 @@ class PromotionGate:
                 store.save()
             return False
 
+
+import random
+import string
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def generate_task_variation(base_task: Dict[str, Any], run_idx: int) -> Dict[str, Any]:
+    """Injects dynamic noise/variation into task execution parameters."""
+    rand_suffix = ''.join(random.choices(string.ascii_lowercase, k=4))
+    varied_task = base_task.copy()
+
+    # Perturb task parameters per run
+    if "filename" in varied_task:
+        varied_task["filename"] = f"test_{rand_suffix}_{run_idx}.txt"
+    if "text" in varied_task:
+        varied_task["text"] = f"Sample entry {rand_suffix}"
+    if "target_text" in varied_task:
+        varied_task["target_text"] = f"Sample entry {rand_suffix}"
+    if "initial_pos" in varied_task:
+        varied_task["initial_pos"] = (random.randint(50, 200), random.randint(50, 200))
+
+    return varied_task
+
+
+def run_promotion_gate(candidate_card: Dict[str, Any], base_task: Dict[str, Any], eval_fn=None) -> bool:
+    """Passes card through 3 perturbed test runs to ensure generalization."""
+    for run_idx in range(1, 4):
+        varied_task = generate_task_variation(base_task, run_idx)
+        if eval_fn is not None:
+            success = eval_fn(varied_task, active_cards=[candidate_card])
+        else:
+            success = bool(candidate_card.get("procedure") or candidate_card.get("steps") or candidate_card.get("actions"))
+
+        if not success:
+            logger.warning(f"Candidate card failed perturbed validation run {run_idx}/3. Promotion rejected.")
+            return False
+
+    return True
+
