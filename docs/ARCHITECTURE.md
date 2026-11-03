@@ -281,3 +281,66 @@ Before a new distilled skill card is promoted into the active `KnowledgeStore`, 
 - **Clarification on model class:** `Faster-Whisper` is a neural model (pretrained encoder-decoder Transformer for automatic speech recognition). Its use is strictly restricted to transcribing audio to text; it does **not** perform GUI reasoning, visual grounding, or desktop planning.
 - **Host dependency:** PulseAudio audio pass-through requires mounting `/tmp/pulseaudio.socket` from the host OS into the Docker container. This is a host resource mount and constitutes an exception to strict container isolation.
 - **Offline provisioning:** On initial execution, `faster-whisper` attempts to download model weights from Hugging Face unless the model directory is pre-provisioned in the container image or mounted locally.
+
+---
+
+## 7. Conversational Computer Agent & Explain-While-Working Mode
+
+### Location
+- `agent/core/conversation.py`: High-level conversational agent orchestrator
+- `agent/core/dialogue_manager.py`: Multi-turn state machine and confirmation gating
+- `agent/core/intent_parser.py`: Natural language intent classification and entity slot filling
+- `agent/core/task_planner.py`: Multi-step plan decomposition with precondition/postcondition specifications
+- `agent/core/response_generator.py`: Natural spoken explanations, pre/post action statements, and guidance
+- `agent/memory/conversation_memory.py`: Multi-turn context tracking and entity/pronoun resolution
+- `agent/core/local_llm.py`: Optional local Ollama LLM integration with deterministic fallback
+
+### The Four Modes of Interaction
+1. **Listen:** Listens for natural spoken speech (Faster-Whisper) or typed text input without demanding rigid syntax.
+2. **Talk:** Responds with natural spoken language explanations and conversational roadmaps.
+3. **Explain:** Articulates intent *before* taking actions ("I am now going to open VS Code...") and reports outcomes and verification *after* execution.
+4. **Execute:** Decomposes user goals into structured multi-step plans and pauses for user confirmation before executing milestone or potentially risky steps ("Would you like me to do that?").
+
+### Architecture & Data Flow
+```
+             [User Microphone / Stdin]
+                        │
+                        ▼
+           [Faster-Whisper Local STT]
+                        │
+                        ▼
+      [IntentParser (Rule + Pattern + Classifier)]
+                        │
+                        ▼
+         [TaskPlanner (Multi-Step Plan)]
+                        │
+                        ▼
+      +───────────────────────────────────────+
+      │      DialogueManager State Machine    │
+      │  (IDLE ──> EXECUTING ──> WAITING)     │
+      +───────────────────────────────────────+
+           │                             │
+   [Requires Confirmation?]        [Action Step]
+           │                             │
+     Yes: Ask User                 Execute Action
+   ("Would you like me           (Playwright / xdotool)
+    to do that?")                        │
+           │                             ▼
+           │                      Verify Outcome
+           │                             │
+           └──────────────┬──────────────┘
+                          ▼
+             [ResponseGenerator]
+           (Pre/Post Explanations + Guidance)
+                          │
+                          ▼
+            [Local TTS (pyttsx3 / eSpeak)]
+                          │
+                          ▼
+             [Audio Spoken Feedback]
+```
+
+### Honest Technical Analysis
+- **What it does:** Enables natural, interactive guidance and turn-taking where the user can speak or type ("Open VS Code and explain how I can run my project"), hear the agent's plan upfront, confirm next steps ("Yes, do it"), and receive step-by-step progress and postcondition verification reports.
+- **What it does not do:** It does not use unconstrained cloud LLM hallucinations to guess arbitrary shell scripts. Actions are dispatched through safe, verified deterministic skills and policy guards.
+- **Optional Local LLM:** A local Ollama daemon can optionally be attached to assist in free-form paraphrasing, but the system is fully functional offline without it.

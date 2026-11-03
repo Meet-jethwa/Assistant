@@ -2,7 +2,7 @@
 
 > **An offline-oriented Linux desktop automation prototype combining accessibility-based perception, classical computer vision, structured skills, and bounded recovery.**
 
-[![Tests](https://img.shields.io/badge/pytest-37%2F37%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-51%2F51%20passing-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](README.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -86,6 +86,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 | Desktop recovery | 3-tier `RecoveryEngine` (Esc → neutral click → Alt+Tab) | Recovery tests and failure trace logs; bounded best-effort only |
 | Adaptive learning | UCB1 bandit + locator memory + timing calibration | Preliminary comparative experiment (see Evaluation) |
 | Voice interaction | Faster-Whisper (local neural ASR) + pyttsx3 TTS | Voice unit tests; requires microphone and PulseAudio mount |
+| Conversational guidance | Multi-turn dialogue, explain-while-working, confirmation gating | Unit tests; interactive CLI/voice demo (`demo_conversational.py`) |
 | Safety enforcement | Word-boundary regex policy (one defensive layer) | Unit tests; not a complete security boundary |
 
 ---
@@ -283,6 +284,9 @@ Candidate skill cards must pass 3 consecutive runs under randomized parameter va
 ### 6. Voice Interaction Engine (Local Neural ASR)
 Provides hands-free automation using `Faster-Whisper` (`tiny.en`, `int8` CPU quantization) for speech-to-text and `pyttsx3`/`eSpeak-NG` for text-to-speech feedback. Faster-Whisper is a local pretrained Transformer (neural ASR) — not used for GUI reasoning. Requires a working microphone, PulseAudio host socket mount, and model pre-provisioning for fully offline operation.
 
+### 7. Conversational Guidance & Explain-While-Working Mode
+Supports continuous dialogue across four operational modes: **Listen** (speech/text comprehension), **Talk** (natural explanations), **Explain** (intent articulation before actions, outcome verification after), and **Execute** (performing desktop tasks with confirmation gating before risky or next-phase steps). Works completely offline without third-party cloud APIs.
+
 ---
 
 ## Safety Policy & Guard Enforcement
@@ -311,35 +315,41 @@ docker compose up -d
 ```
 Access the live graphical desktop in any browser at: `http://localhost:6080/vnc.html` (Display `:1`).
 
-### 2. Run Voice Agent (Hands-Free)
+### 2. Run Conversational Assistant (Text or Voice)
+Launch the interactive conversational agent with explain-while-working and confirmation gating:
+```bash
+# Interactive text mode (standard console):
+docker exec -it -e DISPLAY=:1 computer-agent python3 /app/demo_conversational.py --interactive
 
-> [!NOTE]
-> For fully offline operation, the Whisper model weights (`tiny.en`) must already be cached locally or pre-provisioned in the container (e.g. at `~/.cache/huggingface/hub/`). On initial execution without a cached model, `faster-whisper` will attempt to fetch weights from Hugging Face. Host microphone capture also requires mapping the host PulseAudio client socket into the container (configured in `docker-compose.yml`).
+# Or with continuous voice I/O (Faster-Whisper + pyttsx3):
+docker exec -it -e DISPLAY=:1 computer-agent python3 /app/demo_conversational.py --voice
+```
 
-Launch interactive offline voice control:
+### 3. Run Single-Turn Voice Command
+Launch hands-free single-command execution:
 ```bash
 docker exec -it -e DISPLAY=:1 computer-agent python3 /app/demo_voice.py
 ```
 
-### 3. Run Side-by-Side Comparison Demo
+### 4. Run Side-by-Side Comparison Demo
 Executes a task under identical hostile perturbation comparing Baseline A and Agent C:
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101
 ```
 
-### 4. Run the Full Unit Test Suite (37 Tests)
+### 5. Run the Full Unit Test Suite (51 Tests)
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
 ```
 
-### 5. Run Empirical Benchmark Suite
+### 6. Run Empirical Benchmark Suite
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/evals/run_suite.py --agent C --perturb hostile --repeats 5
 ```
 
-### 6. Generate Verified Reports
+### 7. Generate Verified Reports
 ```bash
 # Update summary.md and README results
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent python3 /app/evals/make_report.py
@@ -361,6 +371,7 @@ computer-agent/
 ├── results/          # Raw CSV evaluation logs and verified summary tables
 ├── tests/            # Automated pytest unit test suite (37/37 passing)
 ├── traces/           # Step-by-step screenshots, actions, and offline HTML viewer
+├── demo_conversational.py # Interactive conversational agent (text or voice)
 ├── demo_voice.py     # Voice-driven interactive entrypoint
 └── run_demo.py       # Comparative demonstration runner
 ```
@@ -378,8 +389,9 @@ computer-agent/
 │   ├── perception.py               # AT-SPI traversal, OpenCV contours, numbered region indexing
 │   ├── policy.py                   # Deterministic safety policy (ALLOW / CONFIRM / BLOCK)
 │   ├── voice.py                    # VoiceInterface (Faster-Whisper STT + pyttsx3 TTS)
+│   ├── conversation.py             # ConversationalAgent (multi-turn dialogue, explain-while-working)
 │   ├── web_driver.py               # Playwright Chromium driver with DOM selector dispatch
-│   ├── core/                       # Core implementation modules (actions, perception, loop, etc.)
+│   ├── core/                       # Core implementation modules (actions, perception, loop, conversation)
 │   ├── safety/                     # Deterministic regex policy & guard bounds
 │   ├── learning/                   # UCB1 bandit, locator memory, timing calibration, store
 │   ├── memory/                     # Skill distillation and smoke-test promotion gates
@@ -406,6 +418,7 @@ computer-agent/
 │   └── verify_no_fabrication.sh    # Integrity check: cross-checks claims against summary.md
 └── tests/
     ├── test_bandit.py              # UCB1 bandit convergence tests
+    ├── test_conversational_agent.py # Multi-turn dialogue, explain-while-working, confirmation gating tests
     ├── test_features_v2.py         # Normalized coords, Playwright, RecoveryEngine, SoM
     ├── test_fuzzy.py               # String normalization and fuzzy matching tests
     ├── test_intent.py              # Scikit-learn classifier tests
@@ -427,7 +440,7 @@ The system records step-by-step screenshots, mouse click targets, and policy dec
 
 ## Limitations & Honest Engineering Notes
 
-1. **No Natural Language Understanding:** The agent does NOT parse free-form conversational text. It matches structured skills with predefined parameters and verified preconditions.
+1. **Structured Dialogue vs. Unconstrained Reasoning:** The conversational layer interprets natural spoken and typed requests into structured multi-step task plans and provides step-by-step guidance. It relies on deterministic intent/entity matching, template generators, and optional local models — it does not execute unconstrained arbitrary shell scripts or bypass predefined safety policies.
 2. **Synthetic Desktop Environment:** Tasks operate inside an isolated Docker Xvfb sandbox. Real-world desktops contain unpredictable overlays, CAPTCHAs, and anti-automation mechanisms this system is not designed to bypass.
 3. **Deliberately Weak Reference Baseline:** Baseline A is an intentionally fragile reference baseline (fixed coordinates with static sleep delays). Its failure under perturbation illustrates why semantic perception is necessary, but should not be taken as conclusive proof that the overall approach is broadly superior to modern automation frameworks.
 4. **Learning Scope:** Agent C's adaptive mechanisms (locator memory, strategy bandit, timing calibration) optimize for known skill parameters. They do not discover new application skills autonomously.
