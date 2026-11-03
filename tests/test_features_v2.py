@@ -10,7 +10,7 @@ import os
 import tempfile
 import numpy as np
 import pytest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from agent.core import actions, perception
 from agent.core.loop import _execute_action
@@ -21,36 +21,40 @@ from agent.safety.guards import RecoveryEngine, StuckDetector
 # ── 1. Normalized Coordinates ───────────────────────────────────────────────
 
 def test_screen_resolution_and_coordinate_conversions():
-    w, h = actions.get_screen_resolution()
-    assert isinstance(w, int) and w > 0
-    assert isinstance(h, int) and h > 0
+    # get_screen_resolution() now raises RuntimeError when xdotool is absent.
+    # In tests, we mock subprocess.check_output to return a known resolution.
+    with patch("subprocess.check_output", return_value=b"1280 800"):
+        w, h = actions.get_screen_resolution()
+    assert w == 1280 and h == 800
 
-    # Test edge and midpoint conversions (default 1280x800)
-    x_px, y_px = actions.denormalize_coords(0, 0)
-    assert x_px == 0 and y_px == 0
+    # All denormalize_coords tests use the mocked resolution.
+    with patch("subprocess.check_output", return_value=b"1280 800"):
+        x_px, y_px = actions.denormalize_coords(0, 0)
+        assert x_px == 0 and y_px == 0
 
-    x_px, y_px = actions.denormalize_coords(500, 500)
-    assert abs(x_px - (w // 2)) <= 1
-    assert abs(y_px - (h // 2)) <= 1
+        x_px, y_px = actions.denormalize_coords(500, 500)
+        assert abs(x_px - (w // 2)) <= 1
+        assert abs(y_px - (h // 2)) <= 1
 
-    x_px, y_px = actions.denormalize_coords(1000, 1000)
-    assert x_px == w - 1
-    assert y_px == h - 1
+        x_px, y_px = actions.denormalize_coords(1000, 1000)
+        assert x_px == w - 1
+        assert y_px == h - 1
 
-    # Clamping out-of-bound coordinates
-    x_px_neg, y_px_neg = actions.denormalize_coords(-50, -100)
-    assert x_px_neg == 0 and y_px_neg == 0
+        # Clamping out-of-bound coordinates
+        x_px_neg, y_px_neg = actions.denormalize_coords(-50, -100)
+        assert x_px_neg == 0 and y_px_neg == 0
 
-    x_px_over, y_px_over = actions.denormalize_coords(1500, 2000)
-    assert x_px_over == w - 1 and y_px_over == h - 1
+        x_px_over, y_px_over = actions.denormalize_coords(1500, 2000)
+        assert x_px_over == w - 1 and y_px_over == h - 1
 
-    # Roundtrip normalization
-    x_norm, y_norm = actions.normalize_coords(w // 2, h // 2)
-    assert abs(x_norm - 500) <= 2
-    assert abs(y_norm - 500) <= 2
+        # Roundtrip normalization
+        x_norm, y_norm = actions.normalize_coords(w // 2, h // 2)
+        assert abs(x_norm - 500) <= 2
+        assert abs(y_norm - 500) <= 2
 
 
 def test_normalize_bbox():
+    # Explicit screen dimensions bypass live geometry query.
     bbox = perception.normalize_bbox(128, 80, 256, 160, screen_w=1280, screen_h=800)
     assert bbox["x_norm"] == 100
     assert bbox["y_norm"] == 100
@@ -61,6 +65,8 @@ def test_normalize_bbox():
 def test_action_execution_with_normalized_coordinates(monkeypatch):
     mock_run = MagicMock(return_value={"ok": True})
     monkeypatch.setattr(actions, "_run_xdotool", mock_run)
+    # Mock geometry so get_screen_resolution() doesn't need xdotool
+    monkeypatch.setattr(actions, "get_screen_resolution", lambda: (1280, 800))
 
     # Click with normalized coords
     res_click = _execute_action({"action": "click", "x_norm": 500, "y_norm": 500})

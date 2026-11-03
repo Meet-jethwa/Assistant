@@ -47,7 +47,14 @@ class TimeCap:
 class StuckDetector:
     """Detects when the screen has not meaningfully changed for N consecutive steps.
 
-    Uses a downscaled perceptual hash or block hash of the screenshot.
+    Uses a 256-bit difference hash (dHash) computed over a 16×16 downscaled
+    grayscale thumbnail.  Two frames are considered near-identical when their
+    stored hashes are equal (Hamming distance 0 after quantization to 256 bits).
+    The threshold_steps window means N consecutive near-identical frames trigger
+    the stuck signal.
+
+    Note: The hash comparison is exact (set cardinality == 1), not a threshold
+    comparison.  Minor cursor blinks are absorbed by the 16×16 downscaling step.
     """
 
     def __init__(self, threshold_steps: int = 4):
@@ -80,7 +87,7 @@ class StuckDetector:
             recent = self.history_hashes[-self.threshold_steps:]
             # Check if all recent hashes are identical
             if len(set(recent)) == 1:
-                return True, f"Screen unchanged for {self.threshold_steps} consecutive steps (perceptual hash: {fp[:12]}...)"
+                return True, f"Screen near-identical for {self.threshold_steps} consecutive steps (dHash: {fp[:12]}...)"
 
         return False, None
 
@@ -95,7 +102,22 @@ class StuckDetector:
 
 
 class RecoveryEngine:
-    """Multi-tier recovery state machine for stuck UI mitigation."""
+    """Multi-tier bounded best-effort recovery state machine for stuck UI mitigation.
+
+    When the StuckDetector signals a frozen UI state, this engine attempts a
+    sequence of progressively broader interventions.  These actions are NOT
+    guaranteed to be safe in all contexts:
+
+    - Escape can dismiss unsaved dialogs (Tier 1, Tier 2).
+    - The neutral-area click (Tier 2) targets the top-right margin (normalized
+      950, 50) but may hit window controls on some window managers.
+    - Alt+Tab (Tier 3) changes input focus away from the current window; this
+      can misdirect subsequent actions if the expected window is no longer active.
+
+    Recovery is therefore described as *bounded best-effort*, not non-destructive.
+    After each recovery step, StuckDetector history must be cleared by the caller
+    before resuming the main loop.
+    """
 
     def __init__(self, max_retries: int = 3):
         self.attempts = 0
@@ -106,7 +128,12 @@ class RecoveryEngine:
         self.attempts = 0
 
     def execute_recovery(self, actions_module) -> str:
-        """Executes progressive non-destructive mitigation actions."""
+        """Executes the next bounded best-effort recovery intervention.
+
+        Each call advances to the next tier.  Callers must clear
+        StuckDetector.reset_history() after each call to allow the detector
+        to observe whether the intervention had any effect.
+        """
         self.attempts += 1
 
         if self.attempts == 1:
@@ -130,7 +157,7 @@ class RecoveryEngine:
         return "RECOVERY_EXHAUSTED"
 
     def execute_recovery_step(self, actions_module) -> str:
-        """Executes non-destructive UI mitigation steps (backwards-compatible alias)."""
+        """Backwards-compatible alias for execute_recovery()."""
         res = self.execute_recovery(actions_module)
         if res == "RECOVERY_ESC":
             return "RECOVERY_ESC_PRESSED"

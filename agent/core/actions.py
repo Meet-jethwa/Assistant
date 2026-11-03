@@ -21,7 +21,13 @@ DEFAULT_DISPLAY = os.environ.get("DISPLAY", ":1")
 
 
 def get_screen_resolution() -> tuple[int, int]:
-    """Queries xdotool for active display dimensions."""
+    """Queries xdotool for active display dimensions.
+
+    Raises RuntimeError if the display geometry cannot be determined.
+    Callers that need a safe fallback should catch RuntimeError explicitly
+    and supply a known resolution; silent fallback is intentionally removed
+    so that callers are aware when they are operating without valid display info.
+    """
     env = os.environ.copy()
     env["DISPLAY"] = DEFAULT_DISPLAY
     try:
@@ -33,8 +39,11 @@ def get_screen_resolution() -> tuple[int, int]:
         ).decode().strip()
         width, height = map(int, output.split())
         return width, height
-    except Exception:
-        return 1280, 800  # Default Xvfb fallback
+    except Exception as e:
+        raise RuntimeError(
+            f"Cannot determine display geometry from xdotool: {e}. "
+            "Ensure DISPLAY is set correctly and xdotool is installed."
+        ) from e
 
 
 # Alias matching get_active_display_geometry

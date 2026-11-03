@@ -58,7 +58,7 @@ def test_stuck_detector_halts_on_frozen_screen():
 
     stuck3, reason = detector.check(mock_png)
     assert stuck3 is True
-    assert "Screen unchanged" in reason
+    assert "Screen near-identical" in reason
 
 
 def test_step_cap():

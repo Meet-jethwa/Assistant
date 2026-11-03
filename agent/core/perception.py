@@ -15,6 +15,30 @@ import subprocess
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
+# Import live geometry resolver — used by normalize_bbox to avoid hardcoded defaults.
+# Import is deferred inside normalize_bbox to prevent a circular import at module load.
+_get_screen_resolution = None
+
+
+def _resolve_geometry():
+    """Returns (screen_w, screen_h) from the actions module at call time.
+
+    Falls back to TARGET_WIDTH / TARGET_HEIGHT if xdotool is not available
+    (e.g. unit tests running on Windows/macOS without a virtual display).
+    Logs a warning so callers know the fallback was used.
+    """
+    import logging
+    _log = logging.getLogger(__name__)
+    try:
+        from agent.core.actions import get_screen_resolution
+        return get_screen_resolution()
+    except Exception as e:
+        _log.warning(
+            "normalize_bbox: falling back to (%d, %d) because geometry query "
+            "failed: %s", TARGET_WIDTH, TARGET_HEIGHT, e
+        )
+        return TARGET_WIDTH, TARGET_HEIGHT
+
 import numpy as np
 from PIL import Image
 
@@ -247,17 +271,31 @@ def normalize_bbox(*args, **kwargs) -> Dict[str, int]:
     """Normalizes bounding box coordinates into [0, 1000] scale.
 
     Supports both:
-      normalize_bbox(x, y, w, h, screen_w=1280, screen_h=800)
-      normalize_bbox(bbox_dict, screen_w=1280, screen_h=800)
+      normalize_bbox(x, y, w, h)                       — queries live geometry
+      normalize_bbox(x, y, w, h, screen_w=W, screen_h=H) — uses explicit dims
+      normalize_bbox(bbox_dict)                         — queries live geometry
+      normalize_bbox(bbox_dict, screen_w=W, screen_h=H) — uses explicit dims
+
+    When screen_w / screen_h are not supplied, the function queries the active
+    display geometry at call time via _resolve_geometry().  This prevents the
+    silent 1280×800 default that produced incorrect normalized coordinates on
+    displays with a different resolution.
     """
+    _default_w, _default_h = None, None  # resolved lazily below
+
+    def _live_dims():
+        return _resolve_geometry()
+
     if len(args) == 1 and isinstance(args[0], dict):
         d = args[0]
         x = d.get("x", 0)
         y = d.get("y", 0)
         w = d.get("width", d.get("w", 0))
         h = d.get("height", d.get("h", 0))
-        screen_w = kwargs.get("screen_w", 1280)
-        screen_h = kwargs.get("screen_h", 800)
+        screen_w = kwargs.get("screen_w")
+        screen_h = kwargs.get("screen_h")
+        if screen_w is None or screen_h is None:
+            screen_w, screen_h = _live_dims()
     elif len(args) >= 3 and isinstance(args[0], dict):
         d = args[0]
         x = d.get("x", 0)
@@ -268,8 +306,10 @@ def normalize_bbox(*args, **kwargs) -> Dict[str, int]:
         screen_h = args[2]
     elif len(args) >= 4:
         x, y, w, h = args[:4]
-        screen_w = args[4] if len(args) > 4 else kwargs.get("screen_w", 1280)
-        screen_h = args[5] if len(args) > 5 else kwargs.get("screen_h", 800)
+        screen_w = args[4] if len(args) > 4 else kwargs.get("screen_w")
+        screen_h = args[5] if len(args) > 5 else kwargs.get("screen_h")
+        if screen_w is None or screen_h is None:
+            screen_w, screen_h = _live_dims()
     else:
         raise ValueError("Invalid arguments for normalize_bbox")
 
