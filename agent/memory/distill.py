@@ -31,3 +31,4 @@ def distill_skill_card(
         "variables": list(variables.keys()) if variables else [],
     }
     return card
+

@@ -21,6 +21,13 @@ services:
     # Mount the local project folder so edits on Windows reflect inside the container instantly
     # Traces and code are directly shared without needing slow docker exec file transfers
     working_dir: /app
+    environment:
+      - DISPLAY=:1
+      - PULSE_SERVER=unix:/tmp/pulseaudio.socket
     volumes:
       - .:/app
+      - /tmp/pulseaudio.socket:/tmp/pulseaudio.socket
+      - ~/.config/pulse/cookie:/root/.config/pulse/cookie
+    devices:
+      - "/dev/snd:/dev/snd"
     # 100% Offline and Private - Classical Vision & AT-SPI stack (No Model APIs)

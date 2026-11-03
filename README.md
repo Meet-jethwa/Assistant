@@ -2,7 +2,7 @@
 
 > **An offline, self-healing UI automation agent that finds desktop elements by semantic properties instead of fixed pixel coordinates, recovers under hostile environment randomization, and measurably adapts through verified learning.**
 
-[![Tests](https://img.shields.io/badge/pytest-32%2F32%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/pytest-37%2F37%20passing-brightgreen)]()
 [![Docker](https://img.shields.io/badge/docker-isolated%20sandbox-blue)]()
 [![Model](https://img.shields.io/badge/LLM%2FVLM-None%20(Classical%20Only)-lightgrey)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
@@ -40,7 +40,8 @@ Instead of replaying hardcoded (x, y) screen coordinates—which shatter wheneve
 | **Phase D: Safety Policy & Guards** | **Done** | Enforced word-boundary regex policies (`\brm\b`), StepCap, TimeCap, and perceptual hash StuckDetector. Verified zero false positives. |
 | **Phase E: Adaptive Learning (Agent C)** | **Done** | Persistent KnowledgeStore JSON schema, UCB1 strategy bandit, locator memory, timing calibration, and 3-seed regression promotion gate. |
 | **Phase F: Quality Assurance & Verification** | **Done** | Automated reports via `evals/make_report.py`, verified anti-fabrication script (`scripts/verify_no_fabrication.sh`). |
-| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding, 32/32 unit tests passing. |
+| **Phase G: Advanced Reliability & Grounding** | **Done** | Normalized [0, 1000] coordinate grid, Playwright hybrid DOM dispatcher, 3-tier RecoveryEngine backtracking, Set-of-Marks visual grounding. |
+| **Phase H: Voice-Driven Interaction** | **Done** | Faster-Whisper offline STT, pyttsx3 / eSpeak TTS, PulseAudio sound routing, demo_voice.py hands-free loop, 37/37 unit tests passing. |
 
 ---
 
@@ -106,6 +107,7 @@ computer-agent/
 │   ├── loop.py                     # Main execution loop export (look -> guard -> act -> verify)
 │   ├── perception.py               # Top-level exports for perception, OCR, and Set-of-Marks
 │   ├── policy.py                   # Top-level exports for deterministic safety policy
+│   ├── voice.py                    # Top-level exports for VoiceInterface (Faster-Whisper + pyttsx3)
 │   ├── web_driver.py               # Top-level exports for Playwright BrowserAutomation driver
 │   │
 │   ├── core/                       # Core agent execution engine
@@ -116,6 +118,7 @@ computer-agent/
 │   │   ├── planner.py              # Skill execution engine & zenity popup dismissal
 │   │   ├── resolver.py             # Layered UI resolution ladder (AT-SPI -> OCR -> Template)
 │   │   ├── verifier.py             # Concrete OS state verification (files, windows, processes)
+│   │   ├── voice.py                # Faster-Whisper STT & pyttsx3 TTS offline audio interface
 │   │   └── web_driver.py           # Playwright Chromium driver running inside display :1
 │   │
 │   ├── safety/                     # Defensive guards & access control
@@ -172,7 +175,7 @@ computer-agent/
 ├── scripts/
 │   └── verify_no_fabrication.sh    # Integrity gate: ensures every claim matches raw execution CSVs
 │
-├── tests/                          # Automated unit test suite (32/32 passing)
+├── tests/                          # Automated unit test suite (37/37 passing)
 │   ├── test_bandit.py              # UCB1 exploration and convergence tests
 │   ├── test_features_v2.py         # Tests for Normalized Coords, Playwright, Recovery, SoM, Distill
 │   ├── test_fuzzy.py               # Text normalization and punctuation tests
@@ -180,12 +183,14 @@ computer-agent/
 │   ├── test_policy.py              # Deterministic safety policy and guard tests
 │   ├── test_promotion_gate.py      # 3-seed regression promotion gate tests
 │   ├── test_resolver.py            # Layered UI resolution tests (AT-SPI, OCR, templates)
-│   └── test_verifier.py            # Ground truth file and process state verifier tests
+│   ├── test_verifier.py            # Ground truth file and process state verifier tests
+│   └── test_voice.py               # Offline voice STT/TTS and transcription interface tests
 │
 ├── traces/                         # Step execution logs and visual audit trails
 │   └── viewer.html                 # Offline trace viewer for recorded screenshots and actions
 │
-├── docker-compose.yml              # Sandbox container composition
+├── demo_voice.py                   # Hands-free voice-driven execution entrypoint
+├── docker-compose.yml              # Sandbox container composition with PulseAudio audio mapping
 ├── Makefile                        # Automation targets for build, test, and evaluation
 ├── pyproject.toml                  # Project packaging configuration
 └── requirements.txt                # Pinned root dependencies
@@ -479,6 +484,69 @@ def run_promotion_gate(candidate_card: dict, base_task: dict) -> bool:
 
 ---
 
+### 6. Voice-Driven Computer Agent Architecture
+
+#### Core Logic
+Transforms the agent into an offline hands-free voice assistant that captures spoken instructions, executes desktop GUI actions, and speaks back step-by-step progress or task completions.
+
+To preserve the project's **100% offline, privacy-first, containerized sandbox design**, speech processing runs entirely inside the container using **Faster-Whisper** for Speech-to-Text (STT) and **pyttsx3 / eSpeak-NG** for Text-to-Speech (TTS).
+
+```
+[User Microphone] ──(PulseAudio / ALSA)──> [Docker Container]
+                                                  │
+                                       1. STT (Faster-Whisper)
+                                                  │
+                                                  ▼
+                                       Task Text: "Open notes and write milk"
+                                                  │
+                                       2. Agent Execution Loop
+                                          (Look-Think-Act-Guard)
+                                                  │
+                                       3. TTS Feedback (pyttsx3 / eSpeak)
+                                                  │
+                                                  ▼
+[User Speaker] <──(PulseAudio / ALSA)──── "Task completed successfully"
+```
+
+#### Voice I/O Engine (`agent/voice.py`)
+```python
+class VoiceInterface:
+    def __init__(self, model_size: str = "tiny.en"):
+        self.tts_engine = pyttsx3.init()
+        self.tts_engine.setProperty("rate", 160)
+        self.stt_model = WhisperModel(model_size, device="cpu", compute_type="int8")
+        self.recognizer = sr.Recognizer()
+
+    def speak(self, text: str):
+        self.tts_engine.say(text)
+        self.tts_engine.runAndWait()
+
+    def listen_command(self, timeout: int = 8) -> str | None:
+        with sr.Microphone() as source:
+            self.recognizer.adjust_for_ambient_noise(source, duration=0.8)
+            audio = self.recognizer.listen(source, timeout=timeout)
+            segments, _ = self.stt_model.transcribe("/tmp/voice_input.wav", beam_size=1)
+            return " ".join([s.text for s in segments]).strip()
+```
+
+#### Voice-Driven Execution Entrypoint (`demo_voice.py`)
+```python
+def main():
+    voice = VoiceInterface(model_size="tiny.en")
+    voice.speak("Voice interface active. Ready for your command.")
+    instruction = voice.listen_command(timeout=10)
+    
+    if instruction:
+        voice.speak("Processing desktop actions now. Please observe the virtual desktop.")
+        result = run_agent_loop(task_prompt=instruction, max_steps=20)
+        if result and getattr(result, "success", False):
+            voice.speak("Task successfully completed.")
+        else:
+            voice.speak("Task execution finished.")
+```
+
+---
+
 ## Agent Configurations
 
 1. **Baseline A: Scripted Coordinate Replay** (`agent/baselines/scripted_replay.py`)
@@ -503,20 +571,26 @@ docker compose up -d
 Access the live graphical desktop in any browser at:
 `http://localhost:6080/vnc.html` (Display `:1`).
 
-### 2. Run the Side-by-Side Comparison Demo
+### 2. Run the Voice-Driven Hands-Free Agent
+Launches interactive offline voice control listening to microphone input and speaking task progress:
+```bash
+docker exec -it -e DISPLAY=:1 computer-agent python3 /app/demo_voice.py
+```
+
+### 3. Run the Side-by-Side Comparison Demo
 Executes a task under identical hostile perturbation (same random seed) comparing Baseline A and Agent C:
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101
 ```
 
-### 3. Run the Full Unit Test Suite
-Run the 32 pytest unit tests covering normalized coordinates, Playwright driver, recovery engine, Set-of-Marks, policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
+### 4. Run the Full Unit Test Suite
+Run the 37 pytest unit tests covering voice STT/TTS, normalized coordinates, Playwright driver, recovery engine, Set-of-Marks, policy rules, stuck detection, fuzzy normalization, promotion gates, bandits, and intent classification:
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
 ```
 
-### 4. Run the Empirical Benchmark Suite
+### 5. Run the Empirical Benchmark Suite
 Run an agent across parameterized tasks with repeats and seeded perturbations:
 ```bash
 # Evaluate Agent C under hostile perturbation (5 repeats per task)
@@ -528,7 +602,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/agent/learning/experiment.py --mode both --repeats 2
 ```
 
-### 5. Generate Reports & Verify Zero Fabrication
+### 6. Generate Reports & Verify Zero Fabrication
 Re-generate summary tables and learning curve plots strictly from CSVs:
 ```bash
 # Generate results/summary.md and update README.md
