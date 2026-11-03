@@ -101,3 +101,17 @@
 **Agent C (Adaptive Learning) (hostile):**
 - `completed`: 19 run(s)
 - `Screen unchanged for 4 consecutive steps (perceptual hash: 983ede33a629...)`: 1 run(s)
+
+## 5-Round Learning Benchmark (Hostile Perturbation)
+
+Empirical comparison across 5 consecutive rounds under hostile perturbation.
+
+| Round | Agent C Success Rate | Agent C 95% CI | Agent C Steps | Agent C Time (s) | Control Success Rate | Control 95% CI | Control Steps | Control Time (s) |
+|---|---|---|---|---|---|---|---|---|
+| Round 1 | **62.5%** | [30.6%, 86.3%] | 4.4 | 8.10 | 75.0% | [40.9%, 92.8%] | 4.5 | 9.57 |
+| Round 2 | **62.5%** | [30.6%, 86.3%] | 5.0 | 11.07 | 50.0% | [21.5%, 78.5%] | 5.5 | 12.11 |
+| Round 3 | **50.0%** | [21.5%, 78.5%] | 5.0 | 10.01 | 50.0% | [21.5%, 78.5%] | 5.5 | 188.92 |
+| Round 4 | **62.5%** | [30.6%, 86.3%] | 6.2 | 13.87 | 62.5% | [30.6%, 86.3%] | 5.6 | 12.80 |
+| Round 5 | **62.5%** | [30.6%, 86.3%] | 5.0 | 11.09 | 62.5% | [30.6%, 86.3%] | 5.0 | 11.03 |
+
+![Learning Curve](results/learning_curve.png)

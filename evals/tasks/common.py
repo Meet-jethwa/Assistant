@@ -25,3 +25,4 @@ def clean_mousepad_cache() -> None:
     for p in [Path.home() / ".local/share/mousepad", Path.home() / ".cache/mousepad"]:
         if p.exists():
             shutil.rmtree(p, ignore_errors=True)
+

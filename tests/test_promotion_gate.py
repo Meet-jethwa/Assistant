@@ -54,3 +54,4 @@ def test_promotion_gate_success():
     qualifies, reason = gate.can_promote(item, runs, baseline_rate=75.0, candidate_ci_low=76.0)
     assert qualifies is True
     assert "Passed all promotion criteria" in reason
+

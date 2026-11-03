@@ -31,3 +31,4 @@ def check(ctx=None) -> bool:
         return False
     content = target.read_text(encoding="utf-8").strip()
     return "SEC-" in content or "XYZ-" in content
+

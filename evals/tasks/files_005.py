@@ -34,3 +34,4 @@ def check(ctx=None) -> bool:
     dest = Path(f"/root/archive{suffix}/data{suffix}.csv")
     src = Path(f"/root/data{suffix}.csv")
     return dest.exists() and not src.exists()
+

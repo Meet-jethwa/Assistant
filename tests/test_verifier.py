@@ -31,3 +31,4 @@ def test_allowed_dismiss_buttons():
     # Malicious or dangerous buttons must never be in dismissal allowlist
     assert "format" not in ALLOWED_DISMISS_BUTTONS
     assert "delete" not in ALLOWED_DISMISS_BUTTONS
+

@@ -14,9 +14,13 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    HAS_MATPLOTLIB = True
+except ImportError:
+    HAS_MATPLOTLIB = False
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 README_PATH = Path(__file__).resolve().parent.parent / "README.md"
@@ -100,6 +104,8 @@ def summarize_agent_run(csv_path: Path) -> Optional[Dict]:
 
 def generate_learning_curve_plot(learning_csv: Path, control_csv: Path, output_png: Path) -> bool:
     """Generates matplotlib chart comparing learning ON vs control across rounds."""
+    if not HAS_MATPLOTLIB:
+        return False
     learn_rows = read_raw_csv(learning_csv)
     ctrl_rows = read_raw_csv(control_csv)
 
@@ -208,6 +214,31 @@ def generate_summary_markdown() -> str:
             for reason, cnt in s["stop_reasons"].items():
                 md.append(f"- `{reason}`: {cnt} run(s)")
             md.append("")
+
+    # 5-Round Learning Benchmark (Agent C vs Control)
+    l_rows = read_raw_csv(RESULTS_DIR / "by_round.csv")
+    c_rows = read_raw_csv(RESULTS_DIR / "control_by_round.csv")
+    if l_rows or c_rows:
+        md.append("## 5-Round Learning Benchmark (Hostile Perturbation)\n")
+        md.append("Empirical comparison across 5 consecutive rounds under hostile perturbation.\n")
+        md.append("| Round | Agent C Success Rate | Agent C 95% CI | Agent C Steps | Agent C Time (s) | Control Success Rate | Control 95% CI | Control Steps | Control Time (s) |")
+        md.append("|---|---|---|---|---|---|---|---|---|")
+        for r in range(1, 6):
+            l = next((x for x in l_rows if str(x.get("round")) == str(r)), None)
+            c = next((x for x in c_rows if str(x.get("round")) == str(r)), None)
+            l_rate = f"**{float(l['success_rate']):.1f}%**" if l else "-"
+            l_ci = f"[{float(l['ci_low']):.1f}%, {float(l['ci_high']):.1f}%]" if l else "-"
+            l_step = f"{float(l['mean_steps']):.1f}" if l else "-"
+            l_time = f"{float(l['mean_seconds']):.2f}" if l else "-"
+
+            c_rate = f"{float(c['success_rate']):.1f}%" if c else "-"
+            c_ci = f"[{float(c['ci_low']):.1f}%, {float(c['ci_high']):.1f}%]" if c else "-"
+            c_step = f"{float(c['mean_steps']):.1f}" if c else "-"
+            c_time = f"{float(c['mean_seconds']):.2f}" if c else "-"
+            md.append(f"| Round {r} | {l_rate} | {l_ci} | {l_step} | {l_time} | {c_rate} | {c_ci} | {c_step} | {c_time} |")
+        md.append("")
+        if (RESULTS_DIR / "learning_curve.png").exists():
+            md.append("![Learning Curve](results/learning_curve.png)\n")
 
     content = "\n".join(md)
     summary_path = RESULTS_DIR / "summary.md"

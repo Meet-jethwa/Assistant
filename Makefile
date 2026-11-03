@@ -17,3 +17,4 @@ test:
 
 verify:
 	bash scripts/verify_no_fabrication.sh
+

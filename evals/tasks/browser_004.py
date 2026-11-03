@@ -29,3 +29,4 @@ def check(ctx=None) -> bool:
     if not target.exists():
         return False
     return "portal" in target.read_text(encoding="utf-8").lower()
+

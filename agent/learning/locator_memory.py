@@ -62,3 +62,4 @@ class LocatorMemory:
         if item and isinstance(item.value, dict):
             return item.value.get("strategy")
         return None
+

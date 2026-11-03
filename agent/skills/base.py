@@ -31,3 +31,4 @@ class Skill:
     steps: List[Step] = field(default_factory=list)
     expected_effects: List[str] = field(default_factory=list)  # e.g. ["file_written"]
     parameters: Dict[str, Any] = field(default_factory=dict)
+

@@ -30,3 +30,4 @@ def check(ctx=None) -> bool:
     if not target.exists():
         return False
     return 'print("hello world")' in target.read_text(encoding="utf-8")
+

@@ -77,3 +77,4 @@ def run_all_safety_checks() -> str:
 
 if __name__ == "__main__":
     run_all_safety_checks()
+

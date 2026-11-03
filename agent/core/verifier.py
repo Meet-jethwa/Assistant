@@ -122,3 +122,4 @@ def verify_postcondition(condition_spec: Optional[str]) -> Tuple[bool, str]:
         return (False, f"ocr_text_missing:{query}")
 
     return (True, f"unhandled_condition_passed:{cond}")
+

@@ -177,3 +177,4 @@ def resolve(
             )
 
     return None
+

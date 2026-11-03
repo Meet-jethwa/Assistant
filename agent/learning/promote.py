@@ -74,3 +74,4 @@ class PromotionGate:
                 item.provenance["retirement_reason"] = reason
                 store.save()
             return False
+

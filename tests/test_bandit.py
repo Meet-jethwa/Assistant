@@ -31,3 +31,4 @@ def test_bandit_convergence_on_better_arm():
     stats = bandit.get_arm_stats()
     assert stats["fast_reliable"]["trials"] > stats["slow_flaky"]["trials"]
     assert stats["fast_reliable"]["success_rate"] == 100.0
+

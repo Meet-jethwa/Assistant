@@ -14,3 +14,4 @@ def test_normalize_basic():
 def test_normalize_punctuation():
     raw = "File (Ctrl+S) - Ready!"
     assert _normalize(raw) == "file ctrls ready"
+

@@ -19,3 +19,4 @@ def test_intent_classifier_accuracy_and_prediction():
     pred_f, conf_f = clf.predict_skill("move a.txt into the reports directory")
     assert pred_f == "move_file"
     assert conf_f > 0.3
+

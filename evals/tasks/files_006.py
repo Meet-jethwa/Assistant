@@ -32,3 +32,4 @@ def check(ctx=None) -> bool:
     src = Path(f"/root/project{suffix}.tar")
     dest = Path(f"/root/project_copy{suffix}.tar")
     return src.exists() and dest.exists() and dest.read_text(encoding="utf-8") == src.read_text(encoding="utf-8")
+

@@ -30,3 +30,4 @@ def check(ctx=None) -> bool:
         return False
     content = draft.read_text(encoding="utf-8").strip()
     return content == "final version"
+

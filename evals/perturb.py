@@ -148,3 +148,4 @@ def maybe_spawn_popup(ctx: PerturbationContext) -> None:
         "--timeout=20 >/dev/null 2>&1 &"
     )
     os.system(cmd)
+

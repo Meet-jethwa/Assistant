@@ -32,3 +32,4 @@ phrase,skill_name,app
 "extract system status to status.txt",fetch_page_text,browser
 "save operational status from portal to status.txt",fetch_page_text,browser
 "check status page and record to status.txt",fetch_page_text,browser
+

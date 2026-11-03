@@ -28,3 +28,4 @@ def setup(ctx=None):
 def check(ctx=None) -> bool:
     target = Path(f"/root/archive{get_suffix(ctx)}/2026")
     return target.exists() and target.is_dir()
+

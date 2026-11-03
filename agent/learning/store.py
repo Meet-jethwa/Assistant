@@ -100,3 +100,4 @@ class KnowledgeStore:
         if status is None:
             return list(self.items.values())
         return [it for it in self.items.values() if it.status == status]
+

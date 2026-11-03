@@ -68,3 +68,4 @@ def test_resolve_non_existent_element(mock_tree):
     spec = TargetSpec(role="push button", name="NonExistentButtonXYZ")
     resolved = resolve(spec)
     assert resolved is None
+
