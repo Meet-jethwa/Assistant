@@ -7,7 +7,6 @@ Serves static evaluation fixtures so the browser tests never touch the real inte
 """
 
 import http.server
-import os
 import socketserver
 import threading
 from pathlib import Path

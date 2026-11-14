@@ -26,11 +26,12 @@ Pass an instance as `model=YourModel(...)` to run_agent_loop().
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from agent.core import actions, perception
 from agent.safety import guards, policy
@@ -112,6 +113,25 @@ def _execute_action(action_dict: Dict[str, Any]) -> Dict[str, Any]:
     return {"ok": False, "error": f"Unknown action: {act_type}"}
 
 
+def _dispatch(
+    action_decision: Dict[str, Any],
+    web_driver: Optional[Any],
+    app: Optional[str],
+    task_id: Optional[str],
+) -> Dict[str, Any]:
+    """Dispatches action via hybrid Playwright web automation or desktop OS execution."""
+    if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
+        selector = action_decision["selector"]
+        act = action_decision.get("action") or action_decision.get("type")
+        success = False
+        if act in ("type", "fill"):
+            success = web_driver.fill_input(selector, action_decision.get("text", ""))
+        else:
+            success = web_driver.click_selector(selector)
+        return {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
+    return _execute_action(action_decision)
+
+
 def run_agent_loop(
     task_prompt: str,
     max_steps: int = MAX_STEPS_DEFAULT,
@@ -141,6 +161,8 @@ def run_agent_loop(
 
     if model is None:
         model = ScriptedBaseline(task_id=task_id, app=app)
+    if hasattr(model, "run_id"):
+        model.run_id = run_id
     step_cap = guards.StepCap(max_steps=max_steps)
     time_cap = guards.TimeCap(max_seconds=120.0)
     stuck_detector = guards.StuckDetector(threshold_steps=4)
@@ -165,6 +187,7 @@ def run_agent_loop(
 
     for step in range(1, max_steps + 1):
         step_count = step
+        step_start_time = time.time()
         print(f"\n[Step {step}/{max_steps}] LOOK: Taking screenshot...")
 
         # 1. LOOK
@@ -279,9 +302,7 @@ def run_agent_loop(
         )
         print(f"[Safety Policy] Decision: {p_decision.value} ({p_reason})")
 
-        can_execute = True
         if p_decision == policy.PolicyDecision.BLOCK:
-            can_execute = False
             action_result = {"ok": False, "error": f"BLOCKED by safety guard: {p_reason}"}
         elif p_decision == policy.PolicyDecision.CONFIRM:
             approved = policy.request_human_confirmation(
@@ -290,34 +311,11 @@ def run_agent_loop(
                 interactive=interactive_safety,
             )
             if not approved:
-                can_execute = False
                 action_result = {"ok": False, "error": f"REJECTED: User denied confirmation for: {p_reason}"}
             else:
-                # Hybrid Web Automation Layer (Playwright with OS fallback)
-                if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
-                    selector = action_decision["selector"]
-                    act = action_decision.get("action") or action_decision.get("type")
-                    success = False
-                    if act in ("type", "fill"):
-                        success = web_driver.fill_input(selector, action_decision.get("text", ""))
-                    else:
-                        success = web_driver.click_selector(selector)
-                    action_result = {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
-                else:
-                    action_result = _execute_action(action_decision)
+                action_result = _dispatch(action_decision, web_driver, app, task_id)
         else:
-            # Hybrid Web Automation Layer (Playwright with OS fallback)
-            if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
-                selector = action_decision["selector"]
-                act = action_decision.get("action") or action_decision.get("type")
-                success = False
-                if act in ("type", "fill"):
-                    success = web_driver.fill_input(selector, action_decision.get("text", ""))
-                else:
-                    success = web_driver.click_selector(selector)
-                action_result = {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
-            else:
-                action_result = _execute_action(action_decision)
+            action_result = _dispatch(action_decision, web_driver, app, task_id)
 
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
@@ -341,6 +339,7 @@ def run_agent_loop(
             "policy_reason": p_reason,
             "resolver_strategy": action_decision.get("resolver_strategy"),
             "resolver_confidence": action_decision.get("resolver_confidence"),
+            "learned_item_used": action_decision.get("learned_item_used"),
             "applied_cards": applied_card_ids,
             "task_prompt": task_prompt,
             "app": app or "desktop",
@@ -349,6 +348,31 @@ def run_agent_loop(
             json.dump(trace_entry, f, indent=2)
 
         history.append(trace_entry)
+        step_duration = time.time() - step_start_time
+
+        # Learning feedback updates (TimingCalibrator & Bandit)
+        if getattr(model, "use_learning", False):
+            if getattr(model, "timing_calibrator", None):
+                try:
+                    op_name = str(action_decision.get("action", f"step_{step}"))
+                    model.timing_calibrator.record_latency(app or "desktop", op_name, step_duration)
+                except Exception:
+                    pass
+            if getattr(model, "bandit", None):
+                try:
+                    learned_usage = action_decision.get("learned_item_used")
+                    if isinstance(learned_usage, dict) and learned_usage.get("type") == "bandit_arm":
+                        arm = str(learned_usage.get("value"))
+                        reward = 1.0 if action_result.get("ok", False) else 0.0
+                        model.bandit.update(arm, reward)
+                except Exception:
+                    pass
+
+        if step_duration > 15.0:
+            error = f"Step {step} exceeded timeout limit: {step_duration:.2f}s > 15.0s"
+            stopped_reason = "step_timeout"
+            print(f"[Guard] StepTimeout: {error}")
+            break
         time.sleep(0.3)
 
     if web_driver:

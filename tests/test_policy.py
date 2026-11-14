@@ -3,7 +3,7 @@ test_policy.py — Unit tests for safety policy decisions and guard assertions.
 """
 
 from agent.safety.policy import PolicyDecision, check_action
-from agent.safety.guards import StuckDetector, StepCap, TimeCap
+from agent.safety.guards import StuckDetector, StepCap
 
 
 def test_policy_block_dangerous_commands():

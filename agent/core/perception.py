@@ -17,7 +17,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 # Import live geometry resolver — used by normalize_bbox to avoid hardcoded defaults.
 # Import is deferred inside normalize_bbox to prevent a circular import at module load.
-_get_screen_resolution = None
 
 
 def _resolve_geometry():
@@ -95,7 +94,7 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
     elements: List[Dict[str, Any]] = []
 
     try:
-        import pyatspi
+        import pyatspi  # type: ignore
         reg = pyatspi.Registry
         desktop = reg.getDesktop(0)
 
@@ -129,6 +128,7 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
                         "states": state_names,
                         "bbox": bbox,
                         "path": current_path,
+                        "visible": is_visible,
                     })
 
                 for child in acc:
@@ -152,7 +152,7 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
                 for line in res.stdout.strip().splitlines():
                     parts = line.split(maxsplit=8)
                     if len(parts) >= 8:
-                        wid, _, x, y, w, h, _, title = parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7]
+                        _, _, x, y, w, h, _, title = parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7]
                         elements.append({
                             "role": "window",
                             "name": title,
@@ -178,8 +178,8 @@ def ocr_find(query_text: str, image_bytes: Optional[bytes] = None) -> List[Dict[
         return matches
 
     try:
-        import pytesseract
-        from pytesseract import Output
+        import pytesseract  # type: ignore
+        from pytesseract import Output  # type: ignore
 
         if image_bytes is None:
             image_bytes, _ = take_screenshot()
@@ -216,7 +216,7 @@ def template_find(
 ) -> Optional[Dict[str, Any]]:
     """Multi-scale OpenCV template matching to locate UI widgets or icons."""
     try:
-        import cv2
+        import cv2  # type: ignore
 
         if screenshot_bytes is None:
             screenshot_bytes, _ = take_screenshot()
@@ -281,8 +281,6 @@ def normalize_bbox(*args, **kwargs) -> Dict[str, int]:
     silent 1280×800 default that produced incorrect normalized coordinates on
     displays with a different resolution.
     """
-    _default_w, _default_h = None, None  # resolved lazily below
-
     def _live_dims():
         return _resolve_geometry()
 
@@ -323,7 +321,7 @@ def normalize_bbox(*args, **kwargs) -> Dict[str, int]:
 
 def extract_visual_bounding_boxes(image_path: Any) -> List[Dict[str, Any]]:
     """Fallback visual parser: detects interactive buttons/inputs via OpenCV contours."""
-    import cv2
+    import cv2  # type: ignore
     if isinstance(image_path, str):
         img = cv2.imread(image_path)
     elif isinstance(image_path, (bytes, bytearray)):
@@ -383,7 +381,7 @@ def generate_set_of_marks(
     Returns:
         (tagged_image_path, {mark_id: (center_x, center_y)})
     """
-    import cv2
+    import cv2  # type: ignore
 
     if isinstance(image_input, str):
         img_path = image_input

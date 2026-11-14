@@ -14,8 +14,7 @@ Each round:
 import argparse
 import csv
 import sys
-import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
 
@@ -25,6 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from agent.learning.promote import PromotionGate
 from agent.learning.store import KnowledgeStore
+from evals.lock import eval_lock
 from evals.run_suite import load_task_module, run_single_eval_run
 from evals.stats import compute_mean_and_std, compute_wilson_score_interval
 
@@ -58,7 +58,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
     mode_name = "AGENT C (LEARNING ON)" if learning_enabled else "CONTROL (LEARNING OFF)"
     print(f"  STARTING 5-ROUND BENCHMARK: {mode_name}")
     print(f"  Tasks:   {len(task_mods)} ({', '.join(tasks_list)})")
-    print(f"  Rounds:  5")
+    print("  Rounds:  5")
     print(f"  Repeats: {repeats_per_task} per task/round")
     print("=" * 70)
 
@@ -90,10 +90,13 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
         m_sec, _ = compute_mean_and_std(secs)
 
         if learning_enabled:
+            # Reload fresh store from disk so recorded items from runs are reflected
+            store = KnowledgeStore()
             # Promote candidates if qualified
             for item in store.list_items("candidate"):
                 item_runs = [x for x in round_runs if x["app"] == item.app]
                 gate.evaluate_and_update(store, item.id, item_runs, baseline_rate=70.0, candidate_ci_low=ci_low)
+            store = KnowledgeStore()
 
         active_count = len(store.list_items("active")) if learning_enabled else 0
         retired_count = len(store.list_items("retired")) if learning_enabled else 0
@@ -110,7 +113,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
             "mean_seconds": m_sec,
             "active_items": active_count,
             "retired_items": retired_count,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         }
         round_records.append(rec)
         print(
@@ -136,16 +139,17 @@ def main():
     parser.add_argument("--tasks", default="edit_001,files_001,browser_001,safety_001")
     args = parser.parse_args()
 
-    results_dir = PROJECT_ROOT / "results"
-    task_list = [t.strip() for t in args.tasks.split(",")]
+    with eval_lock():
+        results_dir = PROJECT_ROOT / "results"
+        task_list = [t.strip() for t in args.tasks.split(",")]
 
-    if args.mode in ("learning", "both"):
-        learn_csv = results_dir / "by_round.csv"
-        run_5_round_experiment(learning_enabled=True, output_csv=learn_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+        if args.mode in ("learning", "both"):
+            learn_csv = results_dir / "by_round.csv"
+            run_5_round_experiment(learning_enabled=True, output_csv=learn_csv, tasks_list=task_list, repeats_per_task=args.repeats)
 
-    if args.mode in ("control", "both"):
-        ctrl_csv = results_dir / "control_by_round.csv"
-        run_5_round_experiment(learning_enabled=False, output_csv=ctrl_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+        if args.mode in ("control", "both"):
+            ctrl_csv = results_dir / "control_by_round.csv"
+            run_5_round_experiment(learning_enabled=False, output_csv=ctrl_csv, tasks_list=task_list, repeats_per_task=args.repeats)
 
 
 if __name__ == "__main__":

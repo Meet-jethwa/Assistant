@@ -7,6 +7,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_004"
 app = "browser"
+gui = False
 prompt_template = "Open http://127.0.0.1:8080/index.html and save main heading to /root/heading{suffix}.txt."
 
 

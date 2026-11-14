@@ -7,6 +7,7 @@ from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_002"
 app = "text_editor"
+gui = True
 prompt_template = "Open /root/old{suffix}.txt in editor and Save As /root/new{suffix}.txt."
 
 

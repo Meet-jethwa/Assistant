@@ -7,6 +7,7 @@ from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_001"
 app = "text_editor"
+gui = True
 prompt_template = "Open text editor, type 'buy milk', and save as /root/notes{suffix}.txt."
 
 

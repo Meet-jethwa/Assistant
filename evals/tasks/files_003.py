@@ -7,6 +7,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_003"
 app = "file_manager"
+gui = False
 prompt_template = "Copy /root/document{suffix}.txt to /root/document_backup{suffix}.txt."
 
 

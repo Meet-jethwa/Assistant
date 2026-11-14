@@ -90,3 +90,4 @@ class ResponseGenerator:
 
     def explain_completion(self, summary: str) -> str:
         return f"All steps finished. {summary}"
+

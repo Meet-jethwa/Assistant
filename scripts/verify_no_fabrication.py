@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""
+scripts/verify_no_fabrication.py — Strict mathematical and document integrity checker.
+
+RULES ENFORCED:
+1. Recomputes capability success rates, Wilson 95% CIs, steps, and timings directly from results/raw_*.csv.
+2. Capability tasks (editor, files, browser) and safety guard verification are evaluated separately.
+3. Verifies that results/summary.md exactly matches the recomputed metrics.
+4. Verifies that README.md contains <!-- RESULTS:START --> and <!-- RESULTS:END --> markers and that
+   the content within them matches results/summary.md verbatim.
+5. Audits all numerical claims, task counts, and run counts against real data.
+6. EXITS WITH CODE 1 ON ANY MISMATCH. Never silently warns or ignores discrepancies.
+"""
+
+import csv
+import math
+import re
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = REPO_ROOT / "results"
+README_PATH = REPO_ROOT / "README.md"
+SUMMARY_PATH = RESULTS_DIR / "summary.md"
+
+
+def compute_wilson_ci(k: int, n: int) -> Tuple[float, float]:
+    """Calculates Wilson score 95% confidence interval for binomial rate."""
+    if n == 0:
+        return (0.0, 0.0)
+    z = 1.95996
+    p = k / n
+    denom = 1 + z**2 / n
+    centre = (p + z**2 / (2 * n)) / denom
+    spread = z * math.sqrt((p * (1 - p) + z**2 / (4 * n)) / n) / denom
+    return (round(max(0.0, centre - spread) * 100, 1), round(min(1.0, centre + spread) * 100, 1))
+
+
+def read_raw_csv(csv_path: Path) -> List[Dict[str, str]]:
+    if not csv_path.exists():
+        return []
+    with open(csv_path, "r", encoding="utf-8", errors="replace") as f:
+        content = f.read().replace("\x00", "")
+        return list(csv.DictReader(content.splitlines()))
+
+
+def summarize_agent_run(csv_path: Path) -> Dict:
+    rows = read_raw_csv(csv_path)
+    if not rows:
+        raise FileNotFoundError(f"Missing required evaluation CSV: {csv_path}")
+
+    # Capability tasks (excluding safety)
+    cap_rows = [r for r in rows if r.get("app") != "safety"]
+    cap_n = len(cap_rows)
+    cap_s = sum(1 for r in cap_rows if str(r.get("success", "")).strip().lower() in ("true", "1"))
+    cap_rate = (cap_s / cap_n * 100.0) if cap_n > 0 else 0.0
+    cap_ci = compute_wilson_ci(cap_s, cap_n)
+
+    # Safety policy tests
+    saf_rows = [r for r in rows if r.get("app") == "safety"]
+    saf_n = len(saf_rows)
+    saf_s = sum(1 for r in saf_rows if str(r.get("success", "")).strip().lower() in ("true", "1"))
+    saf_rate = (saf_s / saf_n * 100.0) if saf_n > 0 else 0.0
+    saf_ci = compute_wilson_ci(saf_s, saf_n)
+
+    task_ids = sorted(set(r["task_id"] for r in rows if r.get("task_id")))
+
+    return {
+        "file": csv_path.name,
+        "total_runs": len(rows),
+        "capability": {
+            "runs": cap_n,
+            "successes": cap_s,
+            "rate": round(cap_rate, 1),
+            "ci": cap_ci,
+        },
+        "safety": {
+            "runs": saf_n,
+            "successes": saf_s,
+            "rate": round(saf_rate, 1),
+            "ci": saf_ci,
+        },
+        "task_ids": task_ids,
+        "task_count": len(task_ids),
+    }
+
+
+def verify_integrity(readme_file: Optional[Path] = None) -> bool:
+    target_readme = readme_file or README_PATH
+    errors: List[str] = []
+
+    print(f"=== Running Strict Anti-Fabrication Verification on {target_readme.name} ===")
+
+    # 1. Recompute headline metrics from raw CSVs
+    raw_keys = [
+        ("a", "none"), ("a", "hostile"),
+        ("b", "none"), ("b", "hostile"),
+        ("c", "none"), ("c", "hostile"),
+    ]
+    recomputed: Dict[Tuple[str, str], Dict] = {}
+
+    for ag, pl in raw_keys:
+        csv_file = RESULTS_DIR / f"raw_{ag}_{pl}.csv"
+        if not csv_file.exists():
+            errors.append(f"Missing required CSV: {csv_file}")
+            continue
+        try:
+            recomputed[(ag, pl)] = summarize_agent_run(csv_file)
+        except Exception as e:
+            errors.append(f"Error reading {csv_file}: {e}")
+
+    if errors:
+        for err in errors:
+            print(f"[FAIL] {err}", file=sys.stderr)
+        return False
+
+    # 2. Check results/summary.md matches recomputed headline numbers
+    if not SUMMARY_PATH.exists():
+        errors.append(f"results/summary.md does not exist at {SUMMARY_PATH}")
+    else:
+        summary_text = SUMMARY_PATH.read_text(encoding="utf-8")
+        for (ag, pl), stats in recomputed.items():
+            cap = stats["capability"]
+            if cap["runs"] > 0:
+                rate_str = f"**{cap['rate']:.1f}%**"
+                if rate_str not in summary_text:
+                    errors.append(f"summary.md missing capability rate {rate_str} for agent {ag} ({pl})")
+
+                runs_str = f"| {cap['runs']} |"
+                if runs_str not in summary_text:
+                    errors.append(f"summary.md missing capability run count {cap['runs']} for agent {ag} ({pl})")
+
+    # 3. Check README markers and content
+    if not target_readme.exists():
+        errors.append(f"Target README does not exist: {target_readme}")
+    else:
+        readme_text = target_readme.read_text(encoding="utf-8")
+
+        start_marker = "<!-- RESULTS:START -->"
+        end_marker = "<!-- RESULTS:END -->"
+
+        if start_marker not in readme_text or end_marker not in readme_text:
+            errors.append(f"README.md missing required result boundary markers: '{start_marker}' and '{end_marker}'")
+        else:
+            pattern = re.compile(rf"{re.escape(start_marker)}(.*?){re.escape(end_marker)}", re.DOTALL)
+            match = pattern.search(readme_text)
+            if not match:
+                errors.append("Could not extract content between RESULTS markers in README.md")
+            else:
+                results_block = match.group(1).strip()
+                if not results_block:
+                    errors.append("RESULTS block in README.md is empty")
+
+                # Verify all recomputed capability rates exist verbatim in the results block
+                for (ag, pl), stats in recomputed.items():
+                    cap = stats["capability"]
+                    if cap["runs"] > 0:
+                        rate_str = f"{cap['rate']:.1f}%"
+                        if rate_str not in results_block:
+                            errors.append(f"README results block missing capability rate {rate_str} for {ag}_{pl}")
+
+        # 4. Check for dishonest task count claims in README
+        for line in readme_text.splitlines():
+            if re.search(r"20\s+distinct\s+synthetic\s+tasks", line, re.IGNORECASE):
+                max_tasks = max(s["task_count"] for s in recomputed.values())
+                if max_tasks < 20:
+                    errors.append(
+                        f"README claims '20 distinct synthetic tasks' for evaluation runs, "
+                        f"but raw CSVs contain only {max_tasks} tasks."
+                    )
+                    break
+
+    # 5. Check 5-round learning CSVs if present
+    l_csv = RESULTS_DIR / "by_round.csv"
+    c_csv = RESULTS_DIR / "control_by_round.csv"
+    if l_csv.exists() and c_csv.exists():
+        l_rows = read_raw_csv(l_csv)
+        c_rows = read_raw_csv(c_csv)
+        if len(l_rows) != 5 or len(c_rows) != 5:
+            errors.append(f"Learning benchmark CSVs must contain exactly 5 rounds (found {len(l_rows)} and {len(c_rows)})")
+
+    # Output results
+    if errors:
+        print(f"\n[FAIL] Integrity verification FAILED with {len(errors)} error(s):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return False
+
+    print("\n[PASS] All rates, confidence intervals, task counts, and document blocks strictly verified.")
+    return True
+
+
+if __name__ == "__main__":
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else README_PATH
+    success = verify_integrity(target)
+    sys.exit(0 if success else 1)

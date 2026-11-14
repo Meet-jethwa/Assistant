@@ -2,7 +2,7 @@
 test_fuzzy.py — Unit tests for fuzzy name normalization and string matching in resolver.
 """
 
-from agent.core.resolver import _normalize, TargetSpec, resolve
+from agent.core.resolver import _normalize
 
 
 def test_normalize_basic():

@@ -9,7 +9,7 @@ without requiring an LLM or GPU. Uses scikit-learn's TfidfVectorizer and Logisti
 
 import csv
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Optional, Tuple
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression

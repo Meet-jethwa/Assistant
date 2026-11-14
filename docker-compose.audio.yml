@@ -1,0 +1,13 @@
+# docker-compose.audio.yml — Optional audio pass-through overlay for Linux hosts.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.audio.yml up
+
+services:
+  desktop:
+    environment:
+      - PULSE_SERVER=unix:/tmp/pulseaudio.socket
+    volumes:
+      - /tmp/pulseaudio.socket:/tmp/pulseaudio.socket
+      - ~/.config/pulse/cookie:/root/.config/pulse/cookie
+    devices:
+      - "/dev/snd:/dev/snd"
+

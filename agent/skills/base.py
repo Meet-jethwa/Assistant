@@ -8,7 +8,7 @@ an action verb (click, type, key, wait), and an observable post-condition (verif
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from agent.core.resolver import TargetSpec
 
 

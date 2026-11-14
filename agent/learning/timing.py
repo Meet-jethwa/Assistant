@@ -9,7 +9,7 @@ Timing calibration records the actual observed time until each app/window become
 and dynamically adjusts waits to a high percentile (p90) plus a safety margin.
 """
 
-from typing import Dict, List, Optional
+from typing import Optional
 import numpy as np
 from agent.learning.store import KnowledgeStore
 
@@ -23,13 +23,19 @@ class TimingCalibrator:
     def record_latency(self, app: str, operation: str, observed_seconds: float) -> None:
         """Records observed operation readiness latency."""
         key = f"latency_{operation}"
-        item = self.store.find_active("timing", app, key)
+        # Look for existing item (either candidate or active)
+        item = None
+        for it in self.store.items.values():
+            if it.type == "timing" and it.app == app and it.key == key:
+                item = it
+                break
+
         if item is None:
             item = self.store.upsert_candidate(
                 item_type="timing",
                 app=app,
                 key=key,
-                value={"observations": [observed_seconds], "calibrated_wait": observed_seconds + 0.3},
+                value={"observations": [observed_seconds], "calibrated_wait": round(observed_seconds + 0.3, 2)},
             )
         else:
             obs = item.value.get("observations", [])

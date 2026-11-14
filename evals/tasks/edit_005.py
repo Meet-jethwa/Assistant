@@ -7,6 +7,7 @@ from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_005"
 app = "text_editor"
+gui = True
 prompt_template = "Open text editor, type 'print(\"hello world\")', and save as /root/code{suffix}.py."
 
 

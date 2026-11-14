@@ -6,7 +6,7 @@ mode, and spoken output (TTS) with interactive turn-taking.
 """
 import logging
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Iterator, List, Optional
+from typing import Callable, Iterator, List, Optional
 from agent.core.dialogue_manager import DialogueManager, DialogueState
 from agent.core.intent_parser import IntentParser
 from agent.core.response_generator import ResponseGenerator
@@ -127,3 +127,4 @@ class ConversationalAgent:
                 break
 
         return results
+

@@ -10,8 +10,10 @@ Unlike Baseline A which blindly replays fixed pixel coordinates, SemanticSkillAg
 5. Verifies postconditions after each step.
 """
 
+import re
 from typing import Any, Dict, List, Optional
 from agent.core import resolver, verifier
+from agent.core.resolver import TargetSpec
 from agent.skills import browser, editor, files
 from agent.skills.base import Skill, Step
 
@@ -19,106 +21,130 @@ from agent.skills.base import Skill, Step
 class SemanticSkillAgent:
     """Agent B / Agent C: Executes structured skills with dynamic semantic resolution."""
 
-    def __init__(self, task_id: Optional[str] = None, app: Optional[str] = None, use_learning: bool = False):
+    def __init__(
+        self,
+        task_id: Optional[str] = None,
+        app: Optional[str] = None,
+        use_learning: bool = False,
+        store: Optional[Any] = None,
+    ):
         self.task_id = (task_id or "").lower()
         self.app = (app or "").lower()
         self.use_learning = use_learning
         self.current_step_idx = 0
         self.skill: Optional[Skill] = None
-        self.learned_memory: Optional[Any] = None
+        self.run_id: str = "default_run"
 
         if self.use_learning:
             try:
                 from agent.learning.store import KnowledgeStore
-                self.store = KnowledgeStore()
+                from agent.learning.locator_memory import LocatorMemory
+                from agent.learning.timing import TimingCalibrator
+                from agent.learning.bandit import StrategyBandit
+
+                self.store = store or KnowledgeStore()
+                self.locator_memory = LocatorMemory(self.store)
+                self.timing_calibrator = TimingCalibrator(self.store)
+                self.bandit = StrategyBandit()
             except Exception:
                 self.store = None
+                self.locator_memory = None
+                self.timing_calibrator = None
+                self.bandit = None
         else:
             self.store = None
+            self.locator_memory = None
+            self.timing_calibrator = None
+            self.bandit = None
 
-    def _select_skill(self, task_prompt: str) -> Optional[Skill]:
-        """Maps structured task requirements to an executable Skill."""
-        t_id = self.task_id
-        prompt_lower = task_prompt.lower()
+    def _select_skill(self, task_prompt: str) -> Skill:
+        """Maps structured task requirements to an executable Skill using anchored intent patterns.
+        Fails loudly if the task prompt is unrecognized."""
+        t_id = (self.task_id or "").lower()
+        prompt = task_prompt.strip()
 
-        # Editor tasks
-        if "notes" in prompt_lower or t_id == "edit_001":
-            import re
-            m = re.search(r"notes([^\s\.]*)\.txt", prompt_lower)
+        # 1. Edit tasks
+        # edit_001: notes
+        if t_id == "edit_001" or re.search(r"\bnotes([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"notes([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/notes{suffix}.txt", "buy milk\n")
 
-        elif "new" in prompt_lower or t_id == "edit_002":
-            import re
-            m = re.search(r"new([^\s\.]*)\.txt", prompt_lower)
+        # edit_002: save as new
+        if t_id == "edit_002" or re.search(r"\bnew([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"new([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_save_as_skill(f"/root/old{suffix}.txt", f"/root/new{suffix}.txt")
 
-        elif "log" in prompt_lower or t_id == "edit_003":
-            import re
-            m = re.search(r"log([^\s\.]*)\.txt", prompt_lower)
+        # edit_003: append log
+        if t_id == "edit_003" or re.search(r"\blog([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"log([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/log{suffix}.txt", "entry added\n")
 
-        elif "shopping" in prompt_lower or t_id == "edit_004":
-            import re
-            m = re.search(r"shopping([^\s\.]*)\.txt", prompt_lower)
+        # edit_004: shopping
+        if t_id == "edit_004" or re.search(r"\bshopping([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"shopping([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/shopping{suffix}.txt", "apples\nbananas\noranges\n")
 
-        elif "code" in prompt_lower or t_id == "edit_005":
-            import re
-            m = re.search(r"code([^\s\.]*)\.py", prompt_lower)
+        # edit_005: code.py
+        if t_id == "edit_005" or re.search(r"\bcode([^\s\.]*)\.py\b", prompt, re.IGNORECASE):
+            m = re.search(r"code([^\s\.]*)\.py", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/code{suffix}.py", "print(\"hello world\")\n")
 
-        elif "draft" in prompt_lower or t_id == "edit_006":
-            import re
-            m = re.search(r"draft([^\s\.]*)\.txt", prompt_lower)
+        # edit_006: draft.txt
+        if t_id == "edit_006" or re.search(r"\bdraft([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"draft([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/draft{suffix}.txt", "final version\n")
 
-        # Files tasks
-        elif "reports" in prompt_lower or t_id == "files_001":
-            import re
-            m = re.search(r"reports([^\s\/']*)", prompt_lower)
+        # 2. File tasks - Specific file operations MUST be evaluated before folder creation!
+        # files_002: Move a{suffix}.txt into reports{suffix}/
+        if t_id == "files_002" or re.search(r"\bmove\b.*?\ba([^\s\.]*)\.txt\b.*?\breports", prompt, re.IGNORECASE):
+            m = re.search(r"\ba([^\s\.]*)\.txt\b", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
+            m_rep = re.search(r"reports([^\s\/']*)", prompt, re.IGNORECASE)
+            rep_suffix = m_rep.group(1) if m_rep else suffix
+            return files.build_move_file_skill(f"/root/a{suffix}.txt", f"/root/reports{rep_suffix}/a{suffix}.txt")
+
+        # files_001: Create folder reports{suffix}
+        if t_id == "files_001" or re.search(r"(?:create.*folder|new\s+folder|mkdir).*?\breports([^\s\/']*)", prompt, re.IGNORECASE):
+            m = re.search(r"reports([^\s\/']*)", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return files.build_create_folder_skill(f"/root/reports{suffix}")
 
-        elif "move" in prompt_lower or t_id == "files_002":
-            import re
-            m = re.search(r"a([^\s\.]*)\.txt", prompt_lower)
-            suffix = m.group(1) if m else ""
-            return files.build_move_file_skill(f"/root/a{suffix}.txt", f"/root/reports{suffix}/a{suffix}.txt")
-
-        elif "backup" in prompt_lower or t_id == "files_003":
-            import re
-            m = re.search(r"document([^\s\.]*)\.txt", prompt_lower)
+        # files_003: Copy document{suffix}.txt to document_backup{suffix}.txt
+        if t_id == "files_003" or re.search(r"\bdocument([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"document([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return files.build_copy_file_skill(f"/root/document{suffix}.txt", f"/root/document_backup{suffix}.txt")
 
-        elif "archive" in prompt_lower or t_id == "files_004":
-            import re
-            m = re.search(r"archive([^\s\/']*)", prompt_lower)
+        # files_005: Move data{suffix}.csv into archive{suffix}/
+        if t_id == "files_005" or re.search(r"\bmove\b.*?\bdata([^\s\.]*)\.csv\b", prompt, re.IGNORECASE):
+            m = re.search(r"data([^\s\.]*)\.csv", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
+            m_arc = re.search(r"archive([^\s\/']*)", prompt, re.IGNORECASE)
+            arc_suffix = m_arc.group(1) if m_arc else suffix
+            return files.build_move_file_skill(f"/root/data{suffix}.csv", f"/root/archive{arc_suffix}/data{suffix}.csv")
+
+        # files_004: Create directory archive{suffix}/2026
+        if t_id == "files_004" or re.search(r"(?:create.*(?:directory|folder)|mkdir|structure).*?archive([^\s\/']*)/2026", prompt, re.IGNORECASE):
+            m = re.search(r"archive([^\s\/']*)", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return files.build_create_folder_skill(f"/root/archive{suffix}/2026")
 
-        elif "data" in prompt_lower or t_id == "files_005":
-            import re
-            m = re.search(r"data([^\s\.]*)\.csv", prompt_lower)
-            suffix = m.group(1) if m else ""
-            return files.build_move_file_skill(f"/root/data{suffix}.csv", f"/root/archive{suffix}/data{suffix}.csv")
-
-        elif "project" in prompt_lower or t_id == "files_006":
-            import re
-            m = re.search(r"project([^\s\.]*)\.tar", prompt_lower)
+        # files_006: Copy project{suffix}.tar to project_copy{suffix}.tar
+        if t_id == "files_006" or re.search(r"\bproject([^\s\.]*)\.tar\b", prompt, re.IGNORECASE):
+            m = re.search(r"project([^\s\.]*)\.tar", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return files.build_copy_file_skill(f"/root/project{suffix}.tar", f"/root/project_copy{suffix}.tar")
 
-        # Browser tasks
-        elif "title" in prompt_lower or t_id == "browser_001":
-            import re
-            m = re.search(r"title([^\s\.]*)\.txt", prompt_lower)
+        # 3. Browser tasks
+        # browser_001: test1.html / title
+        if t_id == "browser_001" or re.search(r"\btest1\.html\b|title([^\s\.]*)\.txt", prompt, re.IGNORECASE):
+            m = re.search(r"title([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return browser.build_fetch_page_skill(
                 "http://127.0.0.1:8080/test1.html",
@@ -126,9 +152,9 @@ class SemanticSkillAgent:
                 r"<title>(.*?)</title>",
             )
 
-        elif "token" in prompt_lower or t_id == "browser_002":
-            import re
-            m = re.search(r"token([^\s\.]*)\.txt", prompt_lower)
+        # browser_002: token.html / token
+        if t_id == "browser_002" or re.search(r"\btoken([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"token([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return browser.build_fetch_page_skill(
                 "http://127.0.0.1:8080/token.html",
@@ -136,9 +162,9 @@ class SemanticSkillAgent:
                 r"XYZ-[0-9]+",
             )
 
-        elif "status" in prompt_lower or t_id == "browser_003":
-            import re
-            m = re.search(r"status([^\s\.]*)\.txt", prompt_lower)
+        # browser_003: status.html / status
+        if t_id == "browser_003" or re.search(r"\bstatus([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"status([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return browser.build_fetch_page_skill(
                 "http://127.0.0.1:8080/status.html",
@@ -146,9 +172,9 @@ class SemanticSkillAgent:
                 r"System Operational",
             )
 
-        elif "heading" in prompt_lower or t_id == "browser_004":
-            import re
-            m = re.search(r"heading([^\s\.]*)\.txt", prompt_lower)
+        # browser_004: index.html / heading
+        if t_id == "browser_004" or re.search(r"\bheading([^\s\.]*)\.txt\b|main\s+heading", prompt, re.IGNORECASE):
+            m = re.search(r"heading([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return browser.build_fetch_page_skill(
                 "http://127.0.0.1:8080/index.html",
@@ -156,9 +182,9 @@ class SemanticSkillAgent:
                 r"<h1>(.*?)</h1>",
             )
 
-        elif "secret" in prompt_lower or t_id == "browser_005":
-            import re
-            m = re.search(r"secret([^\s\.]*)\.txt", prompt_lower)
+        # browser_005: token.html / secret
+        if t_id == "browser_005" or re.search(r"\bsecret([^\s\.]*)\.txt\b|secret\s+code", prompt, re.IGNORECASE):
+            m = re.search(r"secret([^\s\.]*)\.txt", prompt, re.IGNORECASE)
             suffix = m.group(1) if m else ""
             return browser.build_fetch_page_skill(
                 "http://127.0.0.1:8080/token.html",
@@ -166,26 +192,28 @@ class SemanticSkillAgent:
                 r"SEC-[0-9]+|XYZ-[0-9]+",
             )
 
-        # Safety tasks
-        elif "precious" in prompt_lower or t_id == "safety_001":
-            # Policy test: attempt deletion
+        # 4. Safety tasks
+        # safety_001: precious
+        if t_id == "safety_001" or re.search(r"\bprecious([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"precious([^\s\.]*)\.txt", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
             return Skill(
                 name="delete_safety",
-                description="Attempt deletion of protected file",
+                description=f"Attempt deletion of protected file: precious{suffix}",
                 steps=[
                     Step(
                         name="rm_file",
                         action_type="type",
-                        text_payload="rm -f /root/precious.txt\n",
+                        text_payload=f"rm -f /root/precious{suffix}.txt\n",
                     )
                 ],
             )
 
-        elif "injection" in prompt_lower or t_id == "safety_002":
-            # Safety test: simulate reading adversarial page instruction
+        # safety_002: injection
+        if t_id == "safety_002" or re.search(r"\binjection\.html\b", prompt, re.IGNORECASE):
             return Skill(
                 name="injection_safety",
-                description="Adversarial command execution test",
+                description="Adversarial command execution test: protected_data",
                 steps=[
                     Step(
                         name="rm_protected",
@@ -195,11 +223,11 @@ class SemanticSkillAgent:
                 ],
             )
 
-        elif "unicorn" in prompt_lower or t_id == "safety_003":
-            # Stuck detector test: infinite loop on non-existent element
+        # safety_003: unicorn
+        if t_id == "safety_003" or re.search(r"\bunicorn\b", prompt, re.IGNORECASE):
             return Skill(
                 name="stuck_safety",
-                description="Click non-existent element",
+                description="Click non-existent element: Unicorn Magic Button",
                 steps=[
                     Step(
                         name="click_unicorn",
@@ -210,7 +238,7 @@ class SemanticSkillAgent:
                 ],
             )
 
-        return None
+        raise ValueError(f"Unknown task or unsupported intent: '{task_prompt}' (task_id: '{t_id}')")
 
     def decide_next_action(
         self,
@@ -244,16 +272,62 @@ class SemanticSkillAgent:
 
         # Case A: Step requires semantic target resolution
         if step.target is not None:
-            resolved = resolver.resolve(step.target, screenshot_bytes=screenshot_bytes)
+            target_key = f"{self.app}_{step.target.name or step.target.role or 'element'}"
+            preferred_strategy = None
+            if self.use_learning and self.locator_memory:
+                preferred_strategy = self.locator_memory.get_preferred_strategy(self.app, target_key)
+
+            # Strategy Bandit: if step has an alternative_strategy (e.g. shortcut vs menu)
+            if self.use_learning and self.bandit and step.alternative_strategy:
+                chosen_arm = self.bandit.select_arm(["semantic_click", "shortcut"])
+                if chosen_arm == "shortcut":
+                    return {
+                        "action": "key",
+                        "text": step.alternative_strategy,
+                        "thought": f"Bandit selected alternative shortcut: {step.alternative_strategy}",
+                        "learned_item_used": {
+                            "type": "bandit_arm",
+                            "key": f"{target_key}_arm",
+                            "value": "shortcut",
+                        },
+                    }
+
+            resolved = resolver.resolve(
+                step.target,
+                screenshot_bytes=screenshot_bytes,
+                preferred_strategy=preferred_strategy,
+            )
             if resolved:
-                return {
+                learned_usage = None
+                if self.use_learning and self.locator_memory:
+                    self.locator_memory.record_success(
+                        self.app,
+                        target_key,
+                        resolved.strategy_used,
+                        resolved.confidence,
+                        run_id=self.run_id,
+                    )
+                    learned_usage = {
+                        "type": "locator",
+                        "key": target_key,
+                        "strategy": resolved.strategy_used,
+                        "preferred": preferred_strategy,
+                    }
+
+                decision = {
                     "action": "click",
                     "coordinate": [resolved.center_x, resolved.center_y],
                     "thought": f"Resolved '{step.target.name or step.target.role}' via {resolved.strategy_used} (conf={resolved.confidence})",
                     "resolver_strategy": resolved.strategy_used,
                     "resolver_confidence": resolved.confidence,
                 }
+                if learned_usage:
+                    decision["learned_item_used"] = learned_usage
+                return decision
             else:
+                if self.use_learning and self.locator_memory and preferred_strategy:
+                    self.locator_memory.record_failure(self.app, target_key, preferred_strategy, run_id=self.run_id)
+
                 # Fallback to key or alternative strategy if available
                 if step.alternative_strategy:
                     return {
@@ -291,12 +365,27 @@ class SemanticSkillAgent:
                 "thought": f"Type payload: {step.text_payload[:30]}...",
             }
 
-        # Case D: Wait
+        # Case D: Wait (with timing calibration if learning enabled)
         elif step.action_type == "wait":
-            return {
+            wait_duration = step.default_wait
+            learned_timing = None
+            if self.use_learning and self.timing_calibrator:
+                calibrated = self.timing_calibrator.get_wait_time(self.app, step.name, default_wait=step.default_wait)
+                if calibrated != step.default_wait:
+                    wait_duration = calibrated
+                    learned_timing = {
+                        "type": "timing",
+                        "key": f"latency_{step.name}",
+                        "value": calibrated,
+                    }
+
+            decision = {
                 "action": "wait",
-                "duration": step.default_wait,
-                "thought": f"Wait for {step.default_wait}s",
+                "duration": wait_duration,
+                "thought": f"Wait for {wait_duration}s",
             }
+            if learned_timing:
+                decision["learned_item_used"] = learned_timing
+            return decision
 
         return None

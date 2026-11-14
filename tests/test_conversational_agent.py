@@ -10,7 +10,6 @@ Phase 5: Contextual memory and entity resolution
 Phase 6: Local LLM graceful fallback
 End-to-End: Multi-turn dialogue workflow
 """
-import pytest
 from unittest.mock import MagicMock
 
 from agent.conversation import (

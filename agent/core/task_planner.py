@@ -132,7 +132,7 @@ class TaskPlanner:
                     PlanStep(
                         step_id=step_id,
                         name="type_text",
-                        description=f"Type content into editor",
+                        description="Type content into editor",
                         action_type="type",
                         params={"text": content},
                     )

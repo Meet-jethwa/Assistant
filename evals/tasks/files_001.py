@@ -8,6 +8,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_001"
 app = "file_manager"
+gui = True
 prompt_template = "Open file manager and create a new folder named 'reports{suffix}' in /root."
 
 

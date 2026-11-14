@@ -3,7 +3,6 @@ test_verifier.py — Unit tests for observable state verifiers.
 """
 
 import tempfile
-from pathlib import Path
 from agent.core.verifier import verify_postcondition, ALLOWED_DISMISS_BUTTONS
 
 

@@ -7,6 +7,7 @@ from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_003"
 app = "text_editor"
+gui = True
 prompt_template = "Open /root/log{suffix}.txt, move to end, type 'entry added', and save."
 
 

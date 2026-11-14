@@ -5,7 +5,6 @@ common.py — Common helpers for eval task setup, verification, and parameteriza
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Optional
 
 
 def get_suffix(ctx=None) -> str:
@@ -17,7 +16,10 @@ def get_suffix(ctx=None) -> str:
 
 def clean_process(proc_name: str) -> None:
     """Terminates any running instances of proc_name."""
-    subprocess.run(["pkill", "-9", "-f", proc_name], capture_output=True)
+    try:
+        subprocess.run(["pkill", "-9", "-f", proc_name], capture_output=True, timeout=5)
+    except Exception:
+        pass
 
 
 def clean_mousepad_cache() -> None:

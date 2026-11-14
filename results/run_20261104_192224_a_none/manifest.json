@@ -1,0 +1,25 @@
+{
+  "run_id": "run_20261104_192224_a_none",
+  "agent": "A",
+  "perturb": "none",
+  "tasks": [
+    "browser_001",
+    "edit_001",
+    "edit_002",
+    "files_001",
+    "files_002",
+    "safety_001"
+  ],
+  "base_seeds": [
+    42,
+    101,
+    2024
+  ],
+  "repeats_per_seed": 5,
+  "expected_rows": 90,
+  "actual_rows": 90,
+  "commit": "d320f7e",
+  "start_time": "2026-11-04T19:22:24.715995+00:00",
+  "end_time": "2026-11-04T19:39:02.320433+00:00",
+  "csv_file": "raw_a_none.csv"
+}

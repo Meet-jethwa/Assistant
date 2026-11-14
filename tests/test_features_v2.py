@@ -9,7 +9,6 @@ test_features_v2.py — Unit tests for:
 import os
 import tempfile
 import numpy as np
-import pytest
 from unittest.mock import MagicMock, patch
 
 from agent.core import actions, perception
@@ -162,7 +161,7 @@ def test_stuck_detector_history_reset():
 # ── 4. Set-of-Marks Overlay ────────────────────────────────────────────────
 
 def test_generate_set_of_marks():
-    import cv2
+    import cv2  # type: ignore
 
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
         tmp_img = tmp.name
@@ -222,7 +221,7 @@ def test_execute_recovery_method():
 
 
 def test_visual_contour_extraction_and_unified_elements():
-    import cv2
+    import cv2  # type: ignore
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
         tmp_img = tmp.name
 

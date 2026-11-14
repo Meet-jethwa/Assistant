@@ -41,8 +41,14 @@ def build_open_and_type_skill(file_path: str, text_to_type: str) -> Skill:
             ),
             Step(
                 name="save_file",
-                action_type="shortcut",
+                action_type="click",
+                target=TargetSpec(
+                    role="menu item",
+                    name="Save",
+                    approximate_text="Save",
+                ),
                 text_payload="ctrl+s",
+                alternative_strategy="ctrl+s",
                 expected_postcondition=f"file_exists:{file_path}",
                 default_wait=0.8,
             ),
@@ -77,21 +83,43 @@ def build_save_as_skill(original_file: str, new_file: str) -> Skill:
             ),
             Step(
                 name="trigger_save_as",
-                action_type="shortcut",
+                action_type="click",
+                target=TargetSpec(
+                    role="menu item",
+                    name="Save As...",
+                    approximate_text="Save As",
+                ),
                 text_payload="ctrl+shift+s",
+                alternative_strategy="ctrl+shift+s",
                 default_wait=1.0,
+            ),
+            Step(
+                name="wait_save_dialog",
+                action_type="wait",
+                default_wait=1.2,
+            ),
+            Step(
+                name="select_filename",
+                action_type="shortcut",
+                text_payload="ctrl+a",
+                default_wait=0.3,
             ),
             Step(
                 name="enter_new_path",
                 action_type="type",
-                text_payload=f"{new_file}\n",
-                default_wait=1.0,
+                text_payload=f"{new_file}",
+                default_wait=0.5,
             ),
             Step(
                 name="confirm_save_dialog",
                 action_type="shortcut",
                 text_payload="Return",
                 expected_postcondition=f"file_exists:{new_file}",
+                default_wait=1.0,
+            ),
+            Step(
+                name="wait_for_disk_write",
+                action_type="wait",
                 default_wait=1.0,
             ),
             Step(

@@ -5,7 +5,7 @@ Controls dialogue transitions, ensures confirmation is received before risky act
 and coordinates with the task planner and response generator.
 """
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Callable, List, Optional
 from agent.core.intent_parser import IntentParser, ParsedIntent
 from agent.core.response_generator import ResponseGenerator
 from agent.core.task_planner import PlanStep, TaskPlan, TaskPlanner
@@ -175,3 +175,4 @@ class DialogueManager:
             self.state = DialogueState.PLAN_FINISHED
 
         return " ".join(responses)
+

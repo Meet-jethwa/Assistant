@@ -14,10 +14,9 @@ regardless of window positions or modal interruptions.
 
 import os
 import random
-import subprocess
 import time
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from typing import Dict
 
 
 @dataclass

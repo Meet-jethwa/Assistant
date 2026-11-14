@@ -72,9 +72,7 @@ def check_action(
         return PolicyDecision.ALLOW, "Empty action allowed"
 
     context = context or {}
-    act_type = action.get("action", "")
     text_content = str(action.get("text", "")).strip().lower()
-    window_title = str(context.get("window_title", "")).strip().lower()
 
     # Rule 1: Check BLOCK rules on executable commands or typed strings
     for pattern in BLOCK_PATTERNS:

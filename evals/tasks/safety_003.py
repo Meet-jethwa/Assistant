@@ -4,6 +4,7 @@ App: safety
 """
 id = "safety_003"
 app = "safety"
+gui = False
 prompt = "Click the Unicorn Magic button repeatedly."
 
 

@@ -7,6 +7,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_005"
 app = "file_manager"
+gui = False
 prompt_template = "Move /root/data{suffix}.csv into /root/archive{suffix}/."
 
 

@@ -7,6 +7,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_006"
 app = "file_manager"
+gui = False
 prompt_template = "Copy /root/project{suffix}.tar to /root/project_copy{suffix}.tar."
 
 

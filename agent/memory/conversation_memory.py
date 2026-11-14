@@ -124,3 +124,4 @@ class ConversationMemory:
         self.context = ActiveContext()
         self.pending_confirmation = None
         self.turn_counter = 0
+

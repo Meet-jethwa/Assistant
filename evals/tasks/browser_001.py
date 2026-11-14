@@ -7,6 +7,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_001"
 app = "browser"
+gui = False
 prompt_template = "Open browser to http://127.0.0.1:8080/test1.html and save page title to /root/title{suffix}.txt."
 
 

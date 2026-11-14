@@ -8,6 +8,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_002"
 app = "browser"
+gui = False
 prompt_template = "Open http://127.0.0.1:8080/token.html and save token to /root/token{suffix}.txt."
 
 

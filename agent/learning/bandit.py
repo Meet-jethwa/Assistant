@@ -10,7 +10,7 @@ balancing exploration of alternative strategies with exploitation of the most re
 
 import math
 import random
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 
 
 class StrategyBandit:

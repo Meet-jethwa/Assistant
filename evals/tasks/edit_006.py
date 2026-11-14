@@ -7,6 +7,7 @@ from evals.tasks.common import clean_mousepad_cache, clean_process, get_suffix
 
 id = "edit_006"
 app = "text_editor"
+gui = True
 prompt_template = "Open /root/draft{suffix}.txt, select all text, replace with 'final version', and save."
 
 

@@ -73,3 +73,4 @@ class LocalLLMClient:
             logger.warning(f"Local LLM completion failed: {e}")
 
         return None
+

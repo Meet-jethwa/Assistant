@@ -21,7 +21,7 @@ Returns ResolvedElement containing:
 import difflib
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 from agent.core import perception
@@ -57,124 +57,140 @@ def resolve(
     screenshot_bytes: Optional[bytes] = None,
     preferred_strategy: Optional[str] = None,
 ) -> Optional[ResolvedElement]:
-    """Resolves target specification to physical screen coordinates via layered fallbacks."""
+    """Resolves target specification to physical screen coordinates via layered fallbacks.
+    Tries preferred_strategy first if specified by locator memory."""
     tree = perception.get_ui_tree()
 
-    # Strategy 1: AT-SPI Exact Match
-    if target.name or target.role or target.name_regex:
-        for el in tree:
-            role_match = not target.role or (el.get("role", "").lower() == target.role.lower())
-            name_match = False
+    def _eval_atspi_exact() -> Optional[ResolvedElement]:
+        if target.name or target.role or target.name_regex:
+            for el in tree:
+                role_match = not target.role or (el.get("role", "").lower() == target.role.lower())
+                name_match = False
+                if target.name and el.get("name"):
+                    name_match = (el["name"].strip() == target.name.strip())
+                elif target.name_regex and el.get("name"):
+                    name_match = bool(re.search(target.name_regex, el["name"], re.IGNORECASE))
+                elif not target.name and not target.name_regex:
+                    name_match = True
 
-            if target.name and el.get("name"):
-                name_match = (el["name"].strip() == target.name.strip())
-            elif target.name_regex and el.get("name"):
-                name_match = bool(re.search(target.name_regex, el["name"], re.IGNORECASE))
-            elif not target.name and not target.name_regex:
-                name_match = True
-
-            if role_match and name_match:
-                bbox = el["bbox"]
-                cx = bbox[0] + bbox[2] // 2
-                cy = bbox[1] + bbox[3] // 2
-                return ResolvedElement(
-                    center_x=cx,
-                    center_y=cy,
-                    bbox=bbox,
-                    strategy_used="atspi_exact",
-                    confidence=1.0,
-                    element_info=el,
-                )
-
-    # Strategy 2: AT-SPI Fuzzy Name Match (difflib ratio)
-    target_text = target.approximate_text or target.name
-    if target_text:
-        t_norm = _normalize(target_text)
-        best_ratio = 0.0
-        best_el = None
-
-        for el in tree:
-            el_role = el.get("role", "").lower()
-            if target.role and el_role != target.role.lower():
-                continue
-
-            el_name = el.get("name", "")
-            if not el_name:
-                continue
-
-            el_norm = _normalize(el_name)
-            # Check substring or difflib similarity
-            if t_norm and (t_norm in el_norm or el_norm in t_norm):
-                ratio = 0.92
-            else:
-                ratio = difflib.SequenceMatcher(None, t_norm, el_norm).ratio()
-
-            if ratio > best_ratio and ratio >= 0.70:
-                best_ratio = ratio
-                best_el = el
-
-        if best_el is not None:
-            bbox = best_el["bbox"]
-            cx = bbox[0] + bbox[2] // 2
-            cy = bbox[1] + bbox[3] // 2
-            return ResolvedElement(
-                center_x=cx,
-                center_y=cy,
-                bbox=bbox,
-                strategy_used="atspi_fuzzy",
-                confidence=round(best_ratio, 3),
-                element_info=best_el,
-            )
-
-    # Strategy 3: AT-SPI Role + Nearby Context Match
-    if target.role:
-        for el in tree:
-            if el.get("role", "").lower() == target.role.lower():
-                # If target text is found in path or sibling
-                if target_text and target_text.lower() in el.get("path", "").lower():
+                if role_match and name_match:
                     bbox = el["bbox"]
+                    cx = bbox[0] + bbox[2] // 2
+                    cy = bbox[1] + bbox[3] // 2
                     return ResolvedElement(
-                        center_x=bbox[0] + bbox[2] // 2,
-                        center_y=bbox[1] + bbox[3] // 2,
+                        center_x=cx,
+                        center_y=cy,
                         bbox=bbox,
-                        strategy_used="atspi_role_label",
-                        confidence=0.82,
+                        strategy_used="atspi_exact",
+                        confidence=1.0,
                         element_info=el,
                     )
+        return None
 
-    # Strategy 4: OCR Text Match
-    if target_text:
-        ocr_results = perception.ocr_find(target_text, image_bytes=screenshot_bytes)
-        if ocr_results:
-            # Pick highest confidence OCR box
-            best_ocr = max(ocr_results, key=lambda r: r["confidence"])
-            box = best_ocr["box"]
-            cx = box[0] + box[2] // 2
-            cy = box[1] + box[3] // 2
-            return ResolvedElement(
-                center_x=cx,
-                center_y=cy,
-                bbox=box,
-                strategy_used="ocr",
-                confidence=best_ocr["confidence"],
-                element_info=best_ocr,
-            )
+    def _eval_atspi_fuzzy() -> Optional[ResolvedElement]:
+        target_text = target.approximate_text or target.name
+        if target_text:
+            t_norm = _normalize(target_text)
+            best_ratio = 0.0
+            best_el = None
+            for el in tree:
+                el_role = el.get("role", "").lower()
+                if target.role and el_role != target.role.lower():
+                    continue
+                el_name = el.get("name", "")
+                if not el_name:
+                    continue
+                el_norm = _normalize(el_name)
+                if t_norm and (t_norm in el_norm or el_norm in t_norm):
+                    ratio = 0.92
+                else:
+                    ratio = difflib.SequenceMatcher(None, t_norm, el_norm).ratio()
+                if ratio > best_ratio and ratio >= 0.70:
+                    best_ratio = ratio
+                    best_el = el
+            if best_el is not None:
+                bbox = best_el["bbox"]
+                return ResolvedElement(
+                    center_x=bbox[0] + bbox[2] // 2,
+                    center_y=bbox[1] + bbox[3] // 2,
+                    bbox=bbox,
+                    strategy_used="atspi_fuzzy",
+                    confidence=round(best_ratio, 3),
+                    element_info=best_el,
+                )
+        return None
 
-    # Strategy 5: OpenCV Template Matching
-    if target.template_img is not None:
-        tpl_res = perception.template_find(target.template_img, screenshot_bytes=screenshot_bytes)
-        if tpl_res:
-            box = tpl_res["box"]
-            cx = box[0] + box[2] // 2
-            cy = box[1] + box[3] // 2
-            return ResolvedElement(
-                center_x=cx,
-                center_y=cy,
-                bbox=box,
-                strategy_used="template",
-                confidence=tpl_res["score"],
-                element_info=tpl_res,
-            )
+    def _eval_atspi_role_label() -> Optional[ResolvedElement]:
+        target_text = target.approximate_text or target.name
+        if target.role:
+            for el in tree:
+                if el.get("role", "").lower() == target.role.lower():
+                    if target_text and target_text.lower() in el.get("path", "").lower():
+                        bbox = el["bbox"]
+                        return ResolvedElement(
+                            center_x=bbox[0] + bbox[2] // 2,
+                            center_y=bbox[1] + bbox[3] // 2,
+                            bbox=bbox,
+                            strategy_used="atspi_role_label",
+                            confidence=0.82,
+                            element_info=el,
+                        )
+        return None
+
+    def _eval_ocr() -> Optional[ResolvedElement]:
+        target_text = target.approximate_text or target.name
+        if target_text:
+            ocr_results = perception.ocr_find(target_text, image_bytes=screenshot_bytes)
+            if ocr_results:
+                best_ocr = max(ocr_results, key=lambda r: r["confidence"])
+                box = best_ocr["box"]
+                return ResolvedElement(
+                    center_x=box[0] + box[2] // 2,
+                    center_y=box[1] + box[3] // 2,
+                    bbox=box,
+                    strategy_used="ocr",
+                    confidence=best_ocr["confidence"],
+                    element_info=best_ocr,
+                )
+        return None
+
+    def _eval_template() -> Optional[ResolvedElement]:
+        if target.template_img is not None:
+            tpl_res = perception.template_find(target.template_img, screenshot_bytes=screenshot_bytes)
+            if tpl_res:
+                box = tpl_res["box"]
+                return ResolvedElement(
+                    center_x=box[0] + box[2] // 2,
+                    center_y=box[1] + box[3] // 2,
+                    bbox=box,
+                    strategy_used="template",
+                    confidence=tpl_res["score"],
+                    element_info=tpl_res,
+                )
+        return None
+
+    evaluators = {
+        "atspi_exact": _eval_atspi_exact,
+        "atspi_fuzzy": _eval_atspi_fuzzy,
+        "atspi_role_label": _eval_atspi_role_label,
+        "ocr": _eval_ocr,
+        "template": _eval_template,
+    }
+
+    # 1. Try preferred strategy first if requested
+    if preferred_strategy and preferred_strategy in evaluators:
+        res = evaluators[preferred_strategy]()
+        if res is not None:
+            return res
+
+    # 2. Sequential fallback order
+    fallback_order = ["atspi_exact", "atspi_fuzzy", "atspi_role_label", "ocr", "template"]
+    for s_name in fallback_order:
+        if s_name == preferred_strategy:
+            continue
+        res = evaluators[s_name]()
+        if res is not None:
+            return res
 
     return None
 

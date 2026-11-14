@@ -15,11 +15,10 @@ it dismisses it using an allowlist of safe buttons ('OK', 'Close', 'Cancel')
 and records the interruption before re-attempting the step.
 """
 
-import os
 import subprocess
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from agent.core import actions, perception
 
@@ -60,7 +59,6 @@ def check_and_dismiss_popups() -> Optional[Dict[str, str]]:
             for line in res.stdout.strip().splitlines():
                 l_lower = line.lower()
                 if "system notice" in l_lower or "zenity" in l_lower:
-                    wid = line.split()[0]
                     # Press Return or Escape to safely dismiss standard dialog
                     actions.press_key("Return")
                     time.sleep(0.4)

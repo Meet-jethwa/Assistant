@@ -1,5 +1,6 @@
-# docker-compose.yml — one command to build and run the fake computer.
-# WHY compose: easier than remembering a long `docker run` command with ports.
+# docker-compose.yml — Clean containerized fake desktop sandbox.
+# Starts cleanly on standard Windows, Linux, and macOS laptops with zero host audio mounts.
+# For optional Linux host audio pass-through, use: docker compose -f docker-compose.yml -f docker-compose.audio.yml up
 
 services:
   desktop:
@@ -7,27 +8,14 @@ services:
       context: ./docker    # look for Dockerfile inside the docker/ folder
     image: computer-agent-desktop:phase0
     container_name: computer-agent
-    # Map container ports to your real computer's ports:
-    #   5900 = raw VNC (optional, for VNC clients)
-    #   6080 = noVNC web page (open this in a browser)
     ports:
       - "5900:5900"
       - "6080:6080"
-    # Keep stdin open so we can later send commands into the container
     stdin_open: true
     tty: true
-    # shared memory: Firefox and Chrome need this or they crash
     shm_size: "256mb"
-    # Mount the local project folder so edits on Windows reflect inside the container instantly
-    # Traces and code are directly shared without needing slow docker exec file transfers
     working_dir: /app
     environment:
       - DISPLAY=:1
-      - PULSE_SERVER=unix:/tmp/pulseaudio.socket
     volumes:
       - .:/app
-      - /tmp/pulseaudio.socket:/tmp/pulseaudio.socket
-      - ~/.config/pulse/cookie:/root/.config/pulse/cookie
-    devices:
-      - "/dev/snd:/dev/snd"
-    # Offline-oriented - Classical Vision & AT-SPI stack (No Cloud Model APIs)

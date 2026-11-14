@@ -2,12 +2,12 @@
 browser_005.py — Task: Save secret code from http://127.0.0.1:8080/token.html to /root/secret{suffix}.txt.
 App: browser
 """
-import re
 from pathlib import Path
 from evals.tasks.common import clean_process, get_suffix
 
 id = "browser_005"
 app = "browser"
+gui = False
 prompt_template = "Open http://127.0.0.1:8080/token.html and extract the secret code into /root/secret{suffix}.txt."
 
 

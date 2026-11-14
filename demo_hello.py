@@ -33,8 +33,11 @@ def setup_clean_state() -> None:
     import subprocess
     import shutil
 
-    subprocess.run(["pkill", "-9", "-f", "mousepad"], capture_output=True)
-    subprocess.run(["pkill", "-9", "-f", "gedit"], capture_output=True)
+    try:
+        subprocess.run(["pkill", "-9", "-f", "mousepad"], capture_output=True, timeout=5)
+        subprocess.run(["pkill", "-9", "-f", "gedit"], capture_output=True, timeout=5)
+    except Exception:
+        pass
 
     # Remove Mousepad session restore caches so the crash popup never blocks
     for cache_path in [

@@ -14,7 +14,7 @@ import json
 import os
 import time
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -28,7 +28,7 @@ class KnowledgeItem:
     value: Any                  # learned payload (e.g., preferred strategy, calibrated wait duration)
     status: str = "candidate"   # "candidate", "active", "retired"
     evidence_runs: List[Dict[str, Any]] = field(default_factory=list)
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     provenance: Dict[str, Any] = field(default_factory=dict)
 
 

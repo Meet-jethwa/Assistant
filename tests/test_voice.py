@@ -3,7 +3,6 @@ tests/test_voice.py — Unit tests for offline VoiceInterface.
 """
 import os
 import tempfile
-import pytest
 from unittest.mock import MagicMock
 
 from agent.voice import VoiceInterface

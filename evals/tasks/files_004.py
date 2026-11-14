@@ -8,6 +8,7 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_004"
 app = "file_manager"
+gui = True
 prompt_template = "Create a directory structure /root/archive{suffix}/2026."
 
 

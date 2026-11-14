@@ -2,12 +2,12 @@
 files_002.py — Task: Move /root/a{suffix}.txt into /root/reports{suffix}/.
 App: file_manager
 """
-import shutil
 from pathlib import Path
 from evals.tasks.common import clean_process, get_suffix
 
 id = "files_002"
 app = "file_manager"
+gui = False
 prompt_template = "Move /root/a{suffix}.txt into the folder /root/reports{suffix}/."
 
 
