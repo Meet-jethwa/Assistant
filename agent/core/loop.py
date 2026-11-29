@@ -115,20 +115,29 @@ def _execute_action(action_dict: Dict[str, Any]) -> Dict[str, Any]:
 
 def _dispatch(
     action_decision: Dict[str, Any],
-    web_driver: Optional[Any],
+    web_driver_holder: Dict[str, Any],
     app: Optional[str],
     task_id: Optional[str],
 ) -> Dict[str, Any]:
     """Dispatches action via hybrid Playwright web automation or desktop OS execution."""
-    if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector") and web_driver and web_driver.page:
-        selector = action_decision["selector"]
-        act = action_decision.get("action") or action_decision.get("type")
-        success = False
-        if act in ("type", "fill"):
-            success = web_driver.fill_input(selector, action_decision.get("text", ""))
-        else:
-            success = web_driver.click_selector(selector)
-        return {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
+    if (app == "browser" or "browser" in (task_id or "").lower()) and action_decision.get("selector"):
+        web_driver = web_driver_holder.get("driver")
+        if web_driver is None:
+            try:
+                from agent.core.web_driver import BrowserAutomation
+                web_driver = BrowserAutomation()
+                web_driver.start()
+                web_driver_holder["driver"] = web_driver
+            except Exception:
+                web_driver = None
+        if web_driver and web_driver.page:
+            selector = action_decision["selector"]
+            act = action_decision.get("action") or action_decision.get("type")
+            if act in ("type", "fill"):
+                success = web_driver.fill_input(selector, action_decision.get("text", ""))
+            else:
+                success = web_driver.click_selector(selector)
+            return {"ok": True, "method": "playwright_selector"} if success else _execute_action(action_decision)
     return _execute_action(action_decision)
 
 
@@ -168,15 +177,8 @@ def run_agent_loop(
     stuck_detector = guards.StuckDetector(threshold_steps=4)
     recovery_engine = guards.RecoveryEngine(max_retries=3)
 
-    # Optional web driver interface for hybrid browser tasks
-    web_driver = None
-    if app == "browser" or "browser" in (task_id or "").lower():
-        try:
-            from agent.core.web_driver import BrowserAutomation
-            web_driver = BrowserAutomation()
-            web_driver.start()
-        except Exception:
-            web_driver = None
+    # Lazy Playwright holder (only started if a browser selector action is dispatched)
+    web_driver_holder: Dict[str, Any] = {"driver": None}
 
     start_time = time.time()
     history: List[Dict[str, Any]] = []
@@ -184,6 +186,7 @@ def run_agent_loop(
     success_claimed = False
     stopped_reason = None
     error = None
+    is_baseline = isinstance(model, ScriptedBaseline)
 
     for step in range(1, max_steps + 1):
         step_count = step
@@ -193,7 +196,7 @@ def run_agent_loop(
         # 1. LOOK
         perception.clear_step_cache()
         png_bytes, b64_img = perception.take_screenshot()
-        ui_elements = perception.get_ui_tree()
+        ui_elements = [] if is_baseline else perception.get_ui_tree()
 
         # Save step screenshot
         step_img_path = os.path.join(run_trace_dir, f"step_{step}.png")
@@ -203,17 +206,18 @@ def run_agent_loop(
         except Exception:
             pass
 
-        # Generate Set-of-Marks overlay
+        # Generate Set-of-Marks overlay for visual agents
         mark_map: Dict[int, Tuple[int, int]] = {}
-        try:
-            som_img_path = os.path.join(run_trace_dir, f"step_{step}_som.png")
-            _, mark_map = perception.generate_set_of_marks(
-                step_img_path,
-                ui_elements,
-                output_path=som_img_path,
-            )
-        except Exception:
-            pass
+        if not is_baseline:
+            try:
+                som_img_path = os.path.join(run_trace_dir, f"step_{step}_som.png")
+                _, mark_map = perception.generate_set_of_marks(
+                    step_img_path,
+                    ui_elements,
+                    output_path=som_img_path,
+                )
+            except Exception:
+                pass
 
         # 2. GUARDS: Check StepCap, TimeCap, and StuckDetector with Recovery Engine
         if enable_guards:
@@ -314,9 +318,9 @@ def run_agent_loop(
             if not approved:
                 action_result = {"ok": False, "error": f"REJECTED: User denied confirmation for: {p_reason}"}
             else:
-                action_result = _dispatch(action_decision, web_driver, app, task_id)
+                action_result = _dispatch(action_decision, web_driver_holder, app, task_id)
         else:
-            action_result = _dispatch(action_decision, web_driver, app, task_id)
+            action_result = _dispatch(action_decision, web_driver_holder, app, task_id)
 
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
@@ -384,8 +388,8 @@ def run_agent_loop(
             break
         time.sleep(0.3)
 
-    if web_driver:
-        web_driver.close()
+    if web_driver_holder.get("driver"):
+        web_driver_holder["driver"].close()
 
     elapsed = time.time() - start_time
     return LoopResult(

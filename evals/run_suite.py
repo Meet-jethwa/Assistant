@@ -73,7 +73,7 @@ def get_git_commit_hash() -> str:
 
 def reset_fake_computer_state():
     """Resets desktop windows, caches, and GUI focus."""
-    for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity"]:
+    for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity", "xfce4-appfinder"]:
         try:
             subprocess.run(["pkill", "-9", "-f", proc], capture_output=True, timeout=5)
         except Exception:

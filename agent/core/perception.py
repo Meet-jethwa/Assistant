@@ -166,8 +166,23 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
             except Exception:
                 pass
 
+        _IGNORED_ATSPI_APPS = {
+            "xfce4-appfinder",
+            "xfce4-panel",
+            "wrapper-2.0",
+            "xfdesktop",
+            "xfsettingsd",
+            "xfce4-session",
+            "xfwm4",
+            "xfce4-notifyd",
+            "nm-applet",
+            "evolution-alarm-notify",
+        }
         for app in desktop:
             if app:
+                app_name = (getattr(app, "name", "") or "").strip().lower()
+                if app_name in _IGNORED_ATSPI_APPS:
+                    continue
                 walk(app, f"/desktop/{app.name}")
 
     except Exception:
