@@ -1,7 +1,7 @@
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `d320f7e` | Timestamp: `2026-11-14 12:00:38 UTC`
+> Provenance: Commit `96b41ab` | Timestamp: `2026-11-29 15:46:36 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 

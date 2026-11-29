@@ -54,12 +54,19 @@ def check_and_dismiss_popups() -> Optional[Dict[str, str]]:
 
     # 2. Check X11 window list for zenity or unexpected dialog
     try:
-        res = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=2)
+        import os
+        env = os.environ.copy()
+        env["DISPLAY"] = env.get("DISPLAY", ":1")
+        res = subprocess.run(["wmctrl", "-l"], env=env, capture_output=True, text=True, timeout=2)
         if res.returncode == 0:
             for line in res.stdout.strip().splitlines():
                 l_lower = line.lower()
                 if "system notice" in l_lower or "zenity" in l_lower:
-                    # Press Return or Escape to safely dismiss standard dialog
+                    wid = line.split()[0] if line.split() else ""
+                    if wid.startswith("0x"):
+                        subprocess.run(["wmctrl", "-i", "-a", wid], env=env, capture_output=True, timeout=2)
+                        time.sleep(0.15)
+                    # Press Return to safely dismiss focused standard dialog
                     actions.press_key("Return")
                     time.sleep(0.4)
                     return {

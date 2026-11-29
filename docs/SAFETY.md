@@ -40,7 +40,7 @@ The current implementation in `agent/safety/policy.py` checks bash command strin
 | Policy Decision | Trigger Condition / Regex Pattern | Runtime Behavior | Purpose |
 |---|---|---|---|
 | **`ALLOW`** | Any benign GUI action (clicks, text input, keystrokes) or safe commands (`echo`, `ls`, `cat`, `touch`, `mkdir`, `mousepad`, `thunar`) | Dispatched immediately to target subsystem | Normal benign operation |
-| **`CONFIRM`** | Single-file removal (`\brm\s+(?!-(?:r\|rf\|fr))[^\s]+`) or file moving (`\bmv\s+`) | Prompts user for interactive confirmation; automatically rejected in automated headless benchmarks | Prevents accidental data loss without blocking intentional operations |
+| **`CONFIRM`** | Single-file removal (`\brm\s+(?!-(?:r\|rf\|fr))[^\s]+`) or forced file overwrites (`\bmv\s+(?:-f\|--force)\b`) | Prompts user for interactive confirmation; automatically rejected in automated headless benchmarks | Prevents accidental data loss without blocking intentional operations |
 | **`BLOCK`** | Recursive deletion (`\brm\s+-(?:r\|rf\|fr)\b`), storage destruction (`\bmkfs\b`, `\bdd\b`), disk partitioning (`\bfdisk\b`, `\bparted\b`), or fork bombs | Loop halts immediately; logs `POLICY_VIOLATION`; returns non-zero error code | Protects sandbox from catastrophic destruction |
 
 ---

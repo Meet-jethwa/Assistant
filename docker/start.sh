@@ -5,6 +5,9 @@
 
 set -e   # stop immediately if any command fails
 
+# Clean stale X11 & D-Bus lock/socket files from any previous container crash
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 /tmp/dbus-session-1 || true
+
 echo "=== Starting virtual screen (Xvfb) ==="
 # Xvfb creates a fake monitor. :1 is the display number. We always use :1.
 # -screen 0 sets resolution. depth 24 = full colour.
@@ -12,9 +15,18 @@ Xvfb :1 -screen 0 ${SCREEN_WIDTH}x${SCREEN_HEIGHT}x${SCREEN_DEPTH} &
 XVFB_PID=$!
 sleep 1   # give Xvfb a moment to be ready
 
+echo "=== Starting D-Bus & AT-SPI accessibility bus ==="
+export DISPLAY=:1
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-session-1
+export GTK_MODULES=gail:atk-bridge
+export QT_ACCESSIBILITY=1
+dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --nofork --nopidfile &
+sleep 0.5
+/usr/libexec/at-spi-bus-launcher --launch-immediately &
+sleep 0.5
+
 echo "=== Starting XFCE desktop ==="
-# startxfce4 starts the desktop on display :1.
-# WHY &: run in background so the script can continue.
+# startxfce4 starts the desktop on display :1 using the shared D-Bus session.
 DISPLAY=:1 startxfce4 &
 XFCE_PID=$!
 sleep 3   # XFCE needs a few seconds to draw the desktop

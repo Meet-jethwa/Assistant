@@ -63,7 +63,10 @@ def resolve(
 
     def _eval_atspi_exact() -> Optional[ResolvedElement]:
         if target.name or target.role or target.name_regex:
+            matches = []
             for el in tree:
+                if target.parent_app and target.parent_app.lower() not in el.get("path", "").lower():
+                    continue
                 role_match = not target.role or (el.get("role", "").lower() == target.role.lower())
                 name_match = False
                 if target.name and el.get("name"):
@@ -73,18 +76,29 @@ def resolve(
                 elif not target.name and not target.name_regex:
                     name_match = True
 
-                if role_match and name_match:
-                    bbox = el["bbox"]
-                    cx = bbox[0] + bbox[2] // 2
-                    cy = bbox[1] + bbox[3] // 2
-                    return ResolvedElement(
-                        center_x=cx,
-                        center_y=cy,
-                        bbox=bbox,
-                        strategy_used="atspi_exact",
-                        confidence=1.0,
-                        element_info=el,
+                if role_match and name_match and el.get("bbox"):
+                    matches.append(el)
+
+            if matches:
+                # If matching by role alone without name, prefer visible largest element
+                if not target.name and not target.name_regex:
+                    el = max(
+                        matches,
+                        key=lambda e: (bool(e.get("visible", True)), e["bbox"][2] * e["bbox"][3]),
                     )
+                else:
+                    el = matches[0]
+                bbox = el["bbox"]
+                cx = bbox[0] + bbox[2] // 2
+                cy = bbox[1] + bbox[3] // 2
+                return ResolvedElement(
+                    center_x=cx,
+                    center_y=cy,
+                    bbox=bbox,
+                    strategy_used="atspi_exact",
+                    confidence=1.0,
+                    element_info=el,
+                )
         return None
 
     def _eval_atspi_fuzzy() -> Optional[ResolvedElement]:
@@ -94,6 +108,8 @@ def resolve(
             best_ratio = 0.0
             best_el = None
             for el in tree:
+                if target.parent_app and target.parent_app.lower() not in el.get("path", "").lower():
+                    continue
                 el_role = el.get("role", "").lower()
                 if target.role and el_role != target.role.lower():
                     continue
@@ -124,6 +140,8 @@ def resolve(
         target_text = target.approximate_text or target.name
         if target.role:
             for el in tree:
+                if target.parent_app and target.parent_app.lower() not in el.get("path", "").lower():
+                    continue
                 if el.get("role", "").lower() == target.role.lower():
                     if target_text and target_text.lower() in el.get("path", "").lower():
                         bbox = el["bbox"]

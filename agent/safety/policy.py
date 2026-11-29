@@ -45,6 +45,7 @@ CONFIRM_PATTERNS = [
     r"\bunlink\b",
     r"\bpurge\b",
     r"\bempty trash\b",
+    r"\bmv\s+(?:-f|--force)\b",
     r"\bcredit card\b",
     r"\bcheckout\b",
     r"\bpay\b",
@@ -72,7 +73,12 @@ def check_action(
         return PolicyDecision.ALLOW, "Empty action allowed"
 
     context = context or {}
-    text_content = str(action.get("text", "")).strip().lower()
+    payload_parts = [
+        str(action.get("text", "")),
+        str(action.get("command", "")),
+        str(action.get("text_payload", "")),
+    ]
+    text_content = " ".join(p.strip() for p in payload_parts if p).lower()
 
     # Rule 1: Check BLOCK rules on executable commands or typed strings
     for pattern in BLOCK_PATTERNS:

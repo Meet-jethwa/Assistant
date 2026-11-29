@@ -12,6 +12,7 @@ ABSOLUTE RULES:
 import csv
 import json
 import math
+import os
 import re
 import shutil
 import statistics
@@ -32,17 +33,33 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 README_PATH = Path(__file__).resolve().parent.parent / "README.md"
 
 
-def get_git_commit_hash() -> str:
+def get_git_commit_hash(valid_map: Optional[Dict[Tuple[str, str], Path]] = None) -> str:
     """Retrieves short git commit hash for evaluation provenance."""
+    env_commit = os.environ.get("GIT_COMMIT", "").strip()
+    if env_commit and env_commit.lower() != "unknown":
+        return env_commit
     try:
         out = subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"],
             stderr=subprocess.DEVNULL,
             timeout=5,
         )
-        return out.decode("utf-8").strip()
+        commit = out.decode("utf-8").strip()
+        if commit:
+            return commit
     except Exception:
-        return "unknown"
+        pass
+    if valid_map:
+        for csv_path in valid_map.values():
+            mf = csv_path.parent / "manifest.json"
+            if mf.exists():
+                try:
+                    c = str(json.loads(mf.read_text(encoding="utf-8")).get("commit", "")).strip()
+                    if c and c.lower() != "unknown":
+                        return c
+                except Exception:
+                    pass
+    return "unknown"
 
 
 def compute_wilson_ci(k: int, n: int) -> Tuple[float, float]:
@@ -339,7 +356,7 @@ def generate_summary_markdown() -> str:
             res = summarize_agent_run(f) if f else None
             summaries[(ag, pl)] = res
 
-    commit_hash = get_git_commit_hash()
+    commit_hash = get_git_commit_hash(valid_map)
     iso_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     md = []

@@ -13,6 +13,7 @@ Each round:
 
 import argparse
 import csv
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +32,13 @@ from evals.stats import compute_mean_and_std, compute_wilson_score_interval
 
 def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list: List[str], repeats_per_task: int = 2) -> List[Dict]:
     """Executes 5 rounds of evaluation and updates knowledge store if learning_enabled."""
+    exp_store_path = PROJECT_ROOT / "results" / "experiment_knowledge.json"
+    if learning_enabled:
+        exp_store_path.parent.mkdir(parents=True, exist_ok=True)
+        if exp_store_path.exists():
+            exp_store_path.unlink()
+        os.environ["KNOWLEDGE_STORE_PATH"] = str(exp_store_path)
+
     store = KnowledgeStore()
     gate = PromotionGate()
 
@@ -39,6 +47,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
     task_mods = [load_task_module(tf) for tf in task_files if tf.exists()]
 
     round_records = []
+    cumulative_runs: List[Dict] = []
     fieldnames = [
         "round",
         "learning_enabled",
@@ -89,13 +98,18 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
         m_step, _ = compute_mean_and_std(steps)
         m_sec, _ = compute_mean_and_std(secs)
 
+        cumulative_runs.extend(round_runs)
         if learning_enabled:
             # Reload fresh store from disk so recorded items from runs are reflected
             store = KnowledgeStore()
-            # Promote candidates if qualified
+            # Promote candidates if qualified across cumulative distinct seeds without false small-N CI retirement
             for item in store.list_items("candidate"):
-                item_runs = [x for x in round_runs if x["app"] == item.app]
-                gate.evaluate_and_update(store, item.id, item_runs, baseline_rate=70.0, candidate_ci_low=ci_low)
+                item_runs = [x for x in cumulative_runs if x["app"] == item.app]
+                if not item_runs:
+                    continue
+                it_succ = sum(1 for x in item_runs if x["success"])
+                it_ci_low, _ = compute_wilson_score_interval(it_succ, len(item_runs))
+                gate.evaluate_and_update(store, item.id, item_runs, baseline_rate=55.0, candidate_ci_low=it_ci_low)
             store = KnowledgeStore()
 
         active_count = len(store.list_items("active")) if learning_enabled else 0

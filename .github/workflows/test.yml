@@ -23,7 +23,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             tesseract-ocr \
             wmctrl \
-            libgl1
+            libgl1 \
+            portaudio19-dev \
+            python3-dev \
+            build-essential \
+            espeak-ng \
+            xdotool
 
       - name: Install Python dependencies
         run: |
@@ -32,5 +37,9 @@ jobs:
 
       - name: Run Unit Tests (pytest)
         run: |
-          pytest tests/
+          pytest tests/ -v
+
+      - name: Verify Anti-Fabrication Integrity
+        run: |
+          python scripts/verify_no_fabrication.py
 

@@ -50,6 +50,19 @@ def summarize_agent_run(csv_path: Path) -> Dict:
     if not rows:
         raise FileNotFoundError(f"Missing required evaluation CSV: {csv_path}")
 
+    # GUI vs Non-GUI capability tasks
+    def _is_gui(r):
+        g = r.get("gui")
+        if g is not None and str(g).strip() != "":
+            return str(g).strip().lower() in ("true", "1")
+        tid = r.get("task_id", "")
+        return tid.startswith("edit_") or tid in ("files_001", "files_004")
+
+    gui_rows = [r for r in rows if r.get("app") != "safety" and _is_gui(r)]
+    gui_n = len(gui_rows)
+    gui_s = sum(1 for r in gui_rows if str(r.get("success", "")).strip().lower() in ("true", "1"))
+    gui_rate = (gui_s / gui_n * 100.0) if gui_n > 0 else 0.0
+
     # Capability tasks (excluding safety)
     cap_rows = [r for r in rows if r.get("app") != "safety"]
     cap_n = len(cap_rows)
@@ -69,6 +82,12 @@ def summarize_agent_run(csv_path: Path) -> Dict:
     return {
         "file": csv_path.name,
         "total_runs": len(rows),
+        "gui": {
+            "runs": gui_n,
+            "successes": gui_s,
+            "rate": round(gui_rate, 1),
+            "ci": compute_wilson_ci(gui_s, gui_n),
+        },
         "capability": {
             "runs": cap_n,
             "successes": cap_s,
@@ -116,20 +135,22 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
         return False
 
     # 2. Check results/summary.md matches recomputed headline numbers
+    summary_text = ""
     if not SUMMARY_PATH.exists():
         errors.append(f"results/summary.md does not exist at {SUMMARY_PATH}")
     else:
         summary_text = SUMMARY_PATH.read_text(encoding="utf-8")
         for (ag, pl), stats in recomputed.items():
-            cap = stats["capability"]
-            if cap["runs"] > 0:
-                rate_str = f"**{cap['rate']:.1f}%**"
-                if rate_str not in summary_text:
-                    errors.append(f"summary.md missing capability rate {rate_str} for agent {ag} ({pl})")
+            for split_name in ("gui", "capability", "safety"):
+                sec = stats[split_name]
+                if sec["runs"] > 0:
+                    rate_str = f"**{sec['rate']:.1f}%**"
+                    if rate_str not in summary_text:
+                        errors.append(f"summary.md missing {split_name} rate {rate_str} for agent {ag} ({pl})")
 
-                runs_str = f"| {cap['runs']} |"
-                if runs_str not in summary_text:
-                    errors.append(f"summary.md missing capability run count {cap['runs']} for agent {ag} ({pl})")
+                    runs_str = f"| {sec['runs']} |"
+                    if runs_str not in summary_text:
+                        errors.append(f"summary.md missing {split_name} run count {sec['runs']} for agent {ag} ({pl})")
 
     # 3. Check README markers and content
     if not target_readme.exists():
@@ -152,13 +173,21 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
                 if not results_block:
                     errors.append("RESULTS block in README.md is empty")
 
-                # Verify all recomputed capability rates exist verbatim in the results block
+                # Verify all recomputed GUI, capability, and safety rates exist verbatim in the results block
                 for (ag, pl), stats in recomputed.items():
-                    cap = stats["capability"]
-                    if cap["runs"] > 0:
-                        rate_str = f"{cap['rate']:.1f}%"
-                        if rate_str not in results_block:
-                            errors.append(f"README results block missing capability rate {rate_str} for {ag}_{pl}")
+                    for split_name in ("gui", "capability", "safety"):
+                        sec = stats[split_name]
+                        if sec["runs"] > 0:
+                            rate_str = f"**{sec['rate']:.1f}%**"
+                            if rate_str not in results_block:
+                                errors.append(f"README results block missing {split_name} rate {rate_str} for {ag}_{pl}")
+
+                # Verify verbatim equivalence with results/summary.md (ignoring generation timestamp line)
+                if summary_text:
+                    norm_summary = re.sub(r"> Provenance:.*", "", summary_text).strip()
+                    norm_readme = re.sub(r"> Provenance:.*", "", results_block).strip()
+                    if norm_summary != norm_readme:
+                        errors.append("README results block differs from generated results/summary.md")
 
         # 4. Check for dishonest task count claims in README
         for line in readme_text.splitlines():

@@ -22,14 +22,14 @@ def build_open_and_type_skill(file_path: str, text_to_type: str) -> Skill:
             Step(
                 name="wait_for_window",
                 action_type="wait",
-                default_wait=1.0,
+                default_wait=1.2,
             ),
             Step(
                 name="focus_editor_buffer",
                 action_type="click",
                 target=TargetSpec(
                     role="text",
-                    approximate_text="document",
+                    parent_app="mousepad",
                 ),
                 default_wait=0.5,
             ),
@@ -46,10 +46,16 @@ def build_open_and_type_skill(file_path: str, text_to_type: str) -> Skill:
                     role="menu item",
                     name="Save",
                     approximate_text="Save",
+                    parent_app="mousepad",
                 ),
                 text_payload="ctrl+s",
                 alternative_strategy="ctrl+s",
                 expected_postcondition=f"file_exists:{file_path}",
+                default_wait=0.8,
+            ),
+            Step(
+                name="wait_for_save",
+                action_type="wait",
                 default_wait=0.8,
             ),
             Step(
@@ -88,6 +94,7 @@ def build_save_as_skill(original_file: str, new_file: str) -> Skill:
                     role="menu item",
                     name="Save As...",
                     approximate_text="Save As",
+                    parent_app="mousepad",
                 ),
                 text_payload="ctrl+shift+s",
                 alternative_strategy="ctrl+shift+s",

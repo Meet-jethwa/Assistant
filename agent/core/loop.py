@@ -191,6 +191,7 @@ def run_agent_loop(
         print(f"\n[Step {step}/{max_steps}] LOOK: Taking screenshot...")
 
         # 1. LOOK
+        perception.clear_step_cache()
         png_bytes, b64_img = perception.take_screenshot()
         ui_elements = perception.get_ui_tree()
 
@@ -352,19 +353,27 @@ def run_agent_loop(
 
         # Learning feedback updates (TimingCalibrator & Bandit)
         if getattr(model, "use_learning", False):
-            if getattr(model, "timing_calibrator", None):
+            if getattr(model, "timing_calibrator", None) and action_decision.get("action") != "wait":
                 try:
-                    op_name = str(action_decision.get("action", f"step_{step}"))
+                    op_name = str(action_decision.get("step_name") or action_decision.get("action", f"step_{step}"))
                     model.timing_calibrator.record_latency(app or "desktop", op_name, step_duration)
                 except Exception:
                     pass
             if getattr(model, "bandit", None):
                 try:
-                    learned_usage = action_decision.get("learned_item_used")
-                    if isinstance(learned_usage, dict) and learned_usage.get("type") == "bandit_arm":
-                        arm = str(learned_usage.get("value"))
-                        reward = 1.0 if action_result.get("ok", False) else 0.0
-                        model.bandit.update(arm, reward)
+                    bandit_meta = action_decision.get("bandit_arm")
+                    if not bandit_meta:
+                        learned_usage = action_decision.get("learned_item_used")
+                        if isinstance(learned_usage, dict) and learned_usage.get("type") == "bandit_arm":
+                            bandit_meta = {
+                                "key": learned_usage.get("key"),
+                                "arm": learned_usage.get("value"),
+                            }
+                    if isinstance(bandit_meta, dict) and bandit_meta.get("arm"):
+                        arm = str(bandit_meta["arm"])
+                        ctx_key = bandit_meta.get("key")
+                        ok = bool(action_result.get("ok", False))
+                        model.bandit.update(arm, success=ok, steps=1, context_key=ctx_key)
                 except Exception:
                     pass
 

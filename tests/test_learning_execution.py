@@ -191,3 +191,39 @@ def test_timing_calibrator_p90(tmp_path):
     active_item = store.find_active("timing", app, f"latency_{op}")
     assert active_item is not None
     assert active_item.status == "active"
+
+
+def test_bandit_persists_across_agent_instances(tmp_path):
+    """Verifies bandit trials survive across SemanticSkillAgent instances via KnowledgeStore."""
+    store_file = tmp_path / "bandit_store.json"
+    store1 = KnowledgeStore(store_path=str(store_file))
+    agent1 = SemanticSkillAgent(task_id="edit_001", app="text_editor", use_learning=True, store=store1)
+
+    target_key = "text_editor_Save"
+    ctx_key = f"{target_key}_arm"
+    # Simulate exploration outcomes in run 1 & 2
+    agent1.bandit.update("semantic_click", success=False, steps=2, context_key=ctx_key)
+    agent1.bandit.update("shortcut", success=True, steps=1, context_key=ctx_key)
+    agent1.bandit.update("shortcut", success=True, steps=1, context_key=ctx_key)
+
+    # Fresh agent loading from the same KnowledgeStore on disk
+    store2 = KnowledgeStore(store_path=str(store_file))
+    agent2 = SemanticSkillAgent(task_id="edit_001", app="text_editor", use_learning=True, store=store2)
+    chosen = agent2.bandit.select_arm(["semantic_click", "shortcut"], context_key=ctx_key)
+    assert chosen == "shortcut"
+
+
+def test_gui_skills_integrity():
+    """Ensures edit_002 includes dialog waits and files_001 does not cheat with mkdir -p."""
+    from agent.skills import editor, files
+
+    save_as = editor.build_save_as_skill("/root/old.txt", "/root/new.txt")
+    step_names = [s.name for s in save_as.steps]
+    assert "wait_save_dialog" in step_names
+    assert step_names.index("wait_save_dialog") > step_names.index("trigger_save_as")
+    assert step_names.index("enter_new_path") > step_names.index("wait_save_dialog")
+    assert "wait_for_disk_write" in step_names
+
+    create_folder = files.build_create_folder_skill("/root/reports")
+    for st in create_folder.steps:
+        assert "mkdir" not in (st.text_payload or ""), "GUI create_folder skill must not shell-bypass via mkdir"

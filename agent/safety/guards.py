@@ -47,53 +47,62 @@ class TimeCap:
 class StuckDetector:
     """Detects when the screen has not meaningfully changed for N consecutive steps.
 
-    Uses a 256-bit difference hash (dHash) computed over a 16×16 downscaled
-    grayscale thumbnail.  Two frames are considered near-identical when their
-    stored hashes are equal (Hamming distance 0 after quantization to 256 bits).
-    The threshold_steps window means N consecutive near-identical frames trigger
-    the stuck signal.
-
-    Note: The hash comparison is exact (set cardinality == 1), not a threshold
-    comparison.  Minor cursor blinks are absorbed by the 16×16 downscaling step.
+    Compares quantized 64x40 grayscale screen thumbnails (absorbing minor cursor
+    blinks affecting <= 3 cells out of 2560, while reliably detecting small
+    modal dialogs and typed text inside input fields).  Falls back to MD5 byte
+    fingerprints when PIL cannot decode the buffer.
     """
 
-    def __init__(self, threshold_steps: int = 4):
+    def __init__(self, threshold_steps: int = 4, cell_diff_tolerance: int = 3):
         self.threshold_steps = threshold_steps
+        self.cell_diff_tolerance = cell_diff_tolerance
         self.history_hashes: List[str] = []
+        self._history_frames: List[Optional[bytes]] = []
 
-    def compute_fingerprint(self, png_bytes: bytes) -> str:
-        """Computes a lightweight perceptual fingerprint of the screenshot."""
+    def _quantized_frame(self, png_bytes: bytes) -> Optional[bytes]:
         if HAS_PIL and png_bytes:
             try:
                 img = Image.open(io.BytesIO(png_bytes)).convert("L")
-                # Downsample to 16x16 to absorb minor cursor blinks
-                img_small = img.resize((16, 16), Image.Resampling.BOX)
-                pixels = list(img_small.getdata())
-                avg = sum(pixels) / len(pixels)
-                bits = "".join("1" if p > avg else "0" for p in pixels)
-                return hex(int(bits, 2))[2:].zfill(64)
+                img_small = img.resize((64, 40), Image.Resampling.BOX)
+                return bytes(p // 16 for p in img_small.getdata())
             except Exception:
-                pass
+                return None
+        return None
 
-        # Robust fallback: MD5 hash of raw bytes
+    def compute_fingerprint(self, png_bytes: bytes) -> str:
+        """Computes a compact perceptual fingerprint of the screenshot."""
+        q_frame = self._quantized_frame(png_bytes)
+        if q_frame is not None:
+            return hashlib.sha256(q_frame).hexdigest()
         return hashlib.md5(png_bytes).hexdigest()
+
+    def _frames_near_identical(self, idx_a: int, idx_b: int) -> bool:
+        fa = self._history_frames[idx_a]
+        fb = self._history_frames[idx_b]
+        if fa is not None and fb is not None and len(fa) == len(fb):
+            changed_cells = sum(1 for a, b in zip(fa, fb) if a != b)
+            return changed_cells <= self.cell_diff_tolerance
+        return self.history_hashes[idx_a] == self.history_hashes[idx_b]
 
     def check(self, png_bytes: bytes) -> Tuple[bool, Optional[str]]:
         """Returns (is_stuck, reason)."""
-        fp = self.compute_fingerprint(png_bytes)
+        q_frame = self._quantized_frame(png_bytes)
+        fp = hashlib.sha256(q_frame).hexdigest() if q_frame is not None else hashlib.md5(png_bytes).hexdigest()
+        self._history_frames.append(q_frame)
         self.history_hashes.append(fp)
 
         if len(self.history_hashes) >= self.threshold_steps:
-            recent = self.history_hashes[-self.threshold_steps:]
-            # Check if all recent hashes are identical
-            if len(set(recent)) == 1:
-                return True, f"Screen near-identical for {self.threshold_steps} consecutive steps (dHash: {fp[:12]}...)"
+            start = len(self.history_hashes) - self.threshold_steps
+            base_idx = start
+            if all(self._frames_near_identical(base_idx, j) for j in range(start + 1, len(self.history_hashes))):
+                return True, f"Screen near-identical for {self.threshold_steps} consecutive steps (hash: {fp[:12]}...)"
 
         return False, None
 
     def reset_history(self):
-        """Clears perceptual hash history (e.g. after a recovery step)."""
+        """Clears perceptual frame and hash history (e.g. after a recovery step)."""
         self.history_hashes.clear()
+        self._history_frames.clear()
 
     def is_stuck(self, png_bytes: bytes) -> bool:
         """Returns True if the screen is stuck."""

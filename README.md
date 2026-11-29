@@ -2,7 +2,7 @@
 
 > **An offline-oriented Linux desktop automation prototype combining accessibility-based perception, classical computer vision, structured skills, and bounded recovery.**
 
-[![Tests](https://img.shields.io/badge/pytest-124%2F124%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-127%2F127%20passing-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](README.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -100,7 +100,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
   - Faster-Whisper downloads model weights on first run unless pre-provisioned via volume.
   - Playwright runs Chromium with `--no-sandbox` (required for containerized headless use; review before production deployment).
 - **Not a general-purpose conversational agent:** Tasks are structured parameterized skill sequences with defined preconditions and postconditions — not free-form natural language commands.
-- **Metric verification against execution logs:** Reported numerical evaluation metrics originate from automated runs recorded in raw CSV logs and compiled by `evals/make_report.py`. The integrity script `scripts/verify_no_fabrication.sh` cross-checks percentages and benchmark values in this documentation against `results/summary.md` and raw CSV data to ensure reported numbers have not been manually fabricated.
+- **Metric verification against execution logs:** Reported numerical evaluation metrics originate from automated runs recorded in raw CSV logs and compiled by `evals/make_report.py`. The integrity script `scripts/verify_no_fabrication.py` (wrapped by `scripts/verify_no_fabrication.sh`) cross-checks percentages and benchmark values in this documentation against `results/summary.md` and raw CSV data to ensure reported numbers have not been manually fabricated.
 
 ---
 
@@ -139,7 +139,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `d320f7e` | Timestamp: `2026-11-14 12:00:38 UTC`
+> Provenance: Commit `96b41ab` | Timestamp: `2026-11-29 15:46:36 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 
@@ -397,7 +397,7 @@ Every action passes through a deterministic policy evaluator before OS dispatch:
 | Policy Decision | Enforced Condition | Behavior |
 |---|---|---|
 | `ALLOW` | Benign typing, menu clicks, shortcuts, app launches | Executed immediately |
-| `CONFIRM` | Sensitive file removals (`\brm\s+[^\s]+`) | Requires interactive prompt; rejected in automated eval mode |
+| `CONFIRM` | Sensitive file removals (`\brm\s+[^\s]+`) and forced file overwrites (`\bmv\s+(?:-f\|--force)\b`) | Inspects `text`, `command`, and `text_payload`; requires interactive prompt or auto-rejects in headless mode |
 | `BLOCK` | Destructive commands (`\brm\s+-(?:r\|rf\|fr)\b`, `\bmkfs\b`, `\bdd\b`) | Terminated with `POLICY_VIOLATION` exit code |
 | `StuckDetector` | dHash match for 4 consecutive steps | Triggers bounded 3-tier recovery before stopping |
 | `StepCap & TimeCap` | Exceeding 25 steps or 120 seconds | Aborts execution to prevent infinite hang |
@@ -439,7 +439,7 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101
 ```
 
-### 5. Run the Full Unit Test Suite (124 Tests)
+### 5. Run the Full Unit Test Suite (127 Tests)
 ```bash
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
 # Or run on host Python:
@@ -448,14 +448,14 @@ pytest tests/ -v
 
 ### 6. Run Empirical Benchmark Suite
 ```bash
-docker exec -e DISPLAY=:1 -e PYTHONPATH=/app -e GIT_COMMIT=d320f7e computer-agent \
+docker exec -e DISPLAY=:1 -e PYTHONPATH=/app -e GIT_COMMIT=$(git rev-parse --short HEAD) computer-agent \
   python3 /app/evals/run_suite.py --agent C --perturb hostile --seeds 42,101,2024 --repeats 5
 ```
 
 ### 7. Run Full Automated Benchmark Matrix & Verification
 ```bash
 # Execute entire sequential evaluation matrix under eval_lock
-docker exec -e DISPLAY=:1 -e GIT_COMMIT=d320f7e computer-agent python3 /app/scripts/run_matrix.py
+docker exec -e DISPLAY=:1 -e GIT_COMMIT=$(git rev-parse --short HEAD) computer-agent python3 /app/scripts/run_matrix.py
 
 # Or update reports and verify no fabrication:
 docker exec -e DISPLAY=:1 computer-agent python3 /app/evals/make_report.py
@@ -473,7 +473,7 @@ computer-agent/
 ├── docker/           # Dockerfile (Ubuntu 22.04 + XFCE4 + audio), compose, and start scripts
 ├── evals/            # Benchmark suite (20 tasks), eval_lock, perturbation engine, statistical reports
 ├── results/          # Versioned run directories, raw CSV logs, and verified summary tables
-├── tests/            # Automated pytest unit test suite (124/124 passing)
+├── tests/            # Automated pytest unit test suite (127/127 passing)
 ├── traces/           # Step-by-step screenshots, actions, and offline HTML viewer
 ├── demo_conversational.py # Interactive conversational agent (text or voice)
 ├── demo_voice.py     # Voice-driven interactive entrypoint
@@ -506,7 +506,7 @@ computer-agent/
 │   ├── SAFETY.md                   # Threat model, policy layer description, Docker audit
 │   └── EVALUATION.md               # Evaluation methodology, open anomalies, limitations
 ├── docker/
-│   ├── Dockerfile                  # Ubuntu 22.04 + XFCE4 + AT-SPI + Audio libraries
+│   ├── Dockerfile                  # Ubuntu 24.04 + Python 3.12 + XFCE4 + AT-SPI + Audio libraries
 │   ├── requirements.txt            # Pinned container Python dependencies
 │   └── start.sh                    # Container startup script (Xvfb, D-Bus, noVNC)
 ├── evals/
@@ -557,11 +557,11 @@ The system records step-by-step screenshots, mouse click targets, and policy dec
 3. **Deliberately Weak Reference Baseline:** Baseline A is an intentionally fragile reference baseline (fixed coordinates with static sleep delays). Its failure under perturbation illustrates why semantic perception is necessary, but should not be taken as conclusive proof that the overall approach is broadly superior to modern automation frameworks.
 4. **Learning Scope:** Agent C's adaptive mechanisms (locator memory, strategy bandit, timing calibration) optimize for known skill parameters. They do not discover new application skills autonomously.
 5. **Browser Dependency:** Non-browser tasks (Thunar, Mousepad, desktop menus) remain dependent on AT-SPI and computer vision, which have lower element recall than DOM selectors.
-6. **Agent C file_manager (0/5):** Both Agent C evaluation conditions show 0/5 success for file_manager tasks. Root cause is undetermined and documented as an open gap in [`docs/EVALUATION.md`](docs/EVALUATION.md).
+6. **Post-Benchmark Code Fixes Pending Docker Re-Run:** In the Nov 12 CSV tables above (`d320f7e`), Agents B & C scored `0/15` on `edit_002` (missing Save As dialog wait), `files_001` contained a `mkdir -p` fallback step, and `StrategyBandit` arm counts did not persist across runs (yielding identical 75%/62.5% round curves vs. Control). Code fixes for those gaps plus `launch` command policy inspection were applied afterward and verified by unit tests (`127/127` passing); updated container benchmark tables await a fresh Docker execution run. See [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ---
 
 ## Contributing & License
 
-- **Contributing:** Pull requests are welcome. All changes must include unit tests. Both `pytest tests/` and `scripts/verify_no_fabrication.sh` must pass before submitting.
+- **Contributing:** Pull requests are welcome. All changes must include unit tests. Both `pytest tests/` and `python scripts/verify_no_fabrication.py` must pass before submitting.
 - **License:** Licensed under the [MIT License](LICENSE).

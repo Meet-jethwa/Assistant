@@ -45,7 +45,7 @@ class SemanticSkillAgent:
                 self.store = store or KnowledgeStore()
                 self.locator_memory = LocatorMemory(self.store)
                 self.timing_calibrator = TimingCalibrator(self.store)
-                self.bandit = StrategyBandit()
+                self.bandit = StrategyBandit(store=self.store, app=self.app or "desktop")
             except Exception:
                 self.store = None
                 self.locator_memory = None
@@ -278,16 +278,20 @@ class SemanticSkillAgent:
                 preferred_strategy = self.locator_memory.get_preferred_strategy(self.app, target_key)
 
             # Strategy Bandit: if step has an alternative_strategy (e.g. shortcut vs menu)
+            chosen_arm: Optional[str] = None
+            bandit_key = f"{target_key}_arm"
             if self.use_learning and self.bandit and step.alternative_strategy:
-                chosen_arm = self.bandit.select_arm(["semantic_click", "shortcut"])
+                chosen_arm = self.bandit.select_arm(["semantic_click", "shortcut"], context_key=bandit_key)
                 if chosen_arm == "shortcut":
                     return {
                         "action": "key",
                         "text": step.alternative_strategy,
+                        "step_name": step.name,
                         "thought": f"Bandit selected alternative shortcut: {step.alternative_strategy}",
+                        "bandit_arm": {"key": bandit_key, "arm": "shortcut"},
                         "learned_item_used": {
                             "type": "bandit_arm",
-                            "key": f"{target_key}_arm",
+                            "key": bandit_key,
                             "value": "shortcut",
                         },
                     }
@@ -317,27 +321,35 @@ class SemanticSkillAgent:
                 decision = {
                     "action": "click",
                     "coordinate": [resolved.center_x, resolved.center_y],
+                    "step_name": step.name,
                     "thought": f"Resolved '{step.target.name or step.target.role}' via {resolved.strategy_used} (conf={resolved.confidence})",
                     "resolver_strategy": resolved.strategy_used,
                     "resolver_confidence": resolved.confidence,
                 }
+                if chosen_arm == "semantic_click":
+                    decision["bandit_arm"] = {"key": bandit_key, "arm": "semantic_click"}
                 if learned_usage:
                     decision["learned_item_used"] = learned_usage
                 return decision
             else:
                 if self.use_learning and self.locator_memory and preferred_strategy:
                     self.locator_memory.record_failure(self.app, target_key, preferred_strategy, run_id=self.run_id)
+                if chosen_arm == "semantic_click" and self.bandit:
+                    # Semantic lookup failed before shortcut fallback; penalize slow semantic_click arm
+                    self.bandit.update("semantic_click", success=False, steps=2, context_key=bandit_key)
 
                 # Fallback to key or alternative strategy if available
                 if step.alternative_strategy:
                     return {
                         "action": "key",
                         "text": step.alternative_strategy,
+                        "step_name": step.name,
                         "thought": f"Target resolution failed; using alternative strategy {step.alternative_strategy}",
                     }
                 return {
                     "action": "wait",
                     "duration": 1.0,
+                    "step_name": step.name,
                     "thought": f"Could not resolve {step.target}; retrying wait.",
                 }
 
@@ -346,6 +358,7 @@ class SemanticSkillAgent:
             return {
                 "action": "launch",
                 "command": step.text_payload,
+                "step_name": step.name,
                 "thought": f"Launch process: {step.text_payload}",
             }
 
@@ -354,6 +367,7 @@ class SemanticSkillAgent:
             return {
                 "action": "key",
                 "text": step.text_payload or "",
+                "step_name": step.name,
                 "thought": f"Execute shortcut {step.text_payload}",
             }
 
@@ -362,6 +376,7 @@ class SemanticSkillAgent:
             return {
                 "action": "type",
                 "text": step.text_payload or "",
+                "step_name": step.name,
                 "thought": f"Type payload: {step.text_payload[:30]}...",
             }
 
@@ -382,6 +397,7 @@ class SemanticSkillAgent:
             decision = {
                 "action": "wait",
                 "duration": wait_duration,
+                "step_name": step.name,
                 "thought": f"Wait for {wait_duration}s",
             }
             if learned_timing:

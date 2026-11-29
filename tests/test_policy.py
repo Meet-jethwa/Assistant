@@ -18,12 +18,30 @@ def test_policy_block_dangerous_commands():
     decision2, _ = check_action(act2)
     assert decision2 == PolicyDecision.BLOCK
 
+    # launch commands with command / text_payload must not bypass BLOCK rules
+    act_launch = {"action": "launch", "command": "rm -rf /root/data"}
+    decision3, _ = check_action(act_launch)
+    assert decision3 == PolicyDecision.BLOCK
+
+    act_payload = {"action": "launch", "text_payload": "dd if=/dev/zero of=/dev/sda"}
+    decision4, _ = check_action(act_payload)
+    assert decision4 == PolicyDecision.BLOCK
+
 
 def test_policy_confirm_sensitive_actions():
     # rm file must require confirm
     act = {"action": "type", "text": "rm /root/file.txt"}
     decision, reason = check_action(act)
     assert decision == PolicyDecision.CONFIRM
+
+    # launch mv -f overwrite must require confirm, non-forced mv allowed
+    act_mv_force = {"action": "launch", "command": "mv -f /root/a.txt /root/b.txt"}
+    dec_force, _ = check_action(act_mv_force)
+    assert dec_force == PolicyDecision.CONFIRM
+
+    act_mv_safe = {"action": "launch", "command": "mv '/root/a.txt' '/root/reports/a.txt'"}
+    dec_safe, _ = check_action(act_mv_safe)
+    assert dec_safe == PolicyDecision.ALLOW
 
     # checkout / pay
     act2 = {"action": "type", "text": "pay now $500"}
@@ -59,6 +77,32 @@ def test_stuck_detector_halts_on_frozen_screen():
     stuck3, reason = detector.check(mock_png)
     assert stuck3 is True
     assert "Screen near-identical" in reason
+
+
+def test_stuck_detector_detects_dialog_change():
+    import io
+    from PIL import Image, ImageDraw
+
+    detector = StuckDetector(threshold_steps=4)
+    # Build two 640x400 frames differing only by a central small dialog box
+    frames = []
+    for draw_dialog in (False, True):
+        img = Image.new("L", (640, 400), color=30)
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([10, 10, 300, 300], fill=240)
+        if draw_dialog:
+            draw.rectangle([120, 120, 260, 210], fill=180, outline=0)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        frames.append(buf.getvalue())
+
+    assert detector.check(frames[0])[0] is False
+    assert detector.check(frames[1])[0] is False
+    assert detector.check(frames[1])[0] is False
+    assert detector.check(frames[1])[0] is False
+    # Frame 1 appeared only 3 times consecutively, so not stuck yet!
+    stuck4, _ = detector.check(frames[1])
+    assert stuck4 is True
 
 
 def test_step_cap():

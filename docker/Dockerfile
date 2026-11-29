@@ -1,5 +1,5 @@
-# WHY Ubuntu 22.04: stable LTS, good driver support for Xvfb + XFCE stack.
-FROM ubuntu:22.04
+# WHY Ubuntu 24.04: LTS with native Python 3.12+ and matching system python3-pyatspi bindings.
+FROM ubuntu:24.04
 
 # Prevent apt from asking interactive questions during install.
 ENV DEBIAN_FRONTEND=noninteractive
@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # mousepad    = lighter backup text editor (XFCE native)
 # firefox     = web browser for browser tasks
 # thunar      = XFCE file manager for file-management tasks
-# python3+pip = the robot's runtime language
+# python3+pip = the robot's runtime language (Python 3.12+)
 RUN apt-get update && apt-get install -y \
     xvfb \
     xfce4 \
@@ -37,22 +37,37 @@ RUN apt-get update && apt-get install -y \
     pulseaudio \
     alsa-utils \
     portaudio19-dev \
+    build-essential \
+    python3-dev \
     espeak-ng \
     ffmpeg \
     python3 \
     python3-pip \
     python3-venv \
+    git \
     wget \
     curl \
     net-tools \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -s /usr/share/novnc/vnc.html /usr/share/novnc/index.html
+    && ln -sf /usr/share/novnc/vnc.html /usr/share/novnc/index.html \
+    && git config --global --add safe.directory /app
 
-# Install python dependencies for the agent
+# Install pinned python dependencies for the agent
 COPY requirements.txt /tmp/requirements.txt
-RUN pip3 install --no-cache-dir -r /tmp/requirements.txt \
-    && python3 -m playwright install --with-deps chromium || true
+RUN pip3 install --break-system-packages --ignore-installed --no-cache-dir -r /tmp/requirements.txt \
+    && python3 -m playwright install --with-deps chromium
+
+# Ensure D-Bus X11 + AT-SPI accessibility bus tools are installed
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    dbus-x11 \
+    at-spi2-core \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-session-1
+ENV GTK_MODULES=gail:atk-bridge
+ENV QT_ACCESSIBILITY=1
 
 # ── Screen settings ──────────────────────────────────────────────────────────
 # WHY fixed size: click coordinates like (640, 400) must mean the same thing

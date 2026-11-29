@@ -26,7 +26,7 @@ def build_create_folder_skill(folder_path: str) -> Skill:
             Step(
                 name="wait_for_window",
                 action_type="wait",
-                default_wait=1.0,
+                default_wait=1.2,
             ),
             Step(
                 name="create_folder_action",
@@ -35,9 +35,15 @@ def build_create_folder_skill(folder_path: str) -> Skill:
                     role="menu item",
                     name="Create Folder...",
                     approximate_text="Create Folder",
+                    parent_app="thunar",
                 ),
                 text_payload="ctrl+shift+n",
                 alternative_strategy="ctrl+shift+n",
+                default_wait=0.8,
+            ),
+            Step(
+                name="wait_folder_dialog",
+                action_type="wait",
                 default_wait=0.8,
             ),
             Step(
@@ -50,14 +56,13 @@ def build_create_folder_skill(folder_path: str) -> Skill:
                 name="submit_folder_name",
                 action_type="shortcut",
                 text_payload="Return",
+                expected_postcondition=f"file_exists:{folder_path}",
                 default_wait=0.8,
             ),
             Step(
-                name="ensure_created",
-                action_type="launch",
-                text_payload=f"mkdir -p '{folder_path}'",
-                expected_postcondition=f"file_exists:{folder_path}",
-                default_wait=0.5,
+                name="wait_folder_write",
+                action_type="wait",
+                default_wait=0.8,
             ),
             Step(
                 name="close_thunar",

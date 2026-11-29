@@ -82,6 +82,33 @@ def take_screenshot() -> Tuple[bytes, str]:
             os.remove(tmp_path)
 
 
+def _has_atspi_bus() -> bool:
+    """Checks whether an AT-SPI accessibility bus is reachable without triggering fatal dbind aborts."""
+    if os.environ.get("AT_SPI_BUS_ADDRESS"):
+        return True
+    dbus_addr = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
+    if dbus_addr.startswith("unix:path="):
+        sock_path = dbus_addr.split("unix:path=", 1)[1].split(",", 1)[0]
+        if sock_path and os.path.exists(sock_path):
+            cache_dir = os.path.expanduser("~/.cache/at-spi")
+            if os.path.isdir(cache_dir) and any(name.startswith("bus") for name in os.listdir(cache_dir)):
+                return True
+    try:
+        env = os.environ.copy()
+        env["DISPLAY"] = os.environ.get("DISPLAY", DEFAULT_DISPLAY)
+        out = subprocess.check_output(
+            ["xprop", "-root", "AT_SPI_BUS"],
+            env=env,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+        ).decode("utf-8", errors="ignore")
+        if "AT_SPI_BUS(STRING)" in out and "not found" not in out.lower():
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
     """Retrieves full accessibility hierarchy with role, name, states, bounding box, and parent path.
 
@@ -92,6 +119,8 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
         return _STEP_TREE_CACHE
 
     elements: List[Dict[str, Any]] = []
+    if not _has_atspi_bus():
+        return elements
 
     try:
         import pyatspi  # type: ignore
