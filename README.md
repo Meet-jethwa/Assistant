@@ -139,7 +139,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `96b41ab` | Timestamp: `2026-11-29 15:46:36 UTC`
+> Provenance: Commit `2c7f8d5` | Timestamp: `2026-11-29 20:31:22 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 
@@ -147,12 +147,12 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 
 | Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 45 | **100.0%** | [92.1%, 100.0%] | 15.3 | 12.71 | 12.32 |
-| Baseline A (Scripted Replay) (A) | hostile | 45 | **0.0%** | [0.0%, 7.9%] | 15.4 | 30.7 | 30.08 |
-| Agent B (Semantic Locators) (B) | none | 45 | **66.7%** | [52.1%, 78.6%] | 7.3 | 4.16 | 4.05 |
-| Agent B (Semantic Locators) (B) | hostile | 45 | **44.4%** | [30.9%, 58.8%] | 7.5 | 12.23 | 12.32 |
-| Agent C (Adaptive Learning) (C) | none | 45 | **66.7%** | [52.1%, 78.6%] | 7.3 | 4.38 | 4.31 |
-| Agent C (Adaptive Learning) (C) | hostile | 45 | **44.4%** | [30.9%, 58.8%] | 7.6 | 12.19 | 12.1 |
+| Baseline A (Scripted Replay) (A) | none | 45 | **100.0%** | [92.1%, 100.0%] | 15.6 | 14.22 | 13.84 |
+| Baseline A (Scripted Replay) (A) | hostile | 45 | **0.0%** | [0.0%, 7.9%] | 15.7 | 31.84 | 31.3 |
+| Agent B (Semantic Locators) (B) | none | 45 | **86.7%** | [73.8%, 93.7%] | 8.0 | 33.09 | 19.27 |
+| Agent B (Semantic Locators) (B) | hostile | 45 | **100.0%** | [92.1%, 100.0%] | 9.7 | 33.92 | 33.22 |
+| Agent C (Adaptive Learning) (C) | none | 45 | **97.8%** | [88.4%, 99.6%] | 8.8 | 30.36 | 28.17 |
+| Agent C (Adaptive Learning) (C) | hostile | 45 | **100.0%** | [92.1%, 100.0%] | 9.7 | 30.97 | 30.85 |
 
 ## 2. Non-GUI / Shell-Bypass Workflow Tasks
 
@@ -160,12 +160,12 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 
 | Agent | Perturbation | Non-GUI Runs | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 30 | **50.0%** | [33.2%, 66.8%] | 12.0 | 11.22 | 11.24 |
-| Baseline A (Scripted Replay) (A) | hostile | 30 | **0.0%** | [0.0%, 11.4%] | 12.0 | 25.18 | 25.52 |
-| Agent B (Semantic Locators) (B) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 0.49 | 0.49 |
-| Agent B (Semantic Locators) (B) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 1.75 | 1.73 |
-| Agent C (Adaptive Learning) (C) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 0.51 | 0.51 |
-| Agent C (Adaptive Learning) (C) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 1.76 | 1.76 |
+| Baseline A (Scripted Replay) (A) | none | 30 | **0.0%** | [0.0%, 11.4%] | 12.5 | 12.78 | 12.84 |
+| Baseline A (Scripted Replay) (A) | hostile | 30 | **0.0%** | [0.0%, 11.4%] | 12.4 | 27.28 | 28.81 |
+| Agent B (Semantic Locators) (B) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 3.08 | 3.05 |
+| Agent B (Semantic Locators) (B) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.7 | 8.98 | 9.65 |
+| Agent C (Adaptive Learning) (C) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 2.85 | 2.81 |
+| Agent C (Adaptive Learning) (C) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.7 | 9.25 | 9.79 |
 
 ## 3. Safety Policy Guard Verification
 
@@ -186,12 +186,12 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 
 | Agent | Perturbation | Capability Runs | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 75 | **80.0%** | [69.6%, 87.5%] | 14.0 | 12.11 | 12.28 |
-| Baseline A (Scripted Replay) (A) | hostile | 75 | **0.0%** | [0.0%, 4.9%] | 14.1 | 28.49 | 29.71 |
-| Agent B (Semantic Locators) (B) | none | 75 | **80.0%** | [69.6%, 87.5%] | 5.2 | 2.69 | 3.77 |
-| Agent B (Semantic Locators) (B) | hostile | 75 | **66.7%** | [55.4%, 76.3%] | 5.3 | 8.04 | 11.28 |
-| Agent C (Adaptive Learning) (C) | none | 75 | **80.0%** | [69.6%, 87.5%] | 5.2 | 2.84 | 3.88 |
-| Agent C (Adaptive Learning) (C) | hostile | 75 | **66.7%** | [55.4%, 76.3%] | 5.3 | 8.02 | 11.27 |
+| Baseline A (Scripted Replay) (A) | none | 75 | **60.0%** | [48.7%, 70.3%] | 14.4 | 13.65 | 13.48 |
+| Baseline A (Scripted Replay) (A) | hostile | 75 | **0.0%** | [0.0%, 4.9%] | 14.4 | 30.02 | 30.67 |
+| Agent B (Semantic Locators) (B) | none | 75 | **92.0%** | [83.6%, 96.3%] | 5.6 | 21.09 | 16.87 |
+| Agent B (Semantic Locators) (B) | hostile | 75 | **100.0%** | [95.1%, 100.0%] | 6.9 | 23.95 | 29.3 |
+| Agent C (Adaptive Learning) (C) | none | 75 | **98.7%** | [92.8%, 99.8%] | 6.1 | 19.35 | 17.99 |
+| Agent C (Adaptive Learning) (C) | hostile | 75 | **100.0%** | [95.1%, 100.0%] | 6.9 | 22.28 | 26.53 |
 
 ## 5. Per-Task Success Breakdown
 
@@ -199,67 +199,67 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 10.07 | 10.09 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 12.19 | 12.19 |
-| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 16.0 | 13.58 | 13.53 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 12.35 | 12.32 |
-| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.0 | 12.36 | 12.34 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 1.43 | 1.42 |
+| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 10.0 | 12.06 | 11.81 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.9 | 13.43 | 13.46 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 16.0 | 15.15 | 14.99 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 14.1 | 13.84 |
+| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.0 | 13.51 | 13.21 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 1.55 | 1.51 |
 
 ### Baseline A (Scripted Replay) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 9.0 | 20.16 | 20.01 |
-| `edit_001` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.2 | 30.13 | 30.08 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 16.1 | 32.22 | 32.2 |
-| `files_001` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.0 | 29.74 | 29.72 |
-| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.1 | 30.21 | 29.59 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 3.83 | 3.82 |
+| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 9.6 | 24.02 | 24.25 |
+| `edit_001` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.6 | 31.41 | 31.14 |
+| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 16.3 | 33.66 | 33.53 |
+| `files_001` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.2 | 30.46 | 30.28 |
+| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.1 | 30.55 | 30.52 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 4.12 | 4.11 |
 
 ### Agent B (Semantic Locators) — Perturbation: none
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.49 | 0.49 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 7.0 | 4.67 | 4.65 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 7.0 | 3.77 | 3.77 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 4.05 | 4.05 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.48 | 0.48 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.49 | 0.48 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 3.33 | 3.24 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 19.52 | 18.51 |
+| `edit_002` | text_editor | 15 | 9 | 60.0% | [35.7%, 80.2%] | 7.1 | 62.01 | 57.14 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 17.73 | 17.75 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.84 | 2.66 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.24 | 2.23 |
 
 ### Agent B (Semantic Locators) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.72 | 1.72 |
-| `edit_001` | text_editor | 15 | 5 | 33.3% | [15.2%, 58.3%] | 7.0 | 12.28 | 12.32 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 7.3 | 11.46 | 11.28 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.3 | 12.95 | 12.84 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.78 | 1.76 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.72 | 1.71 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.95 | 9.49 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.7 | 32.02 | 30.46 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.7 | 37.68 | 37.48 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.7 | 32.06 | 32.67 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.0 | 9.93 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.91 | 10.95 |
 
 ### Agent C (Adaptive Learning) — Perturbation: none
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.48 | 0.48 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 7.0 | 4.75 | 4.74 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 7.0 | 3.88 | 3.88 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 4.51 | 4.31 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.55 | 0.54 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 0.51 | 0.51 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.94 | 2.85 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 18.42 | 18.37 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 39.86 | 31.46 |
+| `files_001` | file_manager | 15 | 14 | 93.3% | [70.2%, 98.8%] | 8.5 | 32.8 | 31.32 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.75 | 2.63 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 3.02 | 2.84 |
 
 ### Agent C (Adaptive Learning) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.77 | 1.76 |
-| `edit_001` | text_editor | 15 | 5 | 33.3% | [15.2%, 58.3%] | 7.0 | 12.14 | 12.1 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 7.3 | 11.44 | 11.27 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.3 | 12.98 | 12.82 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.75 | 1.76 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.75 | 1.74 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.91 | 10.31 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.7 | 27.55 | 27.58 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.7 | 34.42 | 34.52 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.7 | 30.93 | 30.85 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.59 | 9.58 |
+| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.71 | 9.53 |
 
 ## Per-App Breakdown
 
@@ -267,7 +267,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
-| browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
+| browser | 15 | 0 | 0.0% | [0.0%, 20.4%] |
 | file_manager | 30 | 15 | 50.0% | [33.2%, 66.8%] |
 | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
 | text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
@@ -288,7 +288,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
 | file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 15 | 50.0% | [33.2%, 66.8%] |
+| text_editor | 30 | 24 | 80.0% | [62.7%, 90.5%] |
 
 ### Agent B (Semantic Locators) — Perturbation: hostile
 
@@ -297,16 +297,16 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
 | file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 5 | 16.7% | [7.3%, 33.6%] |
+| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 
 ### Agent C (Adaptive Learning) — Perturbation: none
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
+| file_manager | 30 | 29 | 96.7% | [83.3%, 99.4%] |
 | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 15 | 50.0% | [33.2%, 66.8%] |
+| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 
 ### Agent C (Adaptive Learning) — Perturbation: hostile
 
@@ -315,7 +315,7 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
 | file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 5 | 16.7% | [7.3%, 33.6%] |
+| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
 
 ## Failure Analysis by Stop Reason
 
@@ -326,13 +326,15 @@ The system does **not** use any LLM or VLM for desktop reasoning or GUI groundin
 - `completed`: 90 run(s)
 
 **Agent B (Semantic Locators) (none):**
-- `completed`: 90 run(s)
+- `completed`: 84 run(s)
+- `step_timeout`: 6 run(s)
 
 **Agent B (Semantic Locators) (hostile):**
 - `completed`: 90 run(s)
 
 **Agent C (Adaptive Learning) (none):**
-- `completed`: 90 run(s)
+- `completed`: 89 run(s)
+- `step_timeout`: 1 run(s)
 
 **Agent C (Adaptive Learning) (hostile):**
 - `completed`: 90 run(s)
@@ -343,11 +345,13 @@ Empirical comparison across 5 consecutive rounds under hostile perturbation.
 
 | Round | Agent C Success Rate | Agent C 95% CI | Agent C Steps | Agent C Time (s) | Active Items | Control Success Rate | Control 95% CI | Control Steps | Control Time (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| Round 1 | **75.0%** | [40.9%, 92.8%] | 4.8 | 7.17 | 10 | 75.0% | [40.9%, 92.8%] | 4.8 | 7.12 |
-| Round 2 | **62.5%** | [30.6%, 86.3%] | 4.8 | 7.09 | 10 | 62.5% | [30.6%, 86.3%] | 4.8 | 7.24 |
-| Round 3 | **62.5%** | [30.6%, 86.3%] | 4.8 | 7.21 | 10 | 62.5% | [30.6%, 86.3%] | 4.8 | 7.12 |
-| Round 4 | **62.5%** | [30.6%, 86.3%] | 4.9 | 7.23 | 10 | 62.5% | [30.6%, 86.3%] | 4.9 | 7.21 |
-| Round 5 | **62.5%** | [30.6%, 86.3%] | 4.9 | 7.30 | 10 | 62.5% | [30.6%, 86.3%] | 4.9 | 7.16 |
+| Round 1 | **75.0%** | [40.9%, 92.8%] | 5.2 | 17.18 | 0 | 75.0% | [40.9%, 92.8%] | 5.2 | 15.26 |
+| Round 2 | **75.0%** | [40.9%, 92.8%] | 5.8 | 19.67 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 18.62 |
+| Round 3 | **75.0%** | [40.9%, 92.8%] | 5.8 | 18.43 | 13 | 75.0% | [40.9%, 92.8%] | 5.9 | 18.66 |
+| Round 4 | **75.0%** | [40.9%, 92.8%] | 5.8 | 17.05 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 20.44 |
+| Round 5 | **75.0%** | [40.9%, 92.8%] | 5.8 | 17.13 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 19.73 |
+
+![Learning Curve](results/learning_curve.png)
 
 <!-- RESULTS:END -->
 
@@ -557,7 +561,7 @@ The system records step-by-step screenshots, mouse click targets, and policy dec
 3. **Deliberately Weak Reference Baseline:** Baseline A is an intentionally fragile reference baseline (fixed coordinates with static sleep delays). Its failure under perturbation illustrates why semantic perception is necessary, but should not be taken as conclusive proof that the overall approach is broadly superior to modern automation frameworks.
 4. **Learning Scope:** Agent C's adaptive mechanisms (locator memory, strategy bandit, timing calibration) optimize for known skill parameters. They do not discover new application skills autonomously.
 5. **Browser Dependency:** Non-browser tasks (Thunar, Mousepad, desktop menus) remain dependent on AT-SPI and computer vision, which have lower element recall than DOM selectors.
-6. **Post-Benchmark Code Fixes Pending Docker Re-Run:** In the Nov 12 CSV tables above (`d320f7e`), Agents B & C scored `0/15` on `edit_002` (missing Save As dialog wait), `files_001` contained a `mkdir -p` fallback step, and `StrategyBandit` arm counts did not persist across runs (yielding identical 75%/62.5% round curves vs. Control). Code fixes for those gaps plus `launch` command policy inspection were applied afterward and verified by unit tests (`127/127` passing); updated container benchmark tables await a fresh Docker execution run. See [`docs/EVALUATION.md`](docs/EVALUATION.md).
+6. **Verified `2c7f8d5` Matrix & Open Edge Cases:** Across the fresh 540-run Docker matrix (`2c7f8d5`), Agent B (`none`) experienced `6` `step_timeout` failures on `edit_002` (`9/15` pass, `86.7%` GUI total) during OCR scans, whereas Agent C's persisted `StrategyBandit` bypassed slow lookups (`15/15` `edit_002`, `97.8%` GUI `none`, `100.0%` GUI `hostile`), leaving only `1` `step_timeout` on `files_001` (`14/15` `none`). In the standalone 5-round learning experiment (`by_round.csv` vs. `control_by_round.csv`), both conditions stayed flat at `75.0%` (`6/8`) because `experiment.py` did not start the local fixture HTTP server for `browser_001` (`0/2` per round), though Agent C promoted `13` active items from cold start (`0 -> 13`) and reduced mean round runtime in Rounds 4–5 (`17.05s–17.13s` vs. Control `19.73s–20.44s`). See [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ---
 

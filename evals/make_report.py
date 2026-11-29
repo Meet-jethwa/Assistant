@@ -545,16 +545,16 @@ def update_readme_with_results(summary_md: str) -> None:
 
 def main():
     print("[Report] Reading CSV files from results/...")
-    summary_md = generate_summary_markdown()
-    print("[Report] Generated results/summary.md")
-
-    # Generate chart if possible
+    # Generate chart first so summary.md can reference results/learning_curve.png in one pass
     learn_csv = RESULTS_DIR / "by_round.csv"
     ctrl_csv = RESULTS_DIR / "control_by_round.csv"
     chart_png = RESULTS_DIR / "learning_curve.png"
     if learn_csv.exists() and ctrl_csv.exists():
         if generate_learning_curve_plot(learn_csv, ctrl_csv, chart_png):
             print(f"[Report] Generated chart at {chart_png}")
+
+    summary_md = generate_summary_markdown()
+    print("[Report] Generated results/summary.md")
 
     # Inject into README
     update_readme_with_results(summary_md)

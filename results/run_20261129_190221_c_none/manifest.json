@@ -1,7 +1,7 @@
 {
-  "run_id": "run_20261112_070146_c_hostile",
+  "run_id": "run_20261129_190221_c_none",
   "agent": "C",
-  "perturb": "hostile",
+  "perturb": "none",
   "tasks": [
     "browser_001",
     "edit_001",
@@ -18,8 +18,8 @@
   "repeats_per_seed": 5,
   "expected_rows": 90,
   "actual_rows": 90,
-  "commit": "d320f7e",
-  "start_time": "2026-11-12T07:01:46.912053+00:00",
-  "end_time": "2026-11-12T07:13:32.603531+00:00",
-  "csv_file": "raw_c_hostile.csv"
+  "commit": "2c7f8d5",
+  "start_time": "2026-11-29T19:02:21.635016+00:00",
+  "end_time": "2026-11-29T19:29:10.902808+00:00",
+  "csv_file": "raw_c_none.csv"
 }

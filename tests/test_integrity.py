@@ -18,10 +18,14 @@ def test_verifier_passes_on_clean_repo():
 
 def test_verifier_fails_on_tampered_rate(tmp_path):
     """Verify that tampering with any percentage number fails the check."""
+    import re
     real_text = README_PATH.read_text(encoding="utf-8")
-    # Tamper a headline number in the results block
-    assert "66.7%" in real_text
-    tampered_text = real_text.replace("66.7%", "99.9%")
+    # Dynamically tamper a real headline percentage inside the RESULTS block
+    m = re.search(r"\*\*(\d+\.\d+%)\*\*", real_text)
+    assert m is not None, "Expected headline percentage in README results block"
+    original_rate = m.group(1)
+    fake_rate = "99.9%" if original_rate != "99.9%" else "11.1%"
+    tampered_text = real_text.replace(f"**{original_rate}**", f"**{fake_rate}**", 1)
     tampered_file = tmp_path / "README_tampered.md"
     tampered_file.write_text(tampered_text, encoding="utf-8")
 
