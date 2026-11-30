@@ -13,6 +13,7 @@ import io
 import os
 import subprocess
 import tempfile
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 # Import live geometry resolver — used by normalize_bbox to avoid hardcoded defaults.
@@ -45,13 +46,19 @@ TARGET_WIDTH = 1280
 TARGET_HEIGHT = 800
 DEFAULT_DISPLAY = os.environ.get("DISPLAY", ":1")
 
-# Per-step UI tree cache
-_STEP_TREE_CACHE: Optional[List[Dict[str, Any]]] = None
+# Per-step UI tree cache keyed by target_app (None = full filtered tree)
+_STEP_TREE_CACHE: Dict[Optional[str], List[Dict[str, Any]]] = {}
+
+_APP_NAME_ALIASES = {
+    "text_editor": ("mousepad", "gedit"),
+    "file_manager": ("thunar",),
+    "browser": ("firefox", "chromium"),
+}
 
 
 def clear_step_cache():
     global _STEP_TREE_CACHE
-    _STEP_TREE_CACHE = None
+    _STEP_TREE_CACHE = {}
 
 
 def take_screenshot() -> Tuple[bytes, str]:
@@ -109,37 +116,57 @@ def _has_atspi_bus() -> bool:
     return False
 
 
-def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
-    """Retrieves full accessibility hierarchy with role, name, states, bounding box, and parent path.
+def _app_matches_target(app_name: str, target_app: Optional[str]) -> bool:
+    if not target_app:
+        return True
+    t_low = target_app.strip().lower()
+    a_low = app_name.strip().lower()
+    aliases = _APP_NAME_ALIASES.get(t_low, (t_low,))
+    return any(alias in a_low for alias in aliases)
 
-    Cached per step to avoid redundant D-Bus traffic.
+
+def get_ui_tree(
+    use_cache: bool = True,
+    target_app: Optional[str] = None,
+    max_per_app: int = 60,
+    time_budget: float = 4.0,
+) -> List[Dict[str, Any]]:
+    """Retrieves accessibility hierarchy with role, name, states, bounding box, and parent path.
+
+    Bounds per-app elements and total wall-clock walk time so noisy background windows
+    cannot starve the foreground target app or trigger step_timeout.
     """
     global _STEP_TREE_CACHE
-    if use_cache and _STEP_TREE_CACHE is not None:
-        return _STEP_TREE_CACHE
+    cache_key = target_app.lower().strip() if target_app else None
+    if use_cache and cache_key in _STEP_TREE_CACHE:
+        return _STEP_TREE_CACHE[cache_key]
 
     elements: List[Dict[str, Any]] = []
     if not _has_atspi_bus():
         return elements
 
+    deadline = time.monotonic() + time_budget
     try:
         import pyatspi  # type: ignore
         reg = pyatspi.Registry
         desktop = reg.getDesktop(0)
 
-        def walk(acc, path="/desktop", depth=0):
-            if depth > 7 or len(elements) >= 120:
+        def walk(acc, path: str, app_cap: int, start_len: int, depth: int = 0):
+            if (
+                depth > 7
+                or len(elements) >= 120
+                or (len(elements) - start_len) >= app_cap
+                or time.monotonic() > deadline
+            ):
                 return
             try:
                 role = acc.getRoleName()
                 name = acc.name or ""
                 state_set = acc.getState().getStates()
 
-                # Check visibility
                 is_visible = pyatspi.STATE_VISIBLE in state_set and pyatspi.STATE_SHOWING in state_set
                 state_names = [pyatspi.stateToString(s) for s in state_set if s is not None]
 
-                comp = None
                 bbox = None
                 try:
                     comp = acc.queryComponent()
@@ -162,7 +189,9 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
 
                 for child in acc:
                     if child:
-                        walk(child, current_path, depth + 1)
+                        if time.monotonic() > deadline:
+                            return
+                        walk(child, current_path, app_cap, start_len, depth + 1)
             except Exception:
                 pass
 
@@ -178,12 +207,24 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
             "nm-applet",
             "evolution-alarm-notify",
         }
-        for app in desktop:
-            if app:
-                app_name = (getattr(app, "name", "") or "").strip().lower()
-                if app_name in _IGNORED_ATSPI_APPS:
-                    continue
-                walk(app, f"/desktop/{app.name}")
+        apps = [a for a in desktop if a and (getattr(a, "name", "") or "").strip().lower() not in _IGNORED_ATSPI_APPS]
+        if target_app:
+            matching = [a for a in apps if _app_matches_target(getattr(a, "name", "") or "", target_app)]
+            others = [a for a in apps if a not in matching]
+            ordered_apps = matching + others
+        else:
+            matching = []
+            ordered_apps = apps
+
+        for app in ordered_apps:
+            if time.monotonic() > deadline or len(elements) >= 120:
+                break
+            is_target = bool(target_app and app in matching)
+            # If target_app was explicitly found, keep background noise tightly capped
+            if target_app and matching and not is_target:
+                continue
+            app_cap = 120 if is_target else max_per_app
+            walk(app, f"/desktop/{app.name}", app_cap=app_cap, start_len=len(elements))
 
     except Exception:
         pass
@@ -207,7 +248,7 @@ def get_ui_tree(use_cache: bool = True) -> List[Dict[str, Any]]:
         except Exception:
             pass
 
-    _STEP_TREE_CACHE = elements
+    _STEP_TREE_CACHE[cache_key] = elements
     return elements
 
 

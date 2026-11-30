@@ -28,7 +28,27 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 ---
 
 ## Phase 2 — Root-cause known failures
-*(Pending)*
+**Date:** 2026-12-01  
+**Commit:** *(Phase 2 commit)*
+
+### What changed
+
+| Action | File(s) | Reason |
+|--------|---------|--------|
+| **Created** | `tests/test_phase2_fixes.py` | Test-first regression suite (21 tests failed pre-fix; 45/45 passed post-fix) covering all 20 tasks for Baseline A routing, `task_id` precedence, `verifier.py` popup pre-check, `perception.py` target-app bounding, `clean_process` safety, and lint checks |
+| **Created** | `docs/KNOWN_ISSUES.md` | Documented exact root causes (backed by trace logs/screenshots) for `A files_002` (0/15), `B edit_002` (9/15 none vs 15/15 hostile), `C files_001` (1/15 `step_timeout`), and open limitations (`A browser_001`, collapsed GTK menu items) |
+| **Edited** | `agent/baselines/scripted_replay.py` | Routed by explicit `task_id` first before prompt substring matching; reordered `files_002` before `files_001` (and `files_005` before `files_004`) so `"folder"`/`"reports"` keywords don't hijack `files_002`; added Baseline A scripts across all 20 tasks |
+| **Edited** | `agent/core/planner.py` | Separated explicit `_select_skill_by_id()` ahead of prompt regex heuristics so explicit `task_id` cannot be overridden by incidental prompt substrings |
+| **Edited** | `agent/core/perception.py`, `agent/core/resolver.py` | Keyed `_STEP_TREE_CACHE` per `target_app`, prioritized target app nodes with per-app caps, and added a 4.0s wall-clock traversal budget so stray background windows cannot exhaust the 120-node cap or trigger `step_timeout` |
+| **Edited** | `agent/core/verifier.py` | Added fast `wmctrl -l` window scan before calling uncached AT-SPI, eliminating redundant double D-Bus tree walks on every step when no popup exists |
+| **Edited** | `evals/tasks/common.py`, `evals/run_suite.py` | Replaced unsafe `pkill -9 -f` (which missed capitalized `Thunar --daemon` and could kill caller scripts) with `thunar -q`, `wmctrl -i -c`, `~/.cache/sessions` cleanup, and `pkill -9 -i -x`; prevented `--output` diagnostics from clobbering `results/raw_*.csv`; failed loudly if local HTTP fixture server fails for browser tasks |
+| **Edited** | `agent/core/loop.py` | Deduplicated `_dispatch(...)` call path in `run_agent_loop()`, passed `target_app=app` to `get_ui_tree()`, and scoped `apply_window_geometry` to relevant app windows |
+
+### Verification Results (15x Docker re-run under `none` perturbation, seeds `42,101,2024` x 5)
+
+- **A `files_002`:** 0/15 (0.0%) → **15/15 (100.0%, mean 11.87s)**
+- **B `edit_002`:** 9/15 (60.0%, 6 `step_timeout`s, mean 62.01s) → **15/15 (100.0%, 0 timeouts, mean 15.36s)**
+- **C `files_001`:** 14/15 (93.3%, 1 `step_timeout`, mean 32.80s) → **15/15 (100.0%, 0 timeouts, mean 13.50s)**
 
 ---
 

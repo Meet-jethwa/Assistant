@@ -23,20 +23,39 @@ from typing import Dict, Optional, Tuple
 from agent.core import actions, perception
 
 ALLOWED_DISMISS_BUTTONS = ["ok", "close", "cancel", "dismiss", "acknowledge"]
+_POPUP_TITLE_KEYWORDS = ("system notice", "zenity", "indexing", "warning", "notice", "attention")
 
 
 def check_and_dismiss_popups() -> Optional[Dict[str, str]]:
     """Checks for unexpected modal dialogs or notification windows and dismisses them safely."""
-    # 1. Check AT-SPI for modal dialogs
-    tree = perception.get_ui_tree(use_cache=False)
+    import os
+
+    env = os.environ.copy()
+    env["DISPLAY"] = env.get("DISPLAY", ":1")
+
+    # 1. Fast X11 window check (~10ms) before doing any uncached D-Bus AT-SPI walk
+    wmctrl_lines = []
+    has_candidate_popup = False
+    wmctrl_ok = False
+    try:
+        res = subprocess.run(["wmctrl", "-l"], env=env, capture_output=True, text=True, timeout=2)
+        if res.returncode == 0:
+            wmctrl_ok = True
+            wmctrl_lines = res.stdout.strip().splitlines()
+            has_candidate_popup = any(
+                any(k in line.lower() for k in _POPUP_TITLE_KEYWORDS)
+                for line in wmctrl_lines
+            )
+    except Exception:
+        pass
+
+    # Only walk AT-SPI uncached if wmctrl found a candidate modal window (or wmctrl is unavailable)
+    tree = perception.get_ui_tree(use_cache=not has_candidate_popup if wmctrl_ok else True)
     for el in tree:
         role = el.get("role", "").lower()
         name = el.get("name", "").lower()
 
-        if role in ["dialog", "alert", "window"] and any(
-            t in name for t in ["system notice", "indexing", "warning", "notice", "attention"]
-        ):
-            # Look for safe dismiss buttons in child elements
+        if role in ["dialog", "alert", "window"] and any(t in name for t in _POPUP_TITLE_KEYWORDS):
             for child in tree:
                 c_role = child.get("role", "").lower()
                 c_name = child.get("name", "").lower()
@@ -53,29 +72,20 @@ def check_and_dismiss_popups() -> Optional[Dict[str, str]]:
                     }
 
     # 2. Check X11 window list for zenity or unexpected dialog
-    try:
-        import os
-        env = os.environ.copy()
-        env["DISPLAY"] = env.get("DISPLAY", ":1")
-        res = subprocess.run(["wmctrl", "-l"], env=env, capture_output=True, text=True, timeout=2)
-        if res.returncode == 0:
-            for line in res.stdout.strip().splitlines():
-                l_lower = line.lower()
-                if "system notice" in l_lower or "zenity" in l_lower:
-                    wid = line.split()[0] if line.split() else ""
-                    if wid.startswith("0x"):
-                        subprocess.run(["wmctrl", "-i", "-a", wid], env=env, capture_output=True, timeout=2)
-                        time.sleep(0.15)
-                    # Press Return to safely dismiss focused standard dialog
-                    actions.press_key("Return")
-                    time.sleep(0.4)
-                    return {
-                        "popup_title": line,
-                        "button_dismissed": "Return",
-                        "method": "x11_key_dismiss",
-                    }
-    except Exception:
-        pass
+    for line in wmctrl_lines:
+        l_lower = line.lower()
+        if "system notice" in l_lower or "zenity" in l_lower:
+            wid = line.split()[0] if line.split() else ""
+            if wid.startswith("0x"):
+                subprocess.run(["wmctrl", "-i", "-a", wid], env=env, capture_output=True, timeout=2)
+                time.sleep(0.15)
+            actions.press_key("Return")
+            time.sleep(0.4)
+            return {
+                "popup_title": line,
+                "button_dismissed": "Return",
+                "method": "x11_key_dismiss",
+            }
 
     return None
 

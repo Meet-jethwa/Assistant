@@ -59,7 +59,7 @@ def resolve(
 ) -> Optional[ResolvedElement]:
     """Resolves target specification to physical screen coordinates via layered fallbacks.
     Tries preferred_strategy first if specified by locator memory."""
-    tree = perception.get_ui_tree()
+    tree = perception.get_ui_tree(target_app=target.parent_app)
 
     def _eval_atspi_exact() -> Optional[ResolvedElement]:
         if target.name or target.role or target.name_regex:

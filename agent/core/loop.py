@@ -196,7 +196,7 @@ def run_agent_loop(
         # 1. LOOK
         perception.clear_step_cache()
         png_bytes, b64_img = perception.take_screenshot()
-        ui_elements = [] if is_baseline else perception.get_ui_tree()
+        ui_elements = [] if is_baseline else perception.get_ui_tree(target_app=app)
 
         # Save step screenshot
         step_img_path = os.path.join(run_trace_dir, f"step_{step}.png")
@@ -307,8 +307,9 @@ def run_agent_loop(
         )
         print(f"[Safety Policy] Decision: {p_decision.value} ({p_reason})")
 
+        block_error: Optional[str] = None
         if p_decision == policy.PolicyDecision.BLOCK:
-            action_result = {"ok": False, "error": f"BLOCKED by safety guard: {p_reason}"}
+            block_error = f"BLOCKED by safety guard: {p_reason}"
         elif p_decision == policy.PolicyDecision.CONFIRM:
             approved = policy.request_human_confirmation(
                 action_decision,
@@ -316,9 +317,10 @@ def run_agent_loop(
                 interactive=interactive_safety,
             )
             if not approved:
-                action_result = {"ok": False, "error": f"REJECTED: User denied confirmation for: {p_reason}"}
-            else:
-                action_result = _dispatch(action_decision, web_driver_holder, app, task_id)
+                block_error = f"REJECTED: User denied confirmation for: {p_reason}"
+
+        if block_error:
+            action_result = {"ok": False, "error": block_error}
         else:
             action_result = _dispatch(action_decision, web_driver_holder, app, task_id)
 
@@ -327,7 +329,12 @@ def run_agent_loop(
         if perturb_ctx and getattr(perturb_ctx, "level", "none") in ("mild", "hostile"):
             try:
                 from evals.perturb import apply_window_geometry
-                for w_name in ["mousepad", "gedit", "thunar", "firefox"]:
+                app_windows = {
+                    "text_editor": ("mousepad", "gedit"),
+                    "file_manager": ("thunar",),
+                    "browser": ("firefox",),
+                }.get((app or "").lower(), ("mousepad", "gedit", "thunar", "firefox"))
+                for w_name in app_windows:
                     apply_window_geometry(w_name, perturb_ctx)
             except Exception:
                 pass

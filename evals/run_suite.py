@@ -72,16 +72,16 @@ def get_git_commit_hash() -> str:
 
 
 def reset_fake_computer_state():
-    """Resets desktop windows, caches, and GUI focus."""
-    for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity", "xfce4-appfinder"]:
-        try:
-            subprocess.run(["pkill", "-9", "-f", proc], capture_output=True, timeout=5)
-        except Exception:
-            pass
+    """Resets desktop windows, caches, and GUI focus safely."""
+    from evals.tasks.common import clean_mousepad_cache, clean_process
 
-    for p in [Path.home() / ".local/share/mousepad", Path.home() / ".cache/mousepad"]:
-        if p.exists():
-            shutil.rmtree(p, ignore_errors=True)
+    for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity", "xfce4-appfinder"]:
+        clean_process(proc)
+
+    clean_mousepad_cache()
+    sessions_dir = Path.home() / ".cache" / "sessions"
+    if sessions_dir.exists():
+        shutil.rmtree(sessions_dir, ignore_errors=True)
 
     # Escape keystrokes to close any open menus/dialogs
     try:
@@ -223,13 +223,6 @@ def main():
         start_dt = datetime.now(timezone.utc)
         commit_hash = get_git_commit_hash()
 
-        # Ensure local test server is running for browser tasks
-        try:
-            from evals import test_server
-            test_server.ensure_server_running()
-        except Exception:
-            pass
-
         tasks_dir = Path(__file__).resolve().parent / "tasks"
         all_task_files = sorted(tasks_dir.glob("*.py"))
         all_task_files = [f for f in all_task_files if f.name != "common.py"]
@@ -248,6 +241,16 @@ def main():
         if not selected_files:
             print("[Error] No matching task files found.")
             sys.exit(1)
+
+        # Ensure local test server is running when browser/safety web tasks are selected
+        needs_server = any(tf.stem.startswith(("browser_", "safety_002")) for tf in selected_files)
+        from evals import test_server
+        try:
+            test_server.ensure_server_running()
+        except Exception as e:
+            if needs_server:
+                raise RuntimeError(f"Offline fixture HTTP server failed to start for web tasks: {e}") from e
+            print(f"[Warn] Local test server skipped (no browser tasks selected): {e}")
 
         # Base seeds parsing (Requirement 9: support distinct base seeds)
         if args.seeds.strip():
@@ -277,12 +280,13 @@ def main():
         else:
             run_id = f"run_{start_dt.strftime('%Y%m%d_%H%M%S')}_{args.agent.lower()}_{args.perturb.lower()}"
 
-        run_dir = results_dir / run_id
-        run_dir.mkdir(parents=True, exist_ok=True)
-
         if args.output:
             out_csv = Path(args.output)
+            out_csv.parent.mkdir(parents=True, exist_ok=True)
+            run_dir = out_csv.parent
         else:
+            run_dir = results_dir / run_id
+            run_dir.mkdir(parents=True, exist_ok=True)
             out_csv = run_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
 
         fieldnames = [
@@ -372,12 +376,13 @@ def main():
         with open(manifest_path, "w", encoding="utf-8") as mf:
             json.dump(manifest, mf, indent=2)
 
-        # Mirror to top-level raw_<agent>_<perturb>.csv for legacy verifiers
-        top_dest = results_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
-        try:
-            shutil.copy2(out_csv, top_dest)
-        except Exception:
-            pass
+        # Mirror to top-level raw_<agent>_<perturb>.csv only for standard runs (not custom --output diagnostics)
+        if not args.output:
+            top_dest = results_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
+            try:
+                shutil.copy2(out_csv, top_dest)
+            except Exception:
+                pass
 
         print(f"\n[Run Suite] Results saved to: {out_csv}")
         print(f"[Run Suite] Manifest saved to: {manifest_path}")
