@@ -11,18 +11,18 @@ The core project is a **no-LLM desktop automation agent** evaluated on reproduci
 | Path | Description |
 |------|-------------|
 | `agent/core/voice.py` | Faster-Whisper STT + pyttsx3 TTS engine |
-| `agent/core/local_llm.py` | Ollama local-LLM client (optional) |
 | `agent/core/conversation.py` | Multi-turn conversational agent |
 | `agent/core/dialogue_manager.py` | Turn-taking and state machine |
-| `agent/core/intent_parser.py` | Rule-based + optional LLM intent parsing |
+| `agent/core/intent_parser.py` | Rule-based intent parsing |
 | `agent/core/response_generator.py` | Natural language response templates |
 | `agent/core/task_planner.py` | Conversational task decomposition |
 | `agent/memory/conversation_memory.py` | Multi-turn entity and history tracking |
 | `agent/memory/distill.py` | Memory distillation utilities |
 | `agent/memory/promote.py` | Promote memory to long-term store |
-| `agent/conversation.py` | Top-level re-export |
+| `agent/intent.py` | Scikit-learn TF-IDF + Logistic Regression skill classifier |
 | `demo_conversational.py` | Interactive CLI demo with voice input |
 | `demo_voice.py` | Standalone voice capture demo |
+| `docker-compose.audio.yml` | Optional Linux PulseAudio pass-through compose overlay |
 | `tests/` | Unit tests for voice/conversational stack |
 | `evals/intent_data.csv` | Intent classification training data |
 

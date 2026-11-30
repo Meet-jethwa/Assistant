@@ -109,8 +109,8 @@ The agent is designed to run in a containerized environment defined in `docker/D
 | Vector | Configuration | Security Consideration |
 |---|---|---|
 | **Display Server** | Virtual `Xvfb` on `:1` | Completely isolated from host X11/Wayland display server; host screen cannot be viewed or controlled. |
-| **PulseAudio Mount** | `/tmp/pulseaudio.socket` bound to container | Mounts host audio subsystem into container for voice I/O. Any audio captured by container has access to host microphone streams. |
+| **Audio Hardware / Microphone** | *(Future work in `future/voice/`)* | Core container mounts no host audio devices or sound sockets. |
 | **Playwright Browser** | Chromium with `--no-sandbox` | Containerized Chromium requires `--no-sandbox` due to Linux namespace restrictions inside Docker. Mitigates multi-process sandboxing within the container. |
-| **Network Access** | Standard Docker bridge network | Container has outbound internet access unless started with `--network none`. Offline voice execution requires pre-cached models to function without outbound calls. |
+| **Network Access** | Standard Docker bridge network | Container has outbound internet access unless started with `--network none`. |
 | **File Mounts** | Code workspace mounted via compose | Write operations inside `/app` persist to the host working directory. Destructive writes within mounted volumes affect local files. |
 

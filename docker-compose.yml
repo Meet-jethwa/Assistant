@@ -1,6 +1,5 @@
 # docker-compose.yml — Clean containerized fake desktop sandbox.
 # Starts cleanly on standard Windows, Linux, and macOS laptops with zero host audio mounts.
-# For optional Linux host audio pass-through, use: docker compose -f docker-compose.yml -f docker-compose.audio.yml up
 
 services:
   desktop:

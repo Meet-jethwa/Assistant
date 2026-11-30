@@ -5,7 +5,7 @@ import os
 import tempfile
 from unittest.mock import MagicMock
 
-from agent.voice import VoiceInterface
+from agent.core.voice import VoiceInterface
 
 
 def test_voice_interface_init():

@@ -7,7 +7,7 @@ Demonstrates multi-turn dialogue, explain-while-working mode, and confirmation g
 import argparse
 import logging
 import sys
-from agent.conversation import ConversationalAgent
+from agent.core.conversation import ConversationalAgent
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("ConversationalAgent")

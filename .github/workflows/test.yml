@@ -24,10 +24,8 @@ jobs:
             tesseract-ocr \
             wmctrl \
             libgl1 \
-            portaudio19-dev \
             python3-dev \
             build-essential \
-            espeak-ng \
             xdotool
 
       - name: Install Python dependencies

@@ -253,13 +253,3 @@ def test_dict_normalize_bbox():
     assert norm["h_norm"] == 200
 
 
-def test_memory_distill_and_perturbed_promotion():
-    """
-    Phase 1 cleanup: agent/memory/distill.py and agent/memory/promote.py were moved
-    to future/voice/agent/memory/ because they belong to the conversational/voice stack.
-    This test has been superseded — the equivalent test lives in future/voice/tests/.
-    Skipping with a soft assertion instead of removing the function.
-    """
-    import pytest
-    pytest.skip("agent.memory.distill moved to future/voice/ in Phase 1 cleanup")
-

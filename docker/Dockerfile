@@ -34,13 +34,8 @@ RUN apt-get update && apt-get install -y \
     zenity \
     tesseract-ocr \
     python3-pyatspi \
-    pulseaudio \
-    alsa-utils \
-    portaudio19-dev \
     build-essential \
     python3-dev \
-    espeak-ng \
-    ffmpeg \
     python3 \
     python3-pip \
     python3-venv \

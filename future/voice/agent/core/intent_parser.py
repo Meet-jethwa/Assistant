@@ -48,8 +48,8 @@ APP_ALIASES = {
 class IntentParser:
     """Parses natural speech/text utterances into structured intent representations."""
 
-    def __init__(self, local_llm_client: Optional[Any] = None):
-        self.local_llm_client = local_llm_client
+    def __init__(self):
+        pass
 
     def parse(self, text: str) -> ParsedIntent:
         cleaned = text.strip()

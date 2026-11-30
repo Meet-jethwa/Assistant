@@ -6,7 +6,7 @@ and provides spoken feedback at each milestone.
 import time
 import argparse
 import logging
-from agent.voice import VoiceInterface
+from agent.core.voice import VoiceInterface
 from agent.core.loop import run_agent_loop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")

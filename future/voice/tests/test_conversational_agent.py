@@ -7,23 +7,17 @@ Phase 2: Natural language intent and entity parsing
 Phase 3: Explain-while-working mode (pre-action, post-action, guidance)
 Phase 4: Multi-step task planning and confirmation gating
 Phase 5: Contextual memory and entity resolution
-Phase 6: Local LLM graceful fallback
 End-to-End: Multi-turn dialogue workflow
 """
 from unittest.mock import MagicMock
 
-from agent.conversation import (
-    ConversationalAgent,
-    ConversationMemory,
-    DialogueManager,
-    DialogueState,
-    IntentParser,
-    ParsedIntent,
-    ResponseGenerator,
-    TaskPlanner,
-)
-from agent.core.local_llm import LocalLLMClient
-from agent.voice import VoiceInterface
+from agent.core.conversation import ConversationalAgent
+from agent.core.dialogue_manager import DialogueManager, DialogueState
+from agent.core.intent_parser import IntentParser, ParsedIntent
+from agent.core.response_generator import ResponseGenerator
+from agent.core.task_planner import TaskPlanner
+from agent.memory.conversation_memory import ConversationMemory
+from agent.core.voice import VoiceInterface
 
 
 # ── Phase 1: Voice conversation & continuous turn-taking ────────────────────
@@ -175,15 +169,6 @@ def test_conversation_memory_tracking_and_resolution():
     mem.add_user_turn("create notes.txt", intent="CREATE_DOCUMENT", entities={"file": "notes.txt"})
     assert mem.context.file_path == "notes.txt"
     assert mem.resolve_reference("it") == "notes.txt"
-
-
-# ── Phase 6: Local LLM fallback ─────────────────────────────────────────────
-
-def test_local_llm_client_offline_fallback():
-    # Points to an unmapped port
-    client = LocalLLMClient(base_url="http://127.0.0.1:54321", timeout=0.1)
-    assert client.is_available() is False
-    assert client.generate("hello") is None
 
 
 # ── End-to-End Dialogue Flow ────────────────────────────────────────────────

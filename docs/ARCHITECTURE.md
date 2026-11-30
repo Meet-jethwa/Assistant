@@ -13,12 +13,12 @@ Throughout this document and codebase, architectural claims strictly distinguish
 2. **What the benchmarks have demonstrated:** Quantified empirical findings from reproducible test suites under specific synthetic conditions.
 3. **What is intended but not yet demonstrated:** Planned architectural capabilities, design goals, or open engineering investigations.
 
-The system does **not** employ Large Language Models (LLMs) or Vision-Language Models (VLMs) for desktop reasoning or visual grounding. Instead, it pairs deterministic accessibility tree inspection and classical computer vision with procedural skill routines, bounded state recovery, and local neural speech recognition.
+The system does **not** employ Large Language Models (LLMs) or Vision-Language Models (VLMs) anywhere in the core project. Instead, it pairs deterministic accessibility tree inspection and classical computer vision with procedural skill routines, UCB1 bandit exploration, and bounded state recovery.
 
 ```
                                   +-----------------------+
-                                  |     User Request      |
-                                  | (CLI, Script, Voice)  |
+                                  |     Task Prompt       |
+                                  |   (CLI / Eval Suite)  |
                                   +-----------------------+
                                               │
                                               ▼
@@ -226,121 +226,16 @@ For web tasks (`browser_*`), the system coordinates between high-level browser D
 
 ---
 
-## 5. Generalized Skill Distillation & Smoke-Test Promotion Gates
+## 5. Adaptive Learning & Smoke-Test Promotion Gates
 
 ### Location
-`agent/learning/store.py`, `agent/memory/distill.py`, `agent/memory/promote.py`
-
-### Distillation Mechanism
-Successful step traces are distilled into reusable procedural skill cards. Fixed runtime literals (e.g., concrete filenames or entered text) are replaced with parameterized variables:
-- `"mousepad notes_101.txt"` $\to$ `"mousepad {{FILE_NAME}}"`
-- `"hello world"` $\to$ `"{{TEXT_CONTENT}}"`
+`agent/learning/store.py`, `agent/learning/locator_memory.py`, `agent/learning/timing.py`, `agent/learning/bandit.py`, `agent/learning/promote.py`
 
 ### Promotion Gate (3-Seed Smoke Test)
-Before a new distilled skill card is promoted into the active `KnowledgeStore`, it must pass validation runs across $K = 3$ distinct seeds:
-- Each seed introduces parameter perturbations: altered file paths, modified text payloads, and jittered window geometries.
-- If any run fails, promotion is rejected.
+Before a candidate knowledge item is promoted into the active `KnowledgeStore`, it must pass validation runs across $K = 3$ distinct seeds:
+- Each seed checks performance under perturbed runs and verifies no statistical regression on the 95% Wilson CI lower bound.
+- If any criterion fails, promotion is rejected.
 
 ### Honest Technical Analysis
-- **Smoke test vs. statistical generalization:** Passing 3 randomized parameter runs constitutes a basic regression smoke test. It demonstrates that the skill does not depend on a single hardcoded literal, but it does **not** establish statistical generalization across unseen application states or arbitrary desktop layouts.
-
----
-
-## 6. Voice-Driven Interaction Engine
-
-### Location
-`agent/core/voice.py` (re-exported via `agent/voice.py`) and `demo_voice.py`
-
-### Pipeline Flow
-```
-[User Speech] ──> [Microphone] ──> [PulseAudio Client Socket]
-                                           │
-                                           ▼
-                             [Faster-Whisper Neural ASR]
-                             (tiny.en, int8 CPU quantization)
-                                           │
-                                           ▼
-                                 [Transcribed Prompt]
-                                           │
-                                           ▼
-                              [Agent Execution Loop]
-                                           │
-                                           ▼
-                           [pyttsx3 / eSpeak-NG Local TTS]
-                                           │
-                                           ▼
-                                [Audio Spoken Feedback]
-```
-
-### Subsystem Properties
-- **Speech-to-Text (STT):** Powered by `Faster-Whisper` running the quantized `tiny.en` Transformer model on CPU (`int8`).
-- **Text-to-Speech (TTS):** Uses `pyttsx3` backed by `eSpeak-NG` for local, zero-network speech synthesis.
-- **Headless Fallback:** If audio hardware or PulseAudio is unavailable, `VoiceInterface` falls back to standard text I/O (`input()` / `print()`).
-
-### Honest Technical Analysis
-- **Clarification on model class:** `Faster-Whisper` is a neural model (pretrained encoder-decoder Transformer for automatic speech recognition). Its use is strictly restricted to transcribing audio to text; it does **not** perform GUI reasoning, visual grounding, or desktop planning.
-- **Host dependency:** PulseAudio audio pass-through requires mounting `/tmp/pulseaudio.socket` from the host OS into the Docker container. This is a host resource mount and constitutes an exception to strict container isolation.
-- **Offline provisioning:** On initial execution, `faster-whisper` attempts to download model weights from Hugging Face unless the model directory is pre-provisioned in the container image or mounted locally.
-
----
-
-## 7. Conversational Computer Agent & Explain-While-Working Mode
-
-### Location
-- `agent/core/conversation.py`: High-level conversational agent orchestrator
-- `agent/core/dialogue_manager.py`: Multi-turn state machine and confirmation gating
-- `agent/core/intent_parser.py`: Natural language intent classification and entity slot filling
-- `agent/core/task_planner.py`: Multi-step plan decomposition with precondition/postcondition specifications
-- `agent/core/response_generator.py`: Natural spoken explanations, pre/post action statements, and guidance
-- `agent/memory/conversation_memory.py`: Multi-turn context tracking and entity/pronoun resolution
-- `agent/core/local_llm.py`: Optional local Ollama LLM integration with deterministic fallback
-
-### The Four Modes of Interaction
-1. **Listen:** Listens for natural spoken speech (Faster-Whisper) or typed text input without demanding rigid syntax.
-2. **Talk:** Responds with natural spoken language explanations and conversational roadmaps.
-3. **Explain:** Articulates intent *before* taking actions ("I am now going to open VS Code...") and reports outcomes and verification *after* execution.
-4. **Execute:** Decomposes user goals into structured multi-step plans and pauses for user confirmation before executing milestone or potentially risky steps ("Would you like me to do that?").
-
-### Architecture & Data Flow
-```
-             [User Microphone / Stdin]
-                        │
-                        ▼
-           [Faster-Whisper Local STT]
-                        │
-                        ▼
-      [IntentParser (Rule + Pattern + Classifier)]
-                        │
-                        ▼
-         [TaskPlanner (Multi-Step Plan)]
-                        │
-                        ▼
-      +───────────────────────────────────────+
-      │      DialogueManager State Machine    │
-      │  (IDLE ──> EXECUTING ──> WAITING)     │
-      +───────────────────────────────────────+
-           │                             │
-   [Requires Confirmation?]        [Action Step]
-           │                             │
-     Yes: Ask User                 Execute Action
-   ("Would you like me           (Playwright / xdotool)
-    to do that?")                        │
-           │                             ▼
-           │                      Verify Outcome
-           │                             │
-           └──────────────┬──────────────┘
-                          ▼
-             [ResponseGenerator]
-           (Pre/Post Explanations + Guidance)
-                          │
-                          ▼
-            [Local TTS (pyttsx3 / eSpeak)]
-                          │
-                          ▼
-             [Audio Spoken Feedback]
-```
-
-### Honest Technical Analysis
-- **What it does:** Enables natural, interactive guidance and turn-taking where the user can speak or type ("Open VS Code and explain how I can run my project"), hear the agent's plan upfront, confirm next steps ("Yes, do it"), and receive step-by-step progress and postcondition verification reports.
-- **What it does not do:** It does not use unconstrained cloud LLM hallucinations to guess arbitrary shell scripts. Actions are dispatched through safe, verified deterministic skills and policy guards.
-- **Optional Local LLM:** A local Ollama daemon can optionally be attached to assist in free-form paraphrasing, but the system is fully functional offline without it.
+- **Smoke test vs. statistical generalization:** Passing 3 randomized parameter runs constitutes a basic regression smoke test. It demonstrates that the item does not depend on a single hardcoded literal, but it does **not** establish statistical generalization across unseen application states or arbitrary desktop layouts.
+- **Future Work:** Experimental voice/dialogue modules and skill-card distillation helpers have been moved to `future/voice/` out of the core execution path.

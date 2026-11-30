@@ -12,7 +12,7 @@ from agent.core.intent_parser import IntentParser
 from agent.core.response_generator import ResponseGenerator
 from agent.core.task_planner import PlanStep, TaskPlanner
 from agent.memory.conversation_memory import ConversationMemory
-from agent.voice import VoiceInterface
+from agent.core.voice import VoiceInterface
 
 logger = logging.getLogger(__name__)
 
