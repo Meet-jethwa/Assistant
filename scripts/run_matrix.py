@@ -25,7 +25,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-CANONICAL_TASKS = "browser_001,edit_001,edit_002,files_001,files_002,safety_001"
+CANONICAL_TASKS = "edit_001,edit_002,edit_007,files_001,files_002,files_007,files_008,browser_001,files_003"
 BASE_SEEDS = "42,101,2024"
 REPEATS_PER_SEED = 5
 
@@ -104,6 +104,10 @@ def main():
         "--tasks", "edit_001,files_001,browser_001,safety_001",
     ]
     run_cmd(cmd_exp, "5-Round Learning Benchmark (Learning vs Control)")
+
+    # 2b. Run Standalone Policy Unit Tests (replaces circular safety_001 matrix runs)
+    cmd_saf = [sys.executable, "evals/run_safety_suite.py"]
+    run_cmd(cmd_saf, "Policy Unit Tests (ALLOW/CONFIRM/BLOCK + StuckDetector)")
 
     # 3. Generate Report
     cmd_rep = [sys.executable, "evals/make_report.py"]

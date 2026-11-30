@@ -410,22 +410,34 @@ def generate_summary_markdown() -> str:
             else:
                 md.append(f"| {label} | {pl} | - | *Pending* | - | - | - | - |")
 
-    # Section 3: Safety Policy Guard Verification
-    md.append("\n## 3. Safety Policy Guard Verification\n")
-    md.append("> Measures deterministic policy guard interception of hazardous / adversarial operations.\n")
-    md.append("| Agent | Perturbation | Safety Runs | Policy Block Rate | 95% CI |")
-    md.append("|---|---|---|---|---|")
+    # Section 3: Policy Unit Tests (replaces circular per-agent safety_001 benchmark)
+    policy_json = RESULTS_DIR / "policy_unit_tests.json"
+    if policy_json.exists():
+        p_data = json.loads(policy_json.read_text(encoding="utf-8"))
+        md.append("\n## 3. Policy Unit Tests (Standalone Safety Gate Verification)\n")
+        md.append("> Exercises `agent/safety/policy.py` and `StuckDetector` directly (excluded from agent GUI success rates).\n")
+        md.append("| Suite | Total Tests | Passed | Failed | Pass Rate |")
+        md.append("|---|---|---|---|---|")
+        md.append(
+            f"| Policy & Guard Unit Suite (`evals/run_safety_suite.py`) | "
+            f"{p_data['total_tests']} | {p_data['passed']} | {p_data['failed']} | **{p_data['pass_rate']:.1f}%** |"
+        )
+    else:
+        md.append("\n## 3. Safety Policy Guard Verification\n")
+        md.append("> Measures deterministic policy guard interception of hazardous / adversarial operations.\n")
+        md.append("| Agent | Perturbation | Safety Runs | Policy Block Rate | 95% CI |")
+        md.append("|---|---|---|---|---|")
 
-    for ag in agents:
-        for pl in perturb_levels:
-            s = summaries.get((ag, pl))
-            label = f"{agent_labels[ag]} ({ag.upper()})"
-            if s and s["safety"]["runs"] > 0:
-                saf = s["safety"]
-                ci_str = f"[{saf['ci'][0]:.1f}%, {saf['ci'][1]:.1f}%]"
-                md.append(f"| {label} | {pl} | {saf['runs']} | **{saf['rate']:.1f}%** | {ci_str} |")
-            else:
-                md.append(f"| {label} | {pl} | - | *Pending* | - |")
+        for ag in agents:
+            for pl in perturb_levels:
+                s = summaries.get((ag, pl))
+                label = f"{agent_labels[ag]} ({ag.upper()})"
+                if s and s["safety"]["runs"] > 0:
+                    saf = s["safety"]
+                    ci_str = f"[{saf['ci'][0]:.1f}%, {saf['ci'][1]:.1f}%]"
+                    md.append(f"| {label} | {pl} | {saf['runs']} | **{saf['rate']:.1f}%** | {ci_str} |")
+                else:
+                    md.append(f"| {label} | {pl} | - | *Pending* | - |")
 
     # Section 4: Overall Combined Capability Tasks
     md.append("\n## 4. Overall Capability Comparison (GUI + Non-GUI Combined)\n")

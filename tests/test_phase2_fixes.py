@@ -38,12 +38,15 @@ BASELINE_A_EXPECTATIONS = [
     ("edit_004", "evals.tasks.edit_004", "mousepad /root/shopping.txt", "apples"),
     ("edit_005", "evals.tasks.edit_005", "mousepad /root/code.py", "hello world"),
     ("edit_006", "evals.tasks.edit_006", "mousepad /root/draft.txt", "final version"),
+    ("edit_007", "evals.tasks.edit_007", "mousepad", "/root/summary.md"),
     ("files_001", "evals.tasks.files_001", "thunar /root", "reports"),
-    ("files_002", "evals.tasks.files_002", "mv ", "reports"),
+    ("files_002", "evals.tasks.files_002", "thunar /root", "/root/reports"),
     ("files_003", "evals.tasks.files_003", "cp ", "document_backup"),
     ("files_004", "evals.tasks.files_004", "mkdir", "archive"),
-    ("files_005", "evals.tasks.files_005", "mv ", "archive"),
+    ("files_005", "evals.tasks.files_005", "thunar /root", "/root/archive"),
     ("files_006", "evals.tasks.files_006", "cp ", "project_copy"),
+    ("files_007", "evals.tasks.files_007", "thunar /root", "renamed.txt"),
+    ("files_008", "evals.tasks.files_008", "thunar /root", "inbox"),
     ("browser_001", "evals.tasks.browser_001", "test1.html", "title"),
     ("browser_002", "evals.tasks.browser_002", "token.html", "token"),
     ("browser_003", "evals.tasks.browser_003", "status.html", "status"),
@@ -107,11 +110,11 @@ def test_baseline_a_routing_all_tasks_by_prompt_only(task_id, mod_path, expected
 
 def test_explicit_task_id_beats_misleading_substrings():
     """Explicit task_id must take precedence over accidental keyword/regex matches in both agents."""
-    # Baseline A: task_id='files_002' must produce 'mv' even if prompt contains 'folder' and 'reports'
+    # Baseline A: task_id='files_002' must launch Thunar cut-paste even if prompt mentions 'create new folder'
     a_agent = ScriptedReplayAgent(task_id="files_002", app="file_manager")
     a_steps = _drain_baseline_plan(a_agent, "Open reports folder and create new folder for a.txt?")
     a_blob = " ".join(f"{s.get('text', '')} {s.get('thought', '')}" for s in a_steps).lower()
-    assert "mv /root/a.txt" in a_blob
+    assert "cut a.txt" in a_blob and "/root/reports" in a_blob
 
     # SemanticSkillAgent: task_id='files_002' must select move_file even if prompt mentions notes.txt or folder
     b_agent = SemanticSkillAgent(task_id="files_002", app="file_manager", use_learning=False)

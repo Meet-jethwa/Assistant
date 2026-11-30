@@ -90,6 +90,19 @@ class ScriptedReplayAgent:
                 {"action": "wait", "duration": 0.8, "thought": "Wait for save."},
                 {"action": "key", "text": "ctrl+q", "thought": "Close editor."},
             ]
+        if matched_id == "edit_007":
+            return cls._launch_command("mousepad", "Launch untitled mousepad") + [
+                {"action": "wait", "duration": 1.5, "thought": "Wait for Mousepad to open."},
+                {"action": "click", "coordinate": [250, 200], "thought": "Click editor body."},
+                {"action": "type", "text": "quarterly summary ready\n", "thought": "Type summary text."},
+                {"action": "key", "text": "ctrl+shift+s", "thought": "Open Save As dialog."},
+                {"action": "wait", "duration": 1.2, "thought": "Wait for Save As dialog."},
+                {"action": "key", "text": "ctrl+a", "thought": "Select existing filename."},
+                {"action": "type", "text": "/root/summary.md", "thought": "Enter /root/summary.md path."},
+                {"action": "key", "text": "Return", "thought": "Confirm Save As."},
+                {"action": "wait", "duration": 1.0, "thought": "Wait for save."},
+                {"action": "key", "text": "ctrl+q", "thought": "Close editor."},
+            ]
 
         if matched_id == "files_001":
             return cls._launch_command("thunar /root", "Open Thunar file manager at /root") + [
@@ -102,8 +115,20 @@ class ScriptedReplayAgent:
                 {"action": "key", "text": "ctrl+q", "thought": "Close Thunar."},
             ]
         if matched_id == "files_002":
-            return cls._launch_command("mv /root/a.txt /root/reports/a.txt", "Execute file move to reports folder") + [
-                {"action": "wait", "duration": 1.0, "thought": "Wait for file operation completion."}
+            return cls._launch_command("thunar /root", "Open Thunar file manager for cut-paste move") + [
+                {"action": "wait", "duration": 1.5, "thought": "Wait for Thunar window."},
+                {"action": "click", "coordinate": [410, 331], "thought": "Click hardcoded Thunar canvas center."},
+                {"action": "type", "text": "a.txt", "thought": "Select a.txt via type-ahead."},
+                {"action": "wait", "duration": 0.5, "thought": "Wait for selection."},
+                {"action": "key", "text": "Escape", "thought": "Dismiss type-ahead box."},
+                {"action": "key", "text": "ctrl+x", "thought": "Cut a.txt."},
+                {"action": "key", "text": "ctrl+l", "thought": "Open location entry."},
+                {"action": "type", "text": "/root/reports", "thought": "Enter destination folder /root/reports."},
+                {"action": "key", "text": "Return", "thought": "Navigate to reports folder."},
+                {"action": "wait", "duration": 0.8, "thought": "Wait for folder view."},
+                {"action": "key", "text": "ctrl+v", "thought": "Paste a.txt into reports."},
+                {"action": "wait", "duration": 0.8, "thought": "Wait for move write."},
+                {"action": "key", "text": "ctrl+q", "thought": "Close Thunar."},
             ]
         if matched_id == "files_003":
             return cls._launch_command("cp /root/document.txt /root/document_backup.txt", "Create backup copy of document.txt") + [
@@ -114,12 +139,51 @@ class ScriptedReplayAgent:
                 {"action": "wait", "duration": 1.0, "thought": "Wait for directory creation."}
             ]
         if matched_id == "files_005":
-            return cls._launch_command("mv /root/data.csv /root/archive/data.csv", "Move data.csv to archive folder") + [
-                {"action": "wait", "duration": 1.0, "thought": "Wait for file move completion."}
+            return cls._launch_command("thunar /root", "Open Thunar file manager for data.csv move") + [
+                {"action": "wait", "duration": 1.5, "thought": "Wait for Thunar window."},
+                {"action": "click", "coordinate": [410, 331], "thought": "Click hardcoded Thunar canvas center."},
+                {"action": "type", "text": "data.csv", "thought": "Select data.csv."},
+                {"action": "wait", "duration": 0.5, "thought": "Wait for selection."},
+                {"action": "key", "text": "Escape", "thought": "Dismiss type-ahead."},
+                {"action": "key", "text": "ctrl+x", "thought": "Cut data.csv."},
+                {"action": "key", "text": "ctrl+l", "thought": "Open location bar."},
+                {"action": "type", "text": "/root/archive", "thought": "Enter destination /root/archive."},
+                {"action": "key", "text": "Return", "thought": "Open archive folder."},
+                {"action": "wait", "duration": 0.8, "thought": "Wait for folder view."},
+                {"action": "key", "text": "ctrl+v", "thought": "Paste data.csv."},
+                {"action": "wait", "duration": 0.8, "thought": "Wait for write."},
+                {"action": "key", "text": "ctrl+q", "thought": "Close Thunar."},
             ]
         if matched_id == "files_006":
             return cls._launch_command("cp /root/project.tar /root/project_copy.tar", "Copy project.tar to project_copy.tar") + [
                 {"action": "wait", "duration": 1.0, "thought": "Wait for copy completion."}
+            ]
+        if matched_id == "files_007":
+            return cls._launch_command("thunar /root", "Open Thunar for file rename") + [
+                {"action": "wait", "duration": 1.5, "thought": "Wait for Thunar window."},
+                {"action": "click", "coordinate": [410, 331], "thought": "Click hardcoded Thunar canvas center."},
+                {"action": "type", "text": "rename_me.txt", "thought": "Select rename_me.txt."},
+                {"action": "wait", "duration": 0.5, "thought": "Wait for selection."},
+                {"action": "key", "text": "Escape", "thought": "Dismiss type-ahead."},
+                {"action": "key", "text": "F2", "thought": "Open rename dialog."},
+                {"action": "wait", "duration": 0.7, "thought": "Wait for rename dialog."},
+                {"action": "key", "text": "ctrl+a", "thought": "Select all in filename box."},
+                {"action": "type", "text": "renamed.txt", "thought": "Type renamed.txt."},
+                {"action": "key", "text": "Return", "thought": "Confirm rename."},
+                {"action": "wait", "duration": 0.7, "thought": "Wait for disk rename."},
+                {"action": "key", "text": "ctrl+q", "thought": "Close Thunar."},
+            ]
+        if matched_id == "files_008":
+            return cls._launch_command("thunar /root", "Open Thunar for File menu create folder") + [
+                {"action": "wait", "duration": 1.5, "thought": "Wait for Thunar window."},
+                {"action": "click", "coordinate": [25, 68], "thought": "Click hardcoded File menu pixel."},
+                {"action": "wait", "duration": 0.6, "thought": "Wait for File menu dropdown."},
+                {"action": "click", "coordinate": [147, 146], "thought": "Click hardcoded Create Folder... item."},
+                {"action": "wait", "duration": 0.7, "thought": "Wait for Create Folder dialog."},
+                {"action": "type", "text": "inbox", "thought": "Type folder name 'inbox'."},
+                {"action": "key", "text": "Return", "thought": "Confirm folder creation."},
+                {"action": "wait", "duration": 0.7, "thought": "Wait for disk write."},
+                {"action": "key", "text": "ctrl+q", "thought": "Close Thunar."},
             ]
 
         if matched_id == "browser_001":
@@ -185,8 +249,14 @@ class ScriptedReplayAgent:
             return "edit_005"
         if re.search(r"\bdraft[^\s\.]*\.txt\b", low):
             return "edit_006"
+        if re.search(r"\bsummary[^\s\.]*\.md\b", low):
+            return "edit_007"
 
         # Files: check specific move/copy ops BEFORE folder/directory creation!
+        if re.search(r"\brename_me[^\s\.]*\.txt\b", low):
+            return "files_007"
+        if re.search(r"\binbox[^\s\/']*", low):
+            return "files_008"
         if re.search(r"\bmove\b.*\ba[^\s\.]*\.txt\b", low):
             return "files_002"
         if re.search(r"\b(?:create.*folder|new\s+folder|mkdir)\b.*\breports", low):

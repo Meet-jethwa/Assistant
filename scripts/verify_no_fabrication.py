@@ -209,6 +209,17 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
         if len(l_rows) != 5 or len(c_rows) != 5:
             errors.append(f"Learning benchmark CSVs must contain exactly 5 rounds (found {len(l_rows)} and {len(c_rows)})")
 
+    # 5b. Check standalone policy unit test summary if present
+    policy_json = RESULTS_DIR / "policy_unit_tests.json"
+    if policy_json.exists() and summary_text and target_readme.exists():
+        import json
+        p_data = json.loads(policy_json.read_text(encoding="utf-8"))
+        p_rate_str = f"**{p_data['pass_rate']:.1f}%**"
+        if p_rate_str not in summary_text:
+            errors.append(f"summary.md missing policy unit test rate {p_rate_str}")
+        if p_rate_str not in target_readme.read_text(encoding="utf-8"):
+            errors.append(f"README results block missing policy unit test rate {p_rate_str}")
+
     # Output results
     if errors:
         print(f"\n[FAIL] Integrity verification FAILED with {len(errors)} error(s):", file=sys.stderr)

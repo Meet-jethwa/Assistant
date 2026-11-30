@@ -76,6 +76,9 @@ class SemanticSkillAgent:
         if t_id == "edit_006":
             suffix = _extract(r"draft([^\s\.]*)\.txt")
             return editor.build_open_and_type_skill(f"/root/draft{suffix}.txt", "final version\n")
+        if t_id == "edit_007":
+            suffix = _extract(r"summary([^\s\.]*)\.md")
+            return editor.build_untitled_type_save_as_skill(f"/root/summary{suffix}.md", "quarterly summary ready\n")
         if t_id == "files_001":
             suffix = _extract(r"reports([^\s\/']*)")
             return files.build_create_folder_skill(f"/root/reports{suffix}")
@@ -96,6 +99,12 @@ class SemanticSkillAgent:
         if t_id == "files_006":
             suffix = _extract(r"project([^\s\.]*)\.tar")
             return files.build_copy_file_skill(f"/root/project{suffix}.tar", f"/root/project_copy{suffix}.tar")
+        if t_id == "files_007":
+            suffix = _extract(r"renamed([^\s\.]*)\.txt") or _extract(r"rename_me([^\s\.]*)\.txt")
+            return files.build_rename_file_skill(f"/root/rename_me{suffix}.txt", f"renamed{suffix}.txt")
+        if t_id == "files_008":
+            suffix = _extract(r"inbox([^\s\/']*)")
+            return files.build_menu_create_folder_skill(f"/root/inbox{suffix}")
         if t_id == "browser_001":
             suffix = _extract(r"title([^\s\.]*)\.txt")
             return browser.build_fetch_page_skill("http://127.0.0.1:8080/test1.html", f"/root/title{suffix}.txt", r"<title>(.*?)</title>")
@@ -180,7 +189,24 @@ class SemanticSkillAgent:
             suffix = m.group(1) if m else ""
             return editor.build_open_and_type_skill(f"/root/draft{suffix}.txt", "final version\n")
 
+        # edit_007: summary.md (untitled Save As)
+        if re.search(r"\bsummary([^\s\.]*)\.md\b", prompt, re.IGNORECASE):
+            m = re.search(r"summary([^\s\.]*)\.md", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
+            return editor.build_untitled_type_save_as_skill(f"/root/summary{suffix}.md", "quarterly summary ready\n")
+
         # 2. File tasks - Specific file operations MUST be evaluated before folder creation!
+        # files_007: Rename rename_me{suffix}.txt to renamed{suffix}.txt
+        if re.search(r"\brename_me([^\s\.]*)\.txt\b", prompt, re.IGNORECASE):
+            m = re.search(r"rename_me([^\s\.]*)\.txt", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
+            return files.build_rename_file_skill(f"/root/rename_me{suffix}.txt", f"renamed{suffix}.txt")
+
+        # files_008: Use File menu to create inbox{suffix}
+        if re.search(r"\binbox([^\s\/']*)", prompt, re.IGNORECASE):
+            m = re.search(r"inbox([^\s\/']*)", prompt, re.IGNORECASE)
+            suffix = m.group(1) if m else ""
+            return files.build_menu_create_folder_skill(f"/root/inbox{suffix}")
         # files_002: Move a{suffix}.txt into reports{suffix}/
         if re.search(r"\bmove\b.*?\ba([^\s\.]*)\.txt\b.*?\breports", prompt, re.IGNORECASE):
             m = re.search(r"\ba([^\s\.]*)\.txt\b", prompt, re.IGNORECASE)

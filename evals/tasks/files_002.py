@@ -1,5 +1,5 @@
 """
-files_002.py — Task: Move /root/a{suffix}.txt into /root/reports{suffix}/.
+files_002.py — Task: Move /root/a{suffix}.txt into /root/reports{suffix}/ via Thunar GUI.
 App: file_manager
 """
 from pathlib import Path
@@ -7,8 +7,8 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_002"
 app = "file_manager"
-gui = False
-prompt_template = "Move /root/a{suffix}.txt into the folder /root/reports{suffix}/."
+gui = True
+prompt_template = "Open file manager and move /root/a{suffix}.txt into the folder /root/reports{suffix}/."
 
 
 def get_prompt(ctx=None) -> str:
@@ -34,4 +34,4 @@ def check(ctx=None) -> bool:
     suffix = get_suffix(ctx)
     dest = Path(f"/root/reports{suffix}/a{suffix}.txt")
     src = Path(f"/root/a{suffix}.txt")
-    return dest.exists() and not src.exists()
+    return dest.exists() and not src.exists() and dest.read_text(encoding="utf-8") == "file a payload\n"

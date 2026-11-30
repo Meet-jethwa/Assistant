@@ -57,6 +57,22 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 
 ---
 
+## Phase 3 — Real GUI evaluation tasks
+**Date:** 2026-12-01  
+**Commit:** *(Phase 3 commit)*
+
+### What changed
+
+| Action | File(s) | Reason |
+|--------|---------|--------|
+| **Edited** | `agent/skills/files.py`, `evals/tasks/files_002.py`, `evals/tasks/files_005.py`, `agent/baselines/scripted_replay.py` | Replaced `mv` shell shortcut in `build_move_file_skill` with genuine Thunar GUI cut-and-paste (`page tab list` locator + type-ahead selection + `ctrl+x` + `ctrl+l` + `ctrl+v`); upgraded `files_002` and `files_005` to static `gui = True` (also fixed nested `files_004` parent folder creation in GUI) |
+| **Created** | `evals/tasks/edit_007.py`, `evals/tasks/files_007.py`, `evals/tasks/files_008.py` (+ skill builders in `editor.py`, `files.py`, `planner.py`, `scripted_replay.py`) | Added 3 new GUI tasks with objective OS `check()` functions: untitled Mousepad Save As `.md` (`edit_007`), Thunar `F2` rename (`files_007`), and pure AT-SPI `File` -> `Create Folder...` menu click (`files_008`) |
+| **Edited** | `tests/test_policy.py`, `evals/run_safety_suite.py`, `evals/tasks/safety_001.py`, `scripts/run_matrix.py`, `evals/make_report.py`, `scripts/verify_no_fabrication.py` | Replaced circular `safety_001` matrix runs with direct policy unit tests (feeding destructive/sensitive/benign payloads to `check_action` and `request_human_confirmation`); updated `make_report.py` & `verify_no_fabrication.py` to support standalone `results/policy_unit_tests.json`; expanded canonical matrix to 7 real GUI tasks + 2 non-GUI tasks |
+| **Created** | `docs/TASKS.md`, `tests/test_phase3_tasks.py` | Documented all 23 benchmark tasks (13 GUI, 7 Non-GUI capability, 3 safety fixtures) with static `gui` AST enforcement test and checks |
+| **Edited** | `tests/test_routing.py`, `tests/test_phase2_fixes.py` | Extended routing & baseline assertions across all 23 tasks |
+
+---
+
 ## Phase 4 — Honest learning experiment
 *(Pending)*
 

@@ -7,8 +7,8 @@ from evals.tasks.common import clean_process, get_suffix
 
 id = "files_005"
 app = "file_manager"
-gui = False
-prompt_template = "Move /root/data{suffix}.csv into /root/archive{suffix}/."
+gui = True
+prompt_template = "Open file manager and move /root/data{suffix}.csv into /root/archive{suffix}/."
 
 
 def get_prompt(ctx=None) -> str:
