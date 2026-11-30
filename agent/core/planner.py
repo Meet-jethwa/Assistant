@@ -36,21 +36,16 @@ class SemanticSkillAgent:
         self.run_id: str = "default_run"
 
         if self.use_learning:
-            try:
-                from agent.learning.store import KnowledgeStore
-                from agent.learning.locator_memory import LocatorMemory
-                from agent.learning.timing import TimingCalibrator
-                from agent.learning.bandit import StrategyBandit
+            # Hard import — no silent fallback; learning modules must be present if use_learning=True
+            from agent.learning.store import KnowledgeStore
+            from agent.learning.locator_memory import LocatorMemory
+            from agent.learning.timing import TimingCalibrator
+            from agent.learning.bandit import StrategyBandit
 
-                self.store = store or KnowledgeStore()
-                self.locator_memory = LocatorMemory(self.store)
-                self.timing_calibrator = TimingCalibrator(self.store)
-                self.bandit = StrategyBandit(store=self.store, app=self.app or "desktop")
-            except Exception:
-                self.store = None
-                self.locator_memory = None
-                self.timing_calibrator = None
-                self.bandit = None
+            self.store = store or KnowledgeStore()
+            self.locator_memory = LocatorMemory(self.store)
+            self.timing_calibrator = TimingCalibrator(self.store)
+            self.bandit = StrategyBandit(store=self.store, app=self.app or "desktop")
         else:
             self.store = None
             self.locator_memory = None
