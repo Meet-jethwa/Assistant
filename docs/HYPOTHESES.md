@@ -1,0 +1,37 @@
+# Pre-Registered Empirical Hypotheses (`docs/HYPOTHESES.md`)
+
+> Written and committed to git **before** executing the Phase 4 learning experiment and Phase 5 `v0.4.0` full matrix rerun.
+> Results will be reported verbatim against these thresholds without post-hoc modification.
+
+---
+
+## Hypothesis 1 — Phase 4 Learning Experiment (Cold-Start Adaptation)
+
+**Pre-registered prior to running `agent/learning/experiment.py`:**
+
+- **Design:** 5 consecutive rounds under **`hostile`** perturbation, starting from an empty cold-start `KnowledgeStore` (`results/experiment_knowledge.json` unlinked before Round 1).
+- **Tasks (`5` GUI tasks with semantic multi-arm or AT-SPI menu locators):** `edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`
+- **Sample Size:** `4` repeats per task per round = **`20` runs per round** per condition (`100` Learning ON runs + `100` Control OFF runs = **`200` total runs**).
+- **Seeds:** Deterministic paired seeds (`base_seed = 1000 * r + 42`, `actual_seed = base_seed + rep * 17` for `r in 1..5`, `rep in 1..4`) shared identically between Agent C (Learning ON) and Control (Agent B, Learning OFF).
+- **Why multi-arm choices matter here:** In `edit_001`, `edit_002`, `edit_007`, and `files_001`, the resolver's first arm (`"semantic_click"`) searches AT-SPI/OCR for menu items inside collapsed GTK `File` menus, while `"shortcut"` executes a direct keyboard chord (`ctrl+s`, `ctrl+shift+s`, `ctrl+shift+n`). `files_008` has no shortcut fallback and exercises AT-SPI `LocatorMemory` directly (`File` -> `Create Folder...`).
+- **Pre-registered Decision Threshold:**
+  Learning demonstrates a measurable positive effect if **either**:
+  1. Agent C (Learning ON) success rate exceeds Control (Learning OFF) by **at least +10.0 percentage points** averaged across **Rounds 4–5**, **OR**
+  2. Agent C mean execution time drops by **at least 15.0%** relative to Control averaged across **Rounds 4–5** without lowering success rate.
+- **Null / Negative Criterion:** If neither threshold is met (or Control performs as well or better), the experiment must be reported honestly in `README.md` and `results/summary.md` as showing **no measurable learning effect** under the pre-registered criteria.
+
+---
+
+## Hypothesis 2 — Phase 5 Main Hostile-Perturbation Benchmark (`v0.4.0`)
+
+**Pre-registered prior to tagging `v0.4.0` and running `scripts/run_matrix.py`:**
+
+- **Statement:** Under **`hostile`** environment perturbation (randomized window movement/resizing, `0.8–2.8s` launch delay, `65%` asynchronous Zenity popups, theme/font changes, file suffixes), semantic agents **B** and **C** will substantially outperform fixed-coordinate **Baseline A** on real desktop GUI tasks (`gui = True`), where Baseline A collapses due to displaced window coordinates and un-dismissed modal popups.
+- **Tasks (`9` canonical matrix tasks):**
+  - **GUI Headline (`7` tasks, `gui = True`):** `edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008`
+  - **Non-GUI Separate (`2` tasks, `gui = False`):** `browser_001`, `files_003`
+  - **Policy Unit Tests (separate from matrix):** `evals/run_safety_suite.py` (`16` assertions) + `tests/test_policy.py`
+- **Sample Size & Seeds:** `3` base seeds (`42, 101, 2024`) $\times$ `5` repeats = **`15` runs per task** (`105` GUI runs + `30` Non-GUI runs = **`135` runs per configuration** across `6` sequential configurations `A/B/C x none/hostile` = **`810` matrix runs** under `eval_lock`).
+- **Pre-registered Success Criteria:**
+  1. Under `hostile`, Agent B and Agent C achieve **>= 85.0% GUI success rate** while Baseline A falls **<= 20.0% GUI success rate**.
+  2. Under `none`, all agents avoid `step_timeout` races on `edit_002` and `files_001` (>= 95% pass rate after Phase 2 fixes).

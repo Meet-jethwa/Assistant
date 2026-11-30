@@ -2,13 +2,14 @@
 experiment.py — 5-Round Learning Benchmark runner (Learning ON vs Control).
 
 Why this file exists:
-Measures empirical adaptation across 5 consecutive rounds under hostile perturbation.
-Each round:
-1. Generates new deterministic seeds.
-2. Runs the suite with Agent C (Learning ON) or Control (Learning OFF).
-3. Evaluates candidates through PromotionGate.
-4. Logs: round, success_rate, ci_low, ci_high, mean_steps, mean_seconds, active_items, retired_items.
-5. Saves results to results/by_round.csv (for learning) and results/control_by_round.csv (for control).
+Measures empirical adaptation across 5 consecutive rounds under hostile perturbation
+using identical deterministic seeds across both Learning ON (Agent C) and Control (Learning OFF).
+Each round executes >= 20 runs (e.g. 5 GUI tasks x 4 repeats = 20 runs/round; 100 per condition):
+1. Generates deterministic seeds per round/repeat (shared across both conditions).
+2. Runs the suite with Agent C (Learning ON) or Control (Learning OFF / Agent B).
+3. Evaluates candidate learned items through PromotionGate.
+4. Logs per-round metrics to results/by_round.csv and results/control_by_round.csv
+   and full per-run rows to results/experiment_learning_runs.csv / experiment_control_runs.csv.
 """
 
 import argparse
@@ -30,7 +31,15 @@ from evals.run_suite import load_task_module, run_single_eval_run
 from evals.stats import compute_mean_and_std, compute_wilson_score_interval
 
 
-def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list: List[str], repeats_per_task: int = 2) -> List[Dict]:
+DEFAULT_LEARNING_TASKS = "edit_001,edit_002,edit_007,files_001,files_008"
+
+
+def run_5_round_experiment(
+    learning_enabled: bool,
+    output_csv: Path,
+    tasks_list: List[str],
+    repeats_per_task: int = 4,
+) -> List[Dict]:
     """Executes 5 rounds of evaluation and updates knowledge store if learning_enabled."""
     exp_store_path = PROJECT_ROOT / "results" / "experiment_knowledge.json"
     if learning_enabled:
@@ -68,7 +77,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
     print(f"  STARTING 5-ROUND BENCHMARK: {mode_name}")
     print(f"  Tasks:   {len(task_mods)} ({', '.join(tasks_list)})")
     print("  Rounds:  5")
-    print(f"  Repeats: {repeats_per_task} per task/round")
+    print(f"  Repeats: {repeats_per_task} per task/round ({len(task_mods) * repeats_per_task} runs/round)")
     print("=" * 70)
 
     for r in range(1, 6):
@@ -86,6 +95,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
                     seed=base_seed,
                     repeat_idx=rep,
                 )
+                res["round"] = r
                 round_runs.append(res)
 
         total_runs = len(round_runs)
@@ -100,9 +110,7 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
 
         cumulative_runs.extend(round_runs)
         if learning_enabled:
-            # Reload fresh store from disk so recorded items from runs are reflected
             store = KnowledgeStore()
-            # Promote candidates if qualified across cumulative distinct seeds without false small-N CI retirement
             for item in store.list_items("candidate"):
                 item_runs = [x for x in cumulative_runs if x["app"] == item.app]
                 if not item_runs:
@@ -135,37 +143,60 @@ def run_5_round_experiment(learning_enabled: bool, output_csv: Path, tasks_list:
             f"Steps={m_step}, Time={m_sec}s | Active items={active_count}"
         )
 
-    # Write CSV
+    # Write round summary CSV
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     with open(output_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(round_records)
 
-    print(f"\n[Experiment] Completed 5 rounds. Data saved to: {output_csv}\n")
+    # Write raw per-run audit CSV alongside summary
+    raw_name = "experiment_learning_runs.csv" if learning_enabled else "experiment_control_runs.csv"
+    raw_csv = output_csv.parent / raw_name
+    if cumulative_runs:
+        raw_fields = list(cumulative_runs[0].keys())
+        with open(raw_csv, "w", newline="", encoding="utf-8") as rf:
+            rw = csv.DictWriter(rf, fieldnames=raw_fields)
+            rw.writeheader()
+            rw.writerows(cumulative_runs)
+
+    print(f"\n[Experiment] Completed 5 rounds. Data saved to: {output_csv} (raw: {raw_csv})\n")
     return round_records
 
 
 def main():
     parser = argparse.ArgumentParser(description="5-Round Learning Benchmark")
     parser.add_argument("--mode", choices=["learning", "control", "both"], default="both")
-    parser.add_argument("--repeats", type=int, default=2)
-    parser.add_argument("--tasks", default="edit_001,files_001,browser_001,safety_001")
+    parser.add_argument("--repeats", type=int, default=4)
+    parser.add_argument("--tasks", default=DEFAULT_LEARNING_TASKS)
     args = parser.parse_args()
 
     with eval_lock():
         results_dir = PROJECT_ROOT / "results"
-        task_list = [t.strip() for t in args.tasks.split(",")]
+        task_list = [t.strip() for t in args.tasks.split(",") if t.strip()]
+
+        if any(t.startswith(("browser_", "safety_002")) for t in task_list):
+            from evals import test_server
+            test_server.ensure_server_running()
 
         if args.mode in ("learning", "both"):
             learn_csv = results_dir / "by_round.csv"
-            run_5_round_experiment(learning_enabled=True, output_csv=learn_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+            run_5_round_experiment(
+                learning_enabled=True,
+                output_csv=learn_csv,
+                tasks_list=task_list,
+                repeats_per_task=args.repeats,
+            )
 
         if args.mode in ("control", "both"):
             ctrl_csv = results_dir / "control_by_round.csv"
-            run_5_round_experiment(learning_enabled=False, output_csv=ctrl_csv, tasks_list=task_list, repeats_per_task=args.repeats)
+            run_5_round_experiment(
+                learning_enabled=False,
+                output_csv=ctrl_csv,
+                tasks_list=task_list,
+                repeats_per_task=args.repeats,
+            )
 
 
 if __name__ == "__main__":
     main()
-

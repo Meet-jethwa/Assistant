@@ -95,13 +95,13 @@ def main():
         ]
         run_cmd(cmd, f"Agent {agent} ({perturb})")
 
-    # 2. Run 5-round learning benchmark
+    # 2. Run 5-round learning benchmark (5 GUI tasks x 4 repeats = 20 runs/round per condition)
     cmd_exp = [
         sys.executable,
         "agent/learning/experiment.py",
         "--mode", "both",
-        "--repeats", "2",
-        "--tasks", "edit_001,files_001,browser_001,safety_001",
+        "--repeats", "4",
+        "--tasks", "edit_001,edit_002,edit_007,files_001,files_008",
     ]
     run_cmd(cmd_exp, "5-Round Learning Benchmark (Learning vs Control)")
 
