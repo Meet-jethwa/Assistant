@@ -143,24 +143,23 @@ def run_5_round_experiment(
             f"Steps={m_step}, Time={m_sec}s | Active items={active_count}"
         )
 
-    # Write round summary CSV
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    with open(output_csv, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(round_records)
+        # Flush incrementally after every completed round
+        output_csv.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_csv, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(round_records)
 
-    # Write raw per-run audit CSV alongside summary
-    raw_name = "experiment_learning_runs.csv" if learning_enabled else "experiment_control_runs.csv"
-    raw_csv = output_csv.parent / raw_name
-    if cumulative_runs:
-        raw_fields = list(cumulative_runs[0].keys())
-        with open(raw_csv, "w", newline="", encoding="utf-8") as rf:
-            rw = csv.DictWriter(rf, fieldnames=raw_fields)
-            rw.writeheader()
-            rw.writerows(cumulative_runs)
+        raw_name = "experiment_learning_runs.csv" if learning_enabled else "experiment_control_runs.csv"
+        raw_csv = output_csv.parent / raw_name
+        if cumulative_runs:
+            raw_fields = list(cumulative_runs[0].keys())
+            with open(raw_csv, "w", newline="", encoding="utf-8") as rf:
+                rw = csv.DictWriter(rf, fieldnames=raw_fields)
+                rw.writeheader()
+                rw.writerows(cumulative_runs)
 
-    print(f"\n[Experiment] Completed 5 rounds. Data saved to: {output_csv} (raw: {raw_csv})\n")
+    print(f"\n[Experiment] Completed 5 rounds. Data saved to: {output_csv}\n")
     return round_records
 
 

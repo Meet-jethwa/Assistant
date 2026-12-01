@@ -51,15 +51,26 @@ def check_and_dismiss_popups() -> Optional[Dict[str, str]]:
 
     # Only walk AT-SPI uncached if wmctrl found a candidate modal window (or wmctrl is unavailable)
     tree = perception.get_ui_tree(use_cache=not has_candidate_popup if wmctrl_ok else True)
+    popup_wid = next(
+        (line.split()[0] for line in wmctrl_lines if any(k in line.lower() for k in _POPUP_TITLE_KEYWORDS) and line.split()),
+        "",
+    )
     for el in tree:
         role = el.get("role", "").lower()
         name = el.get("name", "").lower()
 
         if role in ["dialog", "alert", "window"] and any(t in name for t in _POPUP_TITLE_KEYWORDS):
+            parent_path = el.get("path", "")
             for child in tree:
                 c_role = child.get("role", "").lower()
                 c_name = child.get("name", "").lower()
+                c_path = child.get("path", "")
+                if parent_path and c_path and not c_path.startswith(parent_path):
+                    continue
                 if c_role in ["push button", "button"] and any(b in c_name for b in ALLOWED_DISMISS_BUTTONS):
+                    if popup_wid.startswith("0x"):
+                        subprocess.run(["wmctrl", "-i", "-a", popup_wid], env=env, capture_output=True, timeout=2)
+                        time.sleep(0.15)
                     bbox = child.get("bbox", [640, 400, 20, 20])
                     cx = bbox[0] + bbox[2] // 2
                     cy = bbox[1] + bbox[3] // 2
