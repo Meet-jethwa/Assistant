@@ -50,3 +50,38 @@ def test_verifier_fails_on_false_task_claims(tmp_path):
     tampered_file.write_text(tampered_text, encoding="utf-8")
 
     assert verify_integrity(tampered_file) is False
+
+
+def test_verifier_fails_on_tampered_csv_row(tmp_path):
+    """Verify that flipping one success value in a copied CSV dir fails integrity."""
+    import csv
+    import shutil
+    from scripts.verify_no_fabrication import RESULTS_DIR
+
+    tmp_results = tmp_path / "results"
+    tmp_results.mkdir(parents=True, exist_ok=True)
+    for fname in ("summary.md", "by_round.csv", "control_by_round.csv", "policy_unit_tests.json",
+                  "raw_a_none.csv", "raw_a_hostile.csv", "raw_b_none.csv",
+                  "raw_b_hostile.csv", "raw_c_none.csv", "raw_c_hostile.csv"):
+        src = RESULTS_DIR / fname
+        if src.exists():
+            shutil.copy2(src, tmp_results / fname)
+
+    # Flip one GUI row success boolean in raw_a_hostile.csv
+    target_csv = tmp_results / "raw_a_hostile.csv"
+    with open(target_csv, "r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+        fieldnames = list(rows[0].keys())
+    flipped = False
+    for r in rows:
+        if r.get("gui", "").strip().lower() in ("true", "1"):
+            r["success"] = "False" if r["success"].strip().lower() == "true" else "True"
+            flipped = True
+            break
+    assert flipped
+    with open(target_csv, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerows(rows)
+
+    assert verify_integrity(README_PATH, results_dir=tmp_results) is False

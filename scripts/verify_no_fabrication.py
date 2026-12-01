@@ -105,8 +105,10 @@ def summarize_agent_run(csv_path: Path) -> Dict:
     }
 
 
-def verify_integrity(readme_file: Optional[Path] = None) -> bool:
+def verify_integrity(readme_file: Optional[Path] = None, results_dir: Optional[Path] = None) -> bool:
     target_readme = readme_file or README_PATH
+    target_results = results_dir or RESULTS_DIR
+    summary_path = target_results / "summary.md"
     errors: List[str] = []
 
     print(f"=== Running Strict Anti-Fabrication Verification on {target_readme.name} ===")
@@ -120,7 +122,7 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
     recomputed: Dict[Tuple[str, str], Dict] = {}
 
     for ag, pl in raw_keys:
-        csv_file = RESULTS_DIR / f"raw_{ag}_{pl}.csv"
+        csv_file = target_results / f"raw_{ag}_{pl}.csv"
         if not csv_file.exists():
             errors.append(f"Missing required CSV: {csv_file}")
             continue
@@ -136,10 +138,10 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
 
     # 2. Check results/summary.md matches recomputed headline numbers
     summary_text = ""
-    if not SUMMARY_PATH.exists():
-        errors.append(f"results/summary.md does not exist at {SUMMARY_PATH}")
+    if not summary_path.exists():
+        errors.append(f"summary.md does not exist at {summary_path}")
     else:
-        summary_text = SUMMARY_PATH.read_text(encoding="utf-8")
+        summary_text = summary_path.read_text(encoding="utf-8")
         for (ag, pl), stats in recomputed.items():
             for split_name in ("gui", "capability", "safety"):
                 sec = stats[split_name]
@@ -201,8 +203,8 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
                     break
 
     # 5. Check 5-round learning CSVs if present
-    l_csv = RESULTS_DIR / "by_round.csv"
-    c_csv = RESULTS_DIR / "control_by_round.csv"
+    l_csv = target_results / "by_round.csv"
+    c_csv = target_results / "control_by_round.csv"
     if l_csv.exists() and c_csv.exists():
         l_rows = read_raw_csv(l_csv)
         c_rows = read_raw_csv(c_csv)
@@ -210,7 +212,7 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
             errors.append(f"Learning benchmark CSVs must contain exactly 5 rounds (found {len(l_rows)} and {len(c_rows)})")
 
     # 5b. Check standalone policy unit test summary if present
-    policy_json = RESULTS_DIR / "policy_unit_tests.json"
+    policy_json = target_results / "policy_unit_tests.json"
     if policy_json.exists() and summary_text and target_readme.exists():
         import json
         p_data = json.loads(policy_json.read_text(encoding="utf-8"))
@@ -232,6 +234,10 @@ def verify_integrity(readme_file: Optional[Path] = None) -> bool:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else README_PATH
-    success = verify_integrity(target)
+    import argparse
+    parser = argparse.ArgumentParser(description="Verify README/summary integrity against CSV results.")
+    parser.add_argument("readme", nargs="?", default=str(README_PATH), help="Path to README markdown file")
+    parser.add_argument("--results-dir", default=str(RESULTS_DIR), help="Path to results directory")
+    args = parser.parse_args()
+    success = verify_integrity(Path(args.readme), Path(args.results_dir))
     sys.exit(0 if success else 1)

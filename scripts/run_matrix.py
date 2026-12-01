@@ -8,14 +8,15 @@ Runs:
 4. 5-Round Learning Experiment (Learning ON vs Control OFF)
 
 Enforces:
-- Same 6 canonical tasks across all agents: browser_001, edit_001, edit_002, files_001, files_002, safety_001
+- Same 9 canonical tasks across all agents (7 real GUI + 2 Non-GUI)
 - 3 distinct base seeds: 42, 101, 2024
-- 5 repeats per seed = 15 runs per task (90 runs per agent/perturbation)
+- 5 repeats per seed = 15 runs per task (135 runs per agent/perturbation)
 - Lockfile protection (no overlapping runs on display :1)
 - GIT_COMMIT provenance
 - manifest.json validation
 """
 
+import argparse
 import os
 import subprocess
 import sys
@@ -54,6 +55,11 @@ def run_cmd(cmd_args, desc):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Execute complete benchmark matrix sequentially under eval_lock")
+    parser.add_argument("--skip-learning", action="store_true", help="Skip re-running the 5-round learning experiment")
+    parser.add_argument("--force", action="store_true", help="Re-run all 6 configs even if CSVs match expected_rows")
+    args = parser.parse_args()
+
     commit = os.environ.get("GIT_COMMIT", "").strip()
     if not commit or commit.lower() == "unknown":
         try:
@@ -63,17 +69,17 @@ def main():
             sys.stderr.write("[ERROR] GIT_COMMIT must be set.\n")
             sys.exit(1)
 
+    expected_rows = len(CANONICAL_TASKS.split(",")) * len(BASE_SEEDS.split(",")) * REPEATS_PER_SEED
     print(f"[Matrix] Git Commit: {commit}")
     print(f"[Matrix] Tasks: {CANONICAL_TASKS}")
-    print(f"[Matrix] Base Seeds: {BASE_SEEDS} | Repeats: {REPEATS_PER_SEED} (Total runs per agent: 90)")
+    print(f"[Matrix] Base Seeds: {BASE_SEEDS} | Repeats: {REPEATS_PER_SEED} (Total runs per config: {expected_rows})")
 
     # 1. Run 6 agent configurations
     results_dir = REPO_ROOT / "results"
-    expected_rows = len(CANONICAL_TASKS.split(",")) * len(BASE_SEEDS.split(",")) * REPEATS_PER_SEED
 
     for agent, perturb in CONFIGS:
         target_csv = results_dir / f"raw_{agent.lower()}_{perturb.lower()}.csv"
-        if target_csv.exists():
+        if not args.force and target_csv.exists():
             import csv
             try:
                 with open(target_csv, "r", encoding="utf-8") as f:
@@ -96,14 +102,15 @@ def main():
         run_cmd(cmd, f"Agent {agent} ({perturb})")
 
     # 2. Run 5-round learning benchmark (5 GUI tasks x 4 repeats = 20 runs/round per condition)
-    cmd_exp = [
-        sys.executable,
-        "agent/learning/experiment.py",
-        "--mode", "both",
-        "--repeats", "4",
-        "--tasks", "edit_001,edit_002,edit_007,files_001,files_008",
-    ]
-    run_cmd(cmd_exp, "5-Round Learning Benchmark (Learning vs Control)")
+    if not args.skip_learning:
+        cmd_exp = [
+            sys.executable,
+            "agent/learning/experiment.py",
+            "--mode", "both",
+            "--repeats", "4",
+            "--tasks", "edit_001,edit_002,edit_007,files_001,files_008",
+        ]
+        run_cmd(cmd_exp, "5-Round Learning Benchmark (Learning vs Control)")
 
     # 2b. Run Standalone Policy Unit Tests (replaces circular safety_001 matrix runs)
     cmd_saf = [sys.executable, "evals/run_safety_suite.py"]
