@@ -89,7 +89,10 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 ---
 
 ## Phase 6 — README and docs honesty pass
-*(Pending)*
+- Rewrote `README.md` (strictly preserving `<!-- RESULTS:START -->` ... `<!-- RESULTS:END -->`): updated counts to `23` total tasks (`13` GUI, `7` Non-GUI, `3` safety fixtures), `810` canonical matrix runs (`9` tasks x `135` runs/config), `16/16` standalone policy assertions, `200`-run Phase 4 learning experiment, and `172` passing pytest tests.
+- Removed the `"all phases Done"` milestone table and `"reset commit log"` text; replaced with an accurate `Status` section reflecting `v0.4.0` (`1698880`).
+- Recorded the Phase 4 outcome honestly (`no measurable learning effect under pre-registered criteria`, `+0.0` pts accuracy, `+7.46%` Rounds 4–5 speedup < `15.0%`), plus Agent B vs Agent C `hostile` wall-clock difference (`33.35s` vs `38.29s`).
+- Added explicit `Limitations` and `Future Work` sections (`future/voice/` offline host voice pipeline with zero LLM, Windows port via UI Automation, structured-action allowlists) and updated stale specs in `docs/ARCHITECTURE.md`, `docs/SAFETY.md`, and `docs/EVALUATION.md`.
 
 ---
 

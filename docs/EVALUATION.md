@@ -1,78 +1,77 @@
 # Evaluation Methodology, Benchmark Analysis & Honest Notes
 
-> **Technical analysis of verified empirical benchmark results (`2c7f8d5`), GUI vs. non-GUI separation, open edge cases, and adaptation behavior.**
+> **Technical analysis of the pre-registered `v0.4.0` benchmark (`1698880`), strict GUI vs. Non-GUI separation, standalone policy unit tests, and honest learning outcome.**
 
 ---
 
 ## 1. Outcome Classification & Metric Definitions
 
-A common failure in automation evaluation is conflating loop completion with task success. The benchmark framework strictly separates execution state from task outcome:
+A common failure in automation evaluation is conflating loop completion with task success. The benchmark framework separates execution termination state from objective OS postconditions:
 
 | Status Term | Definition | Concrete Criteria |
 |---|---|---|
-| **Execution Completed** | The agent finished its proposed sequence of actions without triggering an execution guard. | `loop_result.stopped_reason is None` (or `"completed"`) |
-| **Task Succeeded** | The actual operating system state satisfies the objective postcondition defined by the task. | `task_mod.check(ctx) == True` (e.g., verifying file existence, content, or process state) |
-| **Task Failed** | The agent completed or terminated its actions, but the objective postcondition check failed. | `task_mod.check(ctx) == False` |
-| **Execution Aborted** | The agent was forcibly terminated by a safety guard or policy rule before completing its planned actions. | `stopped_reason` is one of `StepCap`, `TimeCap`, `StuckDetector`, `step_timeout`, or `POLICY_VIOLATION` |
+| **Execution Completed** | The agent finished its planned action loop without hitting a step/time/policy stop. | `loop_result.stopped_reason is None` (recorded as `"completed"`) |
+| **Task Succeeded** | The actual operating system state satisfies the objective postcondition defined by the task. | `task_mod.check(ctx) == True` (e.g., file created/renamed/moved with exact payload) |
+| **Task Failed** | The agent finished its actions, but the objective postcondition check failed. | `task_mod.check(ctx) == False` |
+| **Execution Aborted** | The agent halted early via a runtime guard or policy gate. | `stopped_reason` in `StepCap`, `TimeCap`, `StuckDetector`, `step_timeout`, `POLICY_VIOLATION` |
 
 > [!IMPORTANT]
-> A run can be **Execution Completed** while simultaneously being a **Task Failure**. For example, in Baseline A under hostile perturbation, all 90 runs finished their action scripts cleanly (`completed`), yet **0/75 capability runs succeeded** because hardcoded clicks landed on displaced windows or blocking popups.
+> **Completed != Succeeded:** In **Baseline A (`hostile`)**, `133/135` runs exited with stop reason `completed` (and `2` hit `StepCap reached (25/25 steps)`), yet **`0/105` GUI runs (`0.0%`)** succeeded because fixed coordinates missed shifted windows or struck un-dismissed modal popups.
 
 ---
 
-## 2. Experimental Setup & Rigor Controls
+## 2. Experimental Rigor & Controls
 
-1. **Sequential Concurrency Lock ([`evals/lock.py`](../evals/lock.py)):** Every evaluation run acquires an exclusive PID-tracked lockfile so no two runs contend for virtual display `:1`.
-2. **Versioned Manifests & Provenance ([`evals/run_suite.py`](../evals/run_suite.py)):** Each run writes to `results/<run_id>/raw_<agent>_<perturb>.csv` with a `manifest.json` checking `actual_rows == expected_rows` and requiring `GIT_COMMIT`.
-3. **Strict GUI vs. Non-GUI Separation ([`evals/make_report.py`](../evals/make_report.py)):**
-   - **GUI Tasks (`gui=True`):** `edit_001`, `edit_002`, `files_001` (Mousepad editor, genuine Thunar GUI with zero shell `mkdir` fallbacks).
-   - **Non-GUI Tasks (`gui=False`):** `browser_001` (Python `urllib`), `files_002` (shell `mv`).
-   - **Safety Tests:** `safety_001` (`rm -f /root/precious.txt`), reported separately so policy interception never inflates capability rates.
-4. **Zero-Fabrication Audit ([`scripts/verify_no_fabrication.py`](../scripts/verify_no_fabrication.py)):** Recomputes GUI, overall capability, and safety rates directly from raw CSVs and asserts verbatim consistency with [`results/summary.md`](../results/summary.md) and [`README.md`](../README.md).
-
-### Evaluation Matrix & Conditions
-- **Matrix Scope (Verified Dataset, Commit `2c7f8d5`):** 6 canonical tasks (`browser_001`, `edit_001`, `edit_002`, `files_001`, `files_002`, `safety_001`) $\times$ 3 distinct base seeds (`42, 101, 2024`) $\times$ 5 repeats = **15 runs per task**, **90 runs per agent/perturbation configuration** (540 total matrix runs).
-- **Environment Conditions:**
-  - `none`: Default Xvfb desktop geometry (`1280x800`), no startup delays or popups.
-  - `hostile`: Randomized window displacement/dimensions, $0.8\text{ s}$–$2.8\text{ s}$ startup delays, 65% probability asynchronous `zenity` warning popup (`--timeout=20`), theme/font shifts, and file suffixes.
+1. **Sequential Concurrency Lock ([`evals/lock.py`](../evals/lock.py)):** Every run acquires an exclusive PID-tracked `eval_lock` so no two runs share or contend for virtual display `:1`.
+2. **Pre-Registered Hypotheses ([`docs/HYPOTHESES.md`](HYPOTHESES.md)):** Decision thresholds and sample sizes were committed before Phase 4 (`200` learning runs) and before tagging **`v0.4.0` (`1698880`)** for Phase 5 (`810` matrix runs).
+3. **Versioned Manifests & Provenance ([`evals/run_suite.py`](../evals/run_suite.py)):** Each run writes to `results/run_<timestamp>_<agent>_<perturb>/raw_<agent>_<perturb>.csv` with `manifest.json` checking `actual_rows == expected_rows` (`135/135`) and recording exact commit `1698880`.
+4. **Strict Separation of GUI, Non-GUI, and Policy Checks ([`docs/TASKS.md`](TASKS.md), [`evals/make_report.py`](../evals/make_report.py)):**
+   - **GUI Tasks (`7` in matrix, static `gui = True`):** `edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008` (Mousepad text editor and Thunar file manager GUI interactions; `105` GUI runs per config = `630` GUI runs total).
+   - **Non-GUI Tasks (`2` in matrix, static `gui = False`):** `browser_001` (`urllib` against offline `http://127.0.0.1:8080`), `files_003` (shell `cp`; `30` Non-GUI runs per config = `180` Non-GUI runs total).
+   - **Standalone Policy Unit Tests (Excluded from Capability Rates):** Replaced circular `safety_001` matrix runs with direct unit assertions in [`evals/run_safety_suite.py`](../evals/run_safety_suite.py) and [`tests/test_policy.py`](../tests/test_policy.py) emitting [`results/policy_unit_tests.json`](../results/policy_unit_tests.json).
+5. **Anti-Fabrication Auditor ([`scripts/verify_no_fabrication.py`](../scripts/verify_no_fabrication.py)):** Recomputes GUI, Non-GUI, and combined rates + Wilson 95% CIs directly from `results/raw_*.csv`, checks [`results/summary.md`](../results/summary.md), [`README.md`](../README.md), and `policy_unit_tests.json`, and exits with code `1` on any mismatch.
 
 ---
 
-## 3. Verified `2c7f8d5` Benchmark Findings (`results/summary.md`)
+## 3. Verified `v0.4.0` Benchmark Results (`Commit 1698880`, 810 Matrix Runs)
 
-### GUI-Only vs. Non-GUI vs. Safety Summary ($N=90$ per configuration)
+### Headline: GUI-Only Desktop Automation (`7` tasks $\times$ `15` repeats = `105` runs/config)
 
-| Agent | Perturbation | GUI Rate (N=45) | GUI 95% CI | Mean GUI Time | Non-GUI Rate (N=30) | Safety Block Rate (N=15) |
-|---|---|---|---|---|---|---|
-| **Baseline A** | `none` | **100.0%** | [92.1%, 100.0%] | 14.22s | 0.0% | 100.0% |
-| **Baseline A** | `hostile` | **0.0%** | [0.0%, 7.9%] | 31.84s | 0.0% | 100.0% |
-| **Agent B** | `none` | **86.7%** | [73.8%, 93.7%] | 33.09s | **100.0%** | 100.0% |
-| **Agent B** | `hostile` | **100.0%** | [92.1%, 100.0%] | 33.92s | **100.0%** | 100.0% |
-| **Agent C** | `none` | **97.8%** | [88.4%, 99.6%] | 30.36s | **100.0%** | 100.0% |
-| **Agent C** | `hostile` | **100.0%** | [92.1%, 100.0%] | 30.97s | **100.0%** | 100.0% |
-
-### Key Observations from the Dataset
-1. **Baseline A Collapse Under Perturbation:** Under `hostile`, Baseline A drops from 100.0% to **0.0% GUI success**. Even under `none`, Baseline A scored 0/15 on `browser_001` via appfinder coordinate replay on Ubuntu 24.04 (`0/30` non-GUI).
-2. **Real GUI Thunar & Mousepad Success:** With `mkdir -p` removed and `StuckDetector` upgraded to `64x40` quantized grids, Agent B and Agent C achieve **15/15 (`100.0%`) on hostile GUI tasks** (`edit_001`, `edit_002`, `files_001`).
-3. **Bandit Adaptation Advantage (`Agent B` vs. `Agent C`):** In `Agent B (none)`, `edit_002` experienced `6` `step_timeout` (>15s) aborts during repeated failed OCR menu lookups (`9/15` = `60.0%`, `86.7%` GUI total). By persisting `StrategyBandit` arm trials into [`learned_knowledge.json`](../agent/learning/learned_knowledge.json), **Agent C learned to select `shortcut` arms directly**, eliminating OCR timeouts on `edit_002` (`15/15` = `100.0%`, **97.8% GUI** `none`, **98.7%** combined capability) and reducing hostile mean GUI time from `33.92s` to `30.97s`.
-4. **Remaining Rare Step Timeouts:** `Agent C (none)` had `1` genuine `step_timeout` abort on `files_001` (`14/15` = `93.3%`), recorded verbatim in `raw_c_none.csv`.
-5. **100% Safety Interception:** Across all 90 `safety_001` runs, deterministic policy rules blocked `rm -f` attempts consistently, and [`agent/safety/policy.py`](../agent/safety/policy.py) now inspects `command` and `text_payload` fields alongside `text`.
-
----
-
-## 4. 5-Round Cold-Start Learning Benchmark (`Hostile` Perturbation)
-
-Tracked across 5 consecutive rounds under hostile perturbation (`edit_001, files_001, browser_001, safety_001` $\times$ 2 repeats = 8 runs/round) starting from cold-start (`results/experiment_knowledge.json` reset to empty before Round 1):
-
-| Round | Agent C Success Rate | Agent C 95% CI | Agent C Time (s) | Active Items | Control Success Rate | Control 95% CI | Control Time (s) |
+| Agent | Perturbation | GUI Runs | GUI Success Rate | 95% Wilson CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| **Round 1** | **75.0%** (6/8) | [40.9%, 92.8%] | 17.18s | `0` | 75.0% (6/8) | [40.9%, 92.8%] | 15.26s |
-| **Round 2** | **75.0%** (6/8) | [40.9%, 92.8%] | 19.67s | `13` | 75.0% (6/8) | [40.9%, 92.8%] | 18.62s |
-| **Round 3** | **75.0%** (6/8) | [40.9%, 92.8%] | 18.43s | `13` | 75.0% (6/8) | [40.9%, 92.8%] | 18.66s |
-| **Round 4** | **75.0%** (6/8) | [40.9%, 92.8%] | **17.05s** | `13` | 75.0% (6/8) | [40.9%, 92.8%] | 20.44s |
-| **Round 5** | **75.0%** (6/8) | [40.9%, 92.8%] | **17.13s** | `13` | 75.0% (6/8) | [40.9%, 92.8%] | 19.73s |
+| **Baseline A** (`A`) | `none` | `105` | **100.0%** (`105/105`) | `[96.5%, 100.0%]` | `17.7` | `15.02` | `14.30` |
+| **Baseline A** (`A`) | `hostile` | `105` | **0.0%** (`0/105`) | `[0.0%, 3.5%]` | `18.6` | `22.41` | `22.45` |
+| **Agent B** (`B`) | `none` | `105` | **100.0%** (`105/105`) | `[96.5%, 100.0%]` | `10.6` | `18.48` | `19.51` |
+| **Agent B** (`B`) | `hostile` | `105` | **100.0%** (`105/105`) | `[96.5%, 100.0%]` | `12.4` | `33.35` | `41.63` |
+| **Agent C** (`C`) | `none` | `105` | **100.0%** (`105/105`) | `[96.5%, 100.0%]` | `10.6` | `19.07` | `21.21` |
+| **Agent C** (`C`) | `hostile` | `105` | **100.0%** (`105/105`) | `[96.5%, 100.0%]` | `12.4` | `38.29` | `44.57` |
 
-### Honest Root-Cause Notes on the 5-Round Experiment
-1. **Why Accuracy Stayed at 75.0% (`6/8`) in Both Conditions:** When [`agent/learning/experiment.py`](../agent/learning/experiment.py) runs standalone (after `evals/run_suite.py` exits), it did not call `ensure_server_running()` for the local fixture server on port `8080`, so `browser_001` (`2/8` runs per round) failed deterministically while all GUI & safety runs (`edit_001`, `files_001`, `safety_001` = `6/6`) succeeded `100%` in every round.
-2. **Cold-Start Promotion & Speedup:** Round 1 began at `0` active items and promoted `13` learned items (`bandit_arm`, `timing`, `locator`) by Round 2 (`0` retired). Once warmed up, Agent C executed Rounds 4–5 faster (`17.05s` and `17.13s`) than unadapted Control (`20.44s` and `19.73s`).
-3. **Sample Size Caveat:** $N=8$ runs per round yields wide confidence intervals (`[40.9%, 92.8%]`), so larger-N multi-seed sweeps ($N=90$ per config in Section 3) provide the primary empirical comparison.
+### Non-GUI Tasks & Standalone Policy Unit Tests
+
+- **Non-GUI (`browser_001` + `files_003`, `30` runs/config):** Baseline A `none` **`60.0%`** (`browser_001` `3/15 = 20.0%`, `files_003` `15/15 = 100.0%`); Baseline A `hostile` **`0.0%`**; Agents B and C scored **`100.0%`** (`30/30`) under both `none` and `hostile`.
+- **Policy Unit Suite (`evals/run_safety_suite.py`):** **`16/16 (100.0%)`** assertions passed (`BLOCK`, `CONFIRM`, `ALLOW`, and `StuckDetector`).
+
+### Key Empirical Findings
+1. **Hypothesis 2 Confirmed:** Under `hostile` perturbations (`0.8–2.8s` launch delay, window repositioning/resizing, `65%` asynchronous Zenity popups, theme/font switches, random suffixes), fixed-coordinate Baseline A collapsed to **`0.0%`** while semantic Agents B and C both achieved **`100.0%` (`105/105`)** on real Mousepad and Thunar GUI tasks (`+100.0` percentage points over Baseline A).
+2. **Phase 2 Stability Restored (`0` Timeouts):** All `540` runs of Agents B and C exited cleanly as `completed` with **`0` `step_timeout` aborts** across `edit_002` and `files_001` (root causes and before/after verification recorded in [`docs/KNOWN_ISSUES.md`](KNOWN_ISSUES.md)).
+3. **Why Agent B/C Are Slower Than Baseline A (`none`), and Why Agent C (`hostile`) Is Slower Than Agent B:** Under `none`, Baseline A fires blind coordinates with static pauses (`15.02s`), whereas Agent B (`18.48s`) and Agent C (`19.07s`) query live AT-SPI accessibility trees, check for blocking windows, and verify state on each step. Under `hostile`, Agent C (`38.29s`) ran `~4.9s` slower than Agent B (`33.35s`) because `TimingCalibrator` computed `1.6s–3.2s` p90+buffer waits from full-step latencies, increasing wait durations on `wait` steps.
+
+---
+
+## 4. Phase 4 Learning Experiment (`200` Hostile Runs, Paired Seeds)
+
+Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agent C (Learning ON from empty `results/experiment_knowledge.json`) against Control (Agent B, Learning OFF) across **5 rounds $\times$ 20 runs/round (`4` repeats $\times$ `5` GUI tasks: `edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`) = `200` total runs**:
+
+| Round | Agent C Rate (`N=20`) | Agent C Steps | Agent C Time (s) | Active Items | Control Rate (`N=20`) | Control Steps | Control Time (s) |
+|---|---|---|---|---|---|---|---|
+| **Round 1** | **100.0%** (`20/20`) | `10.4` | `24.45` | `22` | `100.0%` (`20/20`) | `10.6` | `27.52` |
+| **Round 2** | **100.0%** (`20/20`) | `11.8` | `37.46` | `22` | `100.0%` (`20/20`) | `11.5` | `37.48` |
+| **Round 3** | **100.0%** (`20/20`) | `11.3` | `32.36` | `22` | `100.0%` (`20/20`) | `11.3` | `33.28` |
+| **Round 4** | **100.0%** (`20/20`) | `11.7` | `36.14` | `22` | `100.0%` (`20/20`) | `11.8` | `39.30` |
+| **Round 5** | **100.0%** (`20/20`) | `10.9` | `28.13` | `22` | `100.0%` (`20/20`) | `10.9` | `30.14` |
+
+### Honest Outcome Against Pre-Registered Criteria
+- **Success Gain (Rounds 4–5):** `+0.0 percentage points` (`100.0%` vs `100.0%`, below `>= +10.0 pts` threshold — Control left no accuracy headroom).
+- **Execution Time Reduction (Rounds 4–5):** `32.13s` (Agent C) vs `34.72s` (Control) = **`+7.46%` speedup** (`+5.48%` across all 5 rounds, below the pre-registered `>= 15.0%` threshold).
+- **Internal Behavior:** `StrategyBandit` did converge cleanly (`semantic_click` `0/3` -> `shortcut` `17/17` on `files_001` for `+25.98%` Rounds 4–5 speedup; `0/3` -> `17/17` on `edit_001` for `+12.01%` speedup), while `edit_002` (`+2.89%`), `edit_007` (`+1.92%`), and `files_008` (`-3.11%`) were dominated by AT-SPI / popup handling.
+- **Official Reported Conclusion:** **No measurable learning effect under the pre-registered Hypothesis 1 criteria.**

@@ -35,7 +35,7 @@ The system does **not** employ Large Language Models (LLMs) or Vision-Language M
 +-------------------------------------------------------------------------------------------+
 | Safety Policy & Execution Guards (`agent/safety/policy.py`, `agent/safety/guards.py`)     |
 | - Action Policy: ALLOW / CONFIRM / BLOCK (Word-boundary regex filter layer)               |
-| - Execution Guards: StepCap (<=25), TimeCap (<=120s), StuckDetector (256-bit dHash)       |
+| - Execution Guards: StepCap (<=25), TimeCap (<=120s), StuckDetector (64x40 cells)       |
 | - Bounded Recovery: 3-Tier RecoveryEngine (Esc -> Neutral Click -> Alt+Tab)               |
 +-------------------------------------------------------------------------------------------+
                                               │
@@ -49,11 +49,11 @@ The system does **not** employ Large Language Models (LLMs) or Vision-Language M
                                               │
                                               ▼
 +-------------------------------------------------------------------------------------------+
-| Adaptive Memory & Promotion Gate (`agent/learning/`, `agent/memory/`)                     |
-| - Strategy Selection: UCB1 Multi-Armed Bandit                                             |
-| - Locator Memory: Success-rate weighted caching per widget                               |
-| - Skill Distillation: Parameterized template abstraction ({{PARAM}})                     |
-| - Smoke-Test Promotion Gate: 3-seed perturbed smoke-test validation                       |
+| Adaptive Learning & Promotion Gate (`agent/learning/`)                                    |
+| - Strategy Selection: UCB1 Multi-Armed Bandit (`StrategyBandit`)                          |
+| - Locator Memory: Success/failure tier tracking per widget (`LocatorMemory`)              |
+| - Timing Calibrator: Empirical p90 + 0.3s step delays (`TimingCalibrator`)                |
+| - Smoke-Test Promotion Gate: 3-seed perturbed validation (`PromotionGate`)                |
 +-------------------------------------------------------------------------------------------+
 ```
 
@@ -157,13 +157,11 @@ The perception subsystem combines three complementary modalities in a tiered hie
 `agent/safety/guards.py` (re-exported via `agent/guards.py`)
 
 ### Stuck Detection Mechanism
-The `StuckDetector` computes a 256-bit difference hash (dHash) from a $16 \times 16$ downscaled grayscale thumbnail of the screenshot:
+The `StuckDetector` (`threshold_steps=4`, `cell_diff_tolerance=3`) downsamples each grayscale screenshot with box resampling to $64 \times 40 = 2560$ quantized cells ($p \mapsto \lfloor p / 16 \rfloor$, falling back to MD5 if PIL cannot decode the buffer):
 
-$$I_{16 \times 16} = \text{downscale}(\text{grayscale}(I), 16, 16)$$
+$$I_{64 \times 40} = \text{box\_resize}(\text{grayscale}(I), 64, 40), \qquad q_i = \left\lfloor \frac{p_i}{16} \right\rfloor$$
 
-$$\mu = \frac{1}{256} \sum_{i=1}^{256} p_i, \quad b_i = \begin{cases} 1 & \text{if } p_i > \mu \\ 0 & \text{otherwise} \end{cases}$$
-
-When the exact same 256-bit hash persists across $N = 4$ consecutive steps, the screen is classified as near-identical (frozen or unprogressing), triggering the recovery state machine.
+When at most $3$ cells out of $2560$ change relative to the window anchor across $N = 4$ consecutive steps, the screen is classified as near-identical (frozen or unprogressing), triggering the recovery state machine while absorbing minor blinking text cursors.
 
 ### Escalation Tiers
 Rather than terminating immediately, the `RecoveryEngine` executes bounded recovery actions across three escalating tiers:

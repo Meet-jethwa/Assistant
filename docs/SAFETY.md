@@ -96,9 +96,9 @@ To prevent runaway processes, infinite retry loops, and unbounded resource consu
 - *Note:* Checked at step loop boundaries. Actions that block synchronously (e.g. hung network requests or unhandled subprocess calls) can cause observed total run time to exceed the cap before the guard can intercept (see [`docs/EVALUATION.md`](EVALUATION.md)).
 
 ### 3. StuckDetector & Bounded Recovery
-- Computes a 256-bit difference hash (dHash) on downsampled $16 \times 16$ grayscale screen frames.
-- When the hash remains equal for 4 consecutive steps, the screen is declared frozen.
-- Engages the 3-tier `RecoveryEngine` (Escape $\to$ Neutral Click $\to$ Alt+Tab) to attempt focus reset before declaring exhaustion.
+- Downsamples screenshots to quantized $64 \times 40$ grayscale frames ($p \mapsto \lfloor p / 16 \rfloor$, tolerating $\le 3$ changed cells to absorb blinking text cursors while catching small modal dialogs and typed characters).
+- When the quantized frame remains near-identical across `4` consecutive steps, the screen is declared frozen.
+- Engages the 3-tier `RecoveryEngine` (Escape $\to$ Neutral Click `(950, 50)` $\to$ Alt+Tab) to attempt focus reset before declaring exhaustion (`max_retries=3`).
 
 ---
 
