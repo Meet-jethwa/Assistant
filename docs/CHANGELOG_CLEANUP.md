@@ -81,7 +81,10 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 ---
 
 ## Phase 5 — Pre-register, tag, clean rerun
-*(Pending)*
+- Pre-registered Hypothesis 2 in `docs/HYPOTHESES.md`, reset `agent/learning/learned_knowledge.json` to cold-start `{}`, verified clean tree (`git status`), and tagged **`v0.4.0`** at commit `1698880`.
+- Ran all 6 benchmark configurations sequentially under `eval_lock` in `computer-agent` (`DISPLAY=:1`, `GIT_COMMIT=1698880`): `9` canonical tasks (`7` GUI + `2` Non-GUI) x `3` base seeds (`42,101,2024`) x `5` repeats = `135` runs/config = **`810` runs total**, plus `evals/run_safety_suite.py` (`16/16` policy unit assertions).
+- Removed obsolete `results/run_20261129_*` run directories (`2c7f8d5`), regenerated `results/summary.md` & `README.md` via `evals/make_report.py`, verified `scripts/verify_no_fabrication.py` passes cleanly (`[PASS]`), and proved it fails (`exit 1`) on a throwaway tampered copy of `raw_b_hostile.csv`.
+- Headline GUI result (`630` GUI runs): `A none = 100.0%`, **`A hostile = 0.0%`**, `B none = 100.0%`, **`B hostile = 100.0%`**, `C none = 100.0%`, **`C hostile = 100.0%`** (0 `step_timeout` stops across all 810 runs).
 
 ---
 

@@ -1,1 +1,2277 @@
-{}
+{
+  "timing_browser_latency_extract_data_1796122802": {
+    "id": "timing_browser_latency_extract_data_1796122802",
+    "type": "timing",
+    "app": "browser",
+    "key": "latency_extract_data",
+    "value": {
+      "observations": [
+        0.36592864990234375,
+        0.3703172206878662,
+        0.3668222427368164,
+        0.3811802864074707,
+        0.3854808807373047,
+        0.9062461853027344,
+        0.700751543045044,
+        1.0753533840179443,
+        1.1594150066375732,
+        0.7738552093505859,
+        0.9731380939483643,
+        0.7266151905059814,
+        1.1782145500183105,
+        0.9414494037628174,
+        0.7711441516876221,
+        1.022400140762329,
+        0.9550814628601074,
+        0.7683899402618408,
+        0.9747755527496338,
+        0.9119539260864258
+      ],
+      "calibrated_wait": 1.38
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:02.949129+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_launch_editor_1796122843": {
+    "id": "timing_text_editor_latency_launch_editor_1796122843",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_launch_editor",
+    "value": {
+      "observations": [
+        1.0066273212432861,
+        1.2617533206939697,
+        1.0988681316375732,
+        1.2818670272827148,
+        1.061943769454956,
+        1.2596163749694824,
+        1.1753623485565186,
+        1.1976876258850098,
+        1.0298326015472412,
+        1.1358146667480469,
+        1.1208021640777588,
+        1.1704635620117188,
+        1.100184679031372,
+        0.9917471408843994,
+        1.0299689769744873,
+        1.0033388137817383,
+        1.254281759262085,
+        1.2710776329040527,
+        1.5844180583953857,
+        1.0601780414581299
+      ],
+      "calibrated_wait": 1.57
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:43.384545+00:00",
+    "provenance": {}
+  },
+  "locator_text_editor_text_editor_text_1796122847": {
+    "id": "locator_text_editor_text_editor_text_1796122847",
+    "type": "locator",
+    "app": "text_editor",
+    "key": "text_editor_text",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_110043_a47d5d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110055_2df0f1",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110118_3b331e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110141_2f00bc",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110204_fe60a2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110227_26b6e3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110251_02b6a6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110315_f49f60",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110337_e08080",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110400_db11d5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110423_de8a6d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110446_577e6e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110509_263c66",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110532_24e4a4",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_110556_e68660",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111036_3db992",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111104_0e31c4",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111132_4cc1ac",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111200_4c09fd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111227_ca60ec",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111255_ba9139",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111322_fa0ccd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111351_290bb1",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111420_2e38a4",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111447_4b6b69",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111514_b2a9b1",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111541_9ff08d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111610_3d917c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111641_649b9a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_111709_85c311",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113946_1d1809",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114009_c1c3de",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114050_fb9343",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114142_c86f1a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114206_ae1cae",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114231_1bd32a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114257_f6a980",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114347_154c9b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114432_081a81",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114518_618cab",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114535_0275a9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114620_c602cc",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114707_218698",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114755_21fd95",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_114814_540dab",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_115920_d6eb7f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_115950_f42264",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120046_4dfbea",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120142_563312",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120208_e38b67",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120303_087bda",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120400_e3173f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120456_ce6a77",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120551_82be55",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120645_b6b4e6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120711_b4e55a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120806_cc0597",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_120908_555860",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_121008_051d93",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_121040_31d784",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T11:00:47.075710+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_110118_3b331e"
+    }
+  },
+  "timing_text_editor_latency_focus_editor_buffer_1796122847": {
+    "id": "timing_text_editor_latency_focus_editor_buffer_1796122847",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_focus_editor_buffer",
+    "value": {
+      "observations": [
+        1.7445569038391113,
+        1.5813000202178955,
+        1.7778654098510742,
+        2.2414052486419678,
+        2.115654945373535,
+        1.9182825088500977,
+        1.6382310390472412,
+        1.7829704284667969,
+        1.6643319129943848,
+        1.6862144470214844,
+        1.686666488647461,
+        1.5865752696990967,
+        1.687727451324463,
+        1.6610732078552246,
+        1.9325907230377197,
+        1.9819958209991455,
+        2.095710277557373,
+        1.7321417331695557,
+        1.933830738067627,
+        1.8722426891326904
+      ],
+      "calibrated_wait": 2.4
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:47.215177+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_type_content_1796122848": {
+    "id": "timing_text_editor_latency_type_content_1796122848",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_type_content",
+    "value": {
+      "observations": [
+        1.411205530166626,
+        1.370821237564087,
+        1.5211248397827148,
+        1.9386491775512695,
+        1.7397620677947998,
+        2.4142799377441406,
+        1.6410760879516602,
+        1.912247657775879,
+        1.615875005722046,
+        1.5765228271484375,
+        1.7149953842163086,
+        1.7754764556884766,
+        1.7453255653381348,
+        1.7511768341064453,
+        1.8769750595092773,
+        1.7385308742523193,
+        1.747649908065796,
+        1.9272754192352295,
+        2.111361503601074,
+        1.8367712497711182
+      ],
+      "calibrated_wait": 2.26
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:48.311076+00:00",
+    "provenance": {}
+  },
+  "bandit_arm_text_editor_text_editor_Save_arm_1796122850": {
+    "id": "bandit_arm_text_editor_text_editor_Save_arm_1796122850",
+    "type": "bandit_arm",
+    "app": "text_editor",
+    "key": "text_editor_Save_arm",
+    "value": {
+      "arms": {
+        "semantic_click": {
+          "trials": 3.0,
+          "successes": 0.0,
+          "total_steps": 6.0
+        },
+        "shortcut": {
+          "trials": 27.0,
+          "successes": 27.0,
+          "total_steps": 27.0
+        }
+      }
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:50.202084+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_save_file_1796122850": {
+    "id": "timing_text_editor_latency_save_file_1796122850",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_save_file",
+    "value": {
+      "observations": [
+        0.8910784721374512,
+        0.9914965629577637,
+        0.9177381992340088,
+        1.0797369480133057,
+        1.1164541244506836,
+        2.2132568359375,
+        2.8897008895874023,
+        2.239476442337036,
+        1.8956859111785889,
+        1.8565478324890137,
+        1.6965632438659668,
+        1.5232508182525635,
+        1.3543028831481934,
+        1.5692567825317383,
+        1.3361475467681885,
+        1.35849928855896,
+        1.3113808631896973,
+        2.132666826248169,
+        1.4623041152954102,
+        1.5337696075439453
+      ],
+      "calibrated_wait": 2.52
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:50.294976+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_close_editor_1796122853": {
+    "id": "timing_text_editor_latency_close_editor_1796122853",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_close_editor",
+    "value": {
+      "observations": [
+        2.3867404460906982,
+        2.0389487743377686,
+        1.30596923828125,
+        1.519031286239624,
+        2.082756519317627,
+        1.8094964027404785,
+        1.515561819076538,
+        1.3463289737701416,
+        1.3309125900268555,
+        1.3375344276428223,
+        2.0385444164276123,
+        1.5408580303192139,
+        1.3110969066619873,
+        1.3642702102661133,
+        1.446244478225708,
+        1.4132089614868164,
+        1.9326837062835693,
+        1.7259502410888672,
+        2.263782262802124,
+        2.426903486251831
+      ],
+      "calibrated_wait": 2.58
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:00:53.338753+00:00",
+    "provenance": {}
+  },
+  "bandit_arm_text_editor_text_editor_Save As..._arm_1796123185": {
+    "id": "bandit_arm_text_editor_text_editor_Save As..._arm_1796123185",
+    "type": "bandit_arm",
+    "app": "text_editor",
+    "key": "text_editor_Save As..._arm",
+    "value": {
+      "arms": {
+        "semantic_click": {
+          "trials": 5.0,
+          "successes": 0.0,
+          "total_steps": 10.0
+        },
+        "shortcut": {
+          "trials": 55.0,
+          "successes": 55.0,
+          "total_steps": 55.0
+        }
+      }
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:06:25.665553+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_trigger_save_as_1796123185": {
+    "id": "timing_text_editor_latency_trigger_save_as_1796123185",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_trigger_save_as",
+    "value": {
+      "observations": [
+        2.1080472469329834,
+        2.39090633392334,
+        1.3725121021270752,
+        1.518096923828125,
+        1.6531460285186768,
+        1.804023265838623,
+        2.058971643447876,
+        1.570857048034668,
+        1.8517234325408936,
+        1.4789373874664307,
+        1.4487171173095703,
+        1.4553582668304443,
+        1.3967444896697998,
+        1.3438782691955566,
+        2.0333454608917236,
+        1.462007761001587,
+        1.3802645206451416,
+        1.6887423992156982,
+        1.9996790885925293,
+        1.6034305095672607
+      ],
+      "calibrated_wait": 2.36
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:06:25.770999+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_select_filename_1796123190": {
+    "id": "timing_text_editor_latency_select_filename_1796123190",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_select_filename",
+    "value": {
+      "observations": [
+        2.067023515701294,
+        1.65755033493042,
+        1.5313332080841064,
+        1.5390701293945312,
+        1.5506994724273682,
+        1.7344789505004883,
+        1.6346180438995361,
+        1.4197399616241455,
+        2.1143898963928223,
+        1.598252534866333,
+        1.6312596797943115,
+        1.6156961917877197,
+        1.4672386646270752,
+        1.4509954452514648,
+        1.4706366062164307,
+        1.4241809844970703,
+        1.634002447128296,
+        1.4627985954284668,
+        2.050203800201416,
+        1.9724292755126953
+      ],
+      "calibrated_wait": 2.35
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:06:30.409116+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_enter_new_path_1796123192": {
+    "id": "timing_text_editor_latency_enter_new_path_1796123192",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_enter_new_path",
+    "value": {
+      "observations": [
+        3.2100203037261963,
+        2.984151601791382,
+        1.8119621276855469,
+        1.8067195415496826,
+        1.8918027877807617,
+        2.1515963077545166,
+        1.755420207977295,
+        1.7026746273040771,
+        1.8289873600006104,
+        1.795215368270874,
+        1.8267898559570312,
+        2.160860776901245,
+        1.7515370845794678,
+        1.5993402004241943,
+        1.7892816066741943,
+        1.6366848945617676,
+        1.798804521560669,
+        1.6911046504974365,
+        2.7405436038970947,
+        2.9209508895874023
+      ],
+      "calibrated_wait": 3.23
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:06:32.031743+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_confirm_save_dialog_1796123193": {
+    "id": "timing_text_editor_latency_confirm_save_dialog_1796123193",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_confirm_save_dialog",
+    "value": {
+      "observations": [
+        2.594874858856201,
+        2.4836111068725586,
+        1.6269447803497314,
+        1.7262003421783447,
+        1.7932682037353516,
+        1.8479833602905273,
+        1.5530178546905518,
+        1.6255908012390137,
+        1.5998477935791016,
+        1.4606530666351318,
+        1.6105585098266602,
+        1.6493468284606934,
+        1.5804786682128906,
+        1.4693686962127686,
+        1.5517380237579346,
+        1.4331281185150146,
+        2.6601145267486572,
+        2.0584166049957275,
+        2.063234329223633,
+        1.6189799308776855
+      ],
+      "calibrated_wait": 2.79
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:06:33.509740+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_launch_thunar_1796123858": {
+    "id": "timing_file_manager_latency_launch_thunar_1796123858",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_launch_thunar",
+    "value": {
+      "observations": [
+        0.8800232410430908,
+        0.9960668087005615,
+        0.8443481922149658,
+        1.0046157836914062,
+        0.8460135459899902,
+        0.7855112552642822,
+        0.7889454364776611,
+        0.8737285137176514,
+        0.9042403697967529,
+        0.8610875606536865,
+        0.8172140121459961,
+        0.873828649520874,
+        0.8331491947174072,
+        0.947918176651001,
+        0.9991099834442139,
+        0.8714208602905273,
+        0.8523075580596924,
+        0.9259052276611328,
+        0.6629116535186768,
+        0.6690573692321777
+      ],
+      "calibrated_wait": 1.3
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:38.981842+00:00",
+    "provenance": {}
+  },
+  "bandit_arm_file_manager_file_manager_Create Folder..._arm_1796123862": {
+    "id": "bandit_arm_file_manager_file_manager_Create Folder..._arm_1796123862",
+    "type": "bandit_arm",
+    "app": "file_manager",
+    "key": "file_manager_Create Folder..._arm",
+    "value": {
+      "arms": {
+        "semantic_click": {
+          "trials": 3.0,
+          "successes": 0.0,
+          "total_steps": 6.0
+        },
+        "shortcut": {
+          "trials": 27.0,
+          "successes": 27.0,
+          "total_steps": 27.0
+        }
+      }
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:42.898865+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_create_folder_action_1796123863": {
+    "id": "timing_file_manager_latency_create_folder_action_1796123863",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_create_folder_action",
+    "value": {
+      "observations": [
+        0.790565013885498,
+        0.7322432994842529,
+        0.8142149448394775,
+        0.7242188453674316,
+        0.7638745307922363,
+        1.4411053657531738,
+        1.782031536102295,
+        0.9859163761138916,
+        1.136885643005371,
+        1.0477051734924316,
+        1.1659235954284668,
+        1.1281068325042725,
+        1.350846767425537,
+        1.1467502117156982,
+        1.2260806560516357,
+        1.4211599826812744,
+        1.103745698928833,
+        1.2786269187927246,
+        1.055924654006958,
+        0.9658880233764648
+      ],
+      "calibrated_wait": 1.72
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:43.011966+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_type_folder_name_1796123866": {
+    "id": "timing_file_manager_latency_type_folder_name_1796123866",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_type_folder_name",
+    "value": {
+      "observations": [
+        1.4958772659301758,
+        1.9916365146636963,
+        1.2061254978179932,
+        1.0931766033172607,
+        1.193638801574707,
+        1.246835470199585,
+        1.3276598453521729,
+        1.278188943862915,
+        1.2395594120025635,
+        1.092069387435913,
+        1.1618449687957764,
+        1.1792120933532715,
+        1.2767436504364014,
+        1.2216823101043701,
+        1.082428216934204,
+        1.1208579540252686,
+        1.359952688217163,
+        0.9776768684387207,
+        0.9428379535675049,
+        0.9934508800506592
+      ],
+      "calibrated_wait": 1.67
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:46.820122+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_submit_folder_name_1796123868": {
+    "id": "timing_file_manager_latency_submit_folder_name_1796123868",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_submit_folder_name",
+    "value": {
+      "observations": [
+        1.1843419075012207,
+        1.7833404541015625,
+        1.1509425640106201,
+        1.0491185188293457,
+        0.9322342872619629,
+        1.1553113460540771,
+        1.3270716667175293,
+        1.19864821434021,
+        1.0959432125091553,
+        1.1680457592010498,
+        1.2633476257324219,
+        1.1239039897918701,
+        1.1906232833862305,
+        1.1193876266479492,
+        1.1820330619812012,
+        1.1351704597473145,
+        1.2348568439483643,
+        1.4152605533599854,
+        0.8517820835113525,
+        0.8863823413848877
+      ],
+      "calibrated_wait": 1.64
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:48.532864+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_close_thunar_1796123871": {
+    "id": "timing_file_manager_latency_close_thunar_1796123871",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_close_thunar",
+    "value": {
+      "observations": [
+        1.0559344291687012,
+        1.076859951019287,
+        1.2863924503326416,
+        1.2376132011413574,
+        1.156616449356079,
+        1.1479928493499756,
+        1.22088623046875,
+        1.0817594528198242,
+        1.1619398593902588,
+        1.0323402881622314,
+        1.0976238250732422,
+        1.1725287437438965,
+        1.7083537578582764,
+        1.1318538188934326,
+        1.193648338317871,
+        1.0609190464019775,
+        1.198551893234253,
+        0.9993991851806641,
+        0.8778581619262695,
+        0.915780782699585
+      ],
+      "calibrated_wait": 1.54
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:17:51.646770+00:00",
+    "provenance": {}
+  },
+  "locator_file_manager_file_manager_page tab list_1796124057": {
+    "id": "locator_file_manager_file_manager_page tab list_1796124057",
+    "type": "locator",
+    "app": "file_manager",
+    "key": "file_manager_page tab list",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_112053_36a224",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112109_fee4f0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112134_8d7aff",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112200_1920ca",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112228_d66ee9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112256_90b576",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112322_3b4fce",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112351_54b40c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112417_80e541",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112444_0ef4d8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112509_7ec231",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112537_810655",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112606_01e8eb",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112632_a0c90f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112659_177a98",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112811_5107fe",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112837_eb3767",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112901_72dbc9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112926_e35589",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_112951_5afe6f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113014_8e83b8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113038_4a895a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113101_c4755a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113126_59eacb",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113155_fbbf13",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113221_cd89e0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113246_5d9286",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113311_28db99",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113336_4544c5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113400_e683e9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122004_414adc",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122024_9d5688",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122113_f0d438",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122207_32c62f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122232_bee74e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122328_53f799",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122423_ec3e38",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122507_99f646",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122558_37e303",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122649_08d8f6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122710_566929",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122759_4aaf9b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122848_3f0baa",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_122945_d06348",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123015_d47ef6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123342_05ef3f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123407_1a1086",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123501_ce23bc",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123602_cdfef9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123629_8ffa69",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123730_cfe2d5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123810_817b78",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123855_d566f3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_123944_d9e0a2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124032_1adabf",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124052_c155b8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124141_75890a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124232_8006d7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124322_d9f5b7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124344_dc19cd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T11:20:57.429063+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_112134_8d7aff"
+    }
+  },
+  "timing_file_manager_latency_focus_icon_canvas_1796124057": {
+    "id": "timing_file_manager_latency_focus_icon_canvas_1796124057",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_focus_icon_canvas",
+    "value": {
+      "observations": [
+        1.5868115425109863,
+        1.1866753101348877,
+        2.1510984897613525,
+        2.0853686332702637,
+        1.857931137084961,
+        1.9255220890045166,
+        1.730830192565918,
+        2.065715789794922,
+        2.5006706714630127,
+        2.001603126525879,
+        1.5904648303985596,
+        1.7789838314056396,
+        1.2289130687713623,
+        1.2190518379211426,
+        1.3572783470153809,
+        1.2182087898254395,
+        1.461474895477295,
+        1.4058096408843994,
+        1.5768895149230957,
+        1.434525966644287
+      ],
+      "calibrated_wait": 2.39
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:20:57.589105+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_select_source_item_1796124058": {
+    "id": "timing_file_manager_latency_select_source_item_1796124058",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_select_source_item",
+    "value": {
+      "observations": [
+        1.1467969417572021,
+        1.0290429592132568,
+        1.8637895584106445,
+        1.832320213317871,
+        1.7267208099365234,
+        1.5531349182128906,
+        1.6298415660858154,
+        2.2405784130096436,
+        2.1476223468780518,
+        2.2411270141601562,
+        1.384307622909546,
+        1.8613293170928955,
+        1.1703197956085205,
+        1.1472289562225342,
+        1.159257411956787,
+        1.249878168106079,
+        1.5645925998687744,
+        1.2069873809814453,
+        1.3414561748504639,
+        1.285860300064087
+      ],
+      "calibrated_wait": 2.46
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:20:58.418693+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_dismiss_typeahead_1796124059": {
+    "id": "timing_file_manager_latency_dismiss_typeahead_1796124059",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_dismiss_typeahead",
+    "value": {
+      "observations": [
+        1.033693552017212,
+        0.8705062866210938,
+        1.6436958312988281,
+        1.6033728122711182,
+        1.7544937133789062,
+        1.2735965251922607,
+        1.3535356521606445,
+        1.9335649013519287,
+        1.592400312423706,
+        2.051253080368042,
+        1.255584955215454,
+        1.0784697532653809,
+        0.9592454433441162,
+        1.0709764957427979,
+        1.1026766300201416,
+        1.1398637294769287,
+        1.185908555984497,
+        1.3295824527740479,
+        1.2709147930145264,
+        1.0019898414611816
+      ],
+      "calibrated_wait": 2.07
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:20:59.267288+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_cut_selected_file_1796124060": {
+    "id": "timing_file_manager_latency_cut_selected_file_1796124060",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_cut_selected_file",
+    "value": {
+      "observations": [
+        0.6101303100585938,
+        0.7827775478363037,
+        0.4863147735595703,
+        0.982928991317749,
+        0.614546537399292,
+        1.063028335571289,
+        1.036916732788086,
+        1.5325207710266113,
+        1.4945130348205566,
+        1.2625479698181152,
+        1.5312190055847168,
+        1.1059606075286865,
+        1.0051543712615967,
+        1.161508321762085,
+        1.0948190689086914,
+        1.047074556350708,
+        1.011939525604248,
+        1.8123743534088135,
+        1.7143728733062744,
+        1.4149692058563232
+      ],
+      "calibrated_wait": 1.85
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:21:00.253845+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_focus_location_bar_1796124061": {
+    "id": "timing_file_manager_latency_focus_location_bar_1796124061",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_focus_location_bar",
+    "value": {
+      "observations": [
+        0.8447427749633789,
+        0.789811372756958,
+        0.5877039432525635,
+        0.6795930862426758,
+        0.7131860256195068,
+        1.026404619216919,
+        1.0418779850006104,
+        1.0136866569519043,
+        1.547389268875122,
+        1.140380859375,
+        1.4462862014770508,
+        1.5090107917785645,
+        1.0764918327331543,
+        1.0875959396362305,
+        1.1489036083221436,
+        0.9453425407409668,
+        0.9290273189544678,
+        1.6096107959747314,
+        1.3978753089904785,
+        1.225574016571045
+      ],
+      "calibrated_wait": 1.81
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:21:01.096027+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_type_dest_folder_1796124062": {
+    "id": "timing_file_manager_latency_type_dest_folder_1796124062",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_type_dest_folder",
+    "value": {
+      "observations": [
+        0.9988958835601807,
+        0.9421944618225098,
+        0.6380429267883301,
+        0.8202314376831055,
+        0.9623656272888184,
+        1.1453619003295898,
+        1.244521141052246,
+        1.2878680229187012,
+        1.4238054752349854,
+        1.2682583332061768,
+        1.4459681510925293,
+        1.865431308746338,
+        1.382904052734375,
+        1.1837196350097656,
+        1.187333583831787,
+        1.1093230247497559,
+        1.1614742279052734,
+        1.6782987117767334,
+        1.625105619430542,
+        1.4737796783447266
+      ],
+      "calibrated_wait": 1.93
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:21:02.265265+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_open_dest_folder_1796124063": {
+    "id": "timing_file_manager_latency_open_dest_folder_1796124063",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_open_dest_folder",
+    "value": {
+      "observations": [
+        1.1938602924346924,
+        1.0907559394836426,
+        0.5606205463409424,
+        0.8591315746307373,
+        0.7308037281036377,
+        1.0325636863708496,
+        0.9849369525909424,
+        1.483020544052124,
+        1.133148431777954,
+        1.412773609161377,
+        1.1728794574737549,
+        1.4010438919067383,
+        1.247856855392456,
+        1.0137462615966797,
+        1.0651686191558838,
+        0.9435954093933105,
+        0.9651176929473877,
+        1.2225863933563232,
+        1.6043453216552734,
+        1.2536399364471436
+      ],
+      "calibrated_wait": 1.72
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:21:03.362434+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_paste_selected_file_1796124064": {
+    "id": "timing_file_manager_latency_paste_selected_file_1796124064",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_paste_selected_file",
+    "value": {
+      "observations": [
+        0.7506258487701416,
+        0.911327600479126,
+        0.5362615585327148,
+        0.6048824787139893,
+        0.7570943832397461,
+        0.94828200340271,
+        1.0883703231811523,
+        1.5234510898590088,
+        1.0645320415496826,
+        1.396550178527832,
+        1.409200668334961,
+        1.020176887512207,
+        1.0244166851043701,
+        1.0916640758514404,
+        1.0299410820007324,
+        0.9854738712310791,
+        0.8794138431549072,
+        1.2947814464569092,
+        1.4850084781646729,
+        1.3403444290161133
+      ],
+      "calibrated_wait": 1.72
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:21:04.190849+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_execute_copy_1796124446": {
+    "id": "timing_file_manager_latency_execute_copy_1796124446",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_execute_copy",
+    "value": {
+      "observations": [
+        0.36603808403015137,
+        0.38733816146850586,
+        0.353665828704834,
+        0.41887974739074707,
+        0.4825000762939453,
+        0.9697248935699463,
+        1.0822806358337402,
+        1.4336862564086914,
+        1.146249771118164,
+        1.1874299049377441,
+        1.312072992324829,
+        1.5429868698120117,
+        1.8913178443908691,
+        1.3877849578857422,
+        1.0476758480072021,
+        1.1228241920471191,
+        1.019437313079834,
+        1.1989412307739258,
+        1.4402966499328613,
+        1.1862239837646484
+      ],
+      "calibrated_wait": 1.75
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:27:26.522468+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_trigger_rename_1796124508": {
+    "id": "timing_file_manager_latency_trigger_rename_1796124508",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_trigger_rename",
+    "value": {
+      "observations": [
+        0.517902135848999,
+        0.6678578853607178,
+        0.4903438091278076,
+        0.607712984085083,
+        0.5620009899139404,
+        1.4324779510498047,
+        1.4150464534759521,
+        2.187180519104004,
+        1.4513461589813232,
+        2.0252761840820312,
+        1.173435926437378,
+        1.3825159072875977,
+        1.050309658050537,
+        1.0109076499938965,
+        1.0102784633636475,
+        1.00693941116333,
+        1.203075885772705,
+        1.057516098022461,
+        1.3305182456970215,
+        1.220108985900879
+      ],
+      "calibrated_wait": 1.81
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:28:28.916581+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_select_all_filename_1796124509": {
+    "id": "timing_file_manager_latency_select_all_filename_1796124509",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_select_all_filename",
+    "value": {
+      "observations": [
+        0.6272571086883545,
+        0.7067527770996094,
+        0.6635181903839111,
+        0.5534889698028564,
+        0.8122773170471191,
+        1.5327670574188232,
+        1.4330294132232666,
+        1.3961477279663086,
+        1.4330627918243408,
+        1.6475613117218018,
+        1.199988842010498,
+        1.5733516216278076,
+        1.223874568939209,
+        1.0095841884613037,
+        0.9997580051422119,
+        1.0117883682250977,
+        1.2870614528656006,
+        1.271580696105957,
+        1.2834186553955078,
+        1.1275055408477783
+      ],
+      "calibrated_wait": 1.84
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:28:29.971199+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_type_new_filename_1796124511": {
+    "id": "timing_file_manager_latency_type_new_filename_1796124511",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_type_new_filename",
+    "value": {
+      "observations": [
+        0.8377890586853027,
+        0.6717245578765869,
+        0.6856527328491211,
+        0.6589350700378418,
+        0.7363510131835938,
+        1.8371405601501465,
+        1.45845365524292,
+        1.8253850936889648,
+        1.6620869636535645,
+        1.5996391773223877,
+        1.4710595607757568,
+        1.7516560554504395,
+        1.1937878131866455,
+        1.2354350090026855,
+        1.3163704872131348,
+        1.185549259185791,
+        1.4068567752838135,
+        1.4671745300292969,
+        1.3245830535888672,
+        1.3726997375488281
+      ],
+      "calibrated_wait": 2.06
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:28:31.229483+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_confirm_rename_1796124512": {
+    "id": "timing_file_manager_latency_confirm_rename_1796124512",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_confirm_rename",
+    "value": {
+      "observations": [
+        0.4953625202178955,
+        0.6147096157073975,
+        1.004990816116333,
+        0.5958414077758789,
+        0.6563425064086914,
+        1.4614641666412354,
+        1.4169838428497314,
+        2.0781238079071045,
+        1.4123554229736328,
+        1.9847321510314941,
+        1.1778233051300049,
+        1.6540720462799072,
+        1.1764287948608398,
+        1.056870460510254,
+        1.0835964679718018,
+        1.049760103225708,
+        1.2074275016784668,
+        1.150808334350586,
+        1.2549827098846436,
+        1.0455446243286133
+      ],
+      "calibrated_wait": 1.99
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:28:32.205006+00:00",
+    "provenance": {}
+  },
+  "locator_file_manager_file_manager_File_1796124869": {
+    "id": "locator_file_manager_file_manager_File_1796124869",
+    "type": "locator",
+    "app": "file_manager",
+    "key": "file_manager_File",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_113425_b3d60e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113439_b3d48d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113453_4391ed",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113506_876a5e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113519_f5ae6b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113531_82d23b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113544_666041",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113557_dea70b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113610_b4610a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113624_cdd032",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113637_fdbc92",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113650_b058f0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113703_d0ea3a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113716_4910b7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113730_1cc999",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124405_1b77ca",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124424_0cb5e7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124512_2ea9e1",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124600_ada712",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124618_e1a046",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124705_056c84",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124752_af82b9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124839_16b182",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124931_c20b05",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125019_1bd49f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125038_91adfb",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125125_d5856c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125212_e9e9da",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125259_1b5366",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125314_e7e9fa",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T11:34:29.315929+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_113453_4391ed"
+    }
+  },
+  "timing_file_manager_latency_open_file_menu_1796124869": {
+    "id": "timing_file_manager_latency_open_file_menu_1796124869",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_open_file_menu",
+    "value": {
+      "observations": [
+        0.6952502727508545,
+        0.6898684501647949,
+        0.7653989791870117,
+        0.9401087760925293,
+        0.8250415325164795,
+        1.5136208534240723,
+        1.3456175327301025,
+        1.3293943405151367,
+        1.218914270401001,
+        1.255993127822876,
+        1.2678484916687012,
+        1.2113163471221924,
+        2.144941568374634,
+        1.293344497680664,
+        1.3754158020019531,
+        1.1926913261413574,
+        1.3615164756774902,
+        1.0952775478363037,
+        1.0882151126861572,
+        1.113219976425171
+      ],
+      "calibrated_wait": 1.69
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:34:29.464644+00:00",
+    "provenance": {}
+  },
+  "locator_file_manager_file_manager_Create Folder..._1796124870": {
+    "id": "locator_file_manager_file_manager_Create Folder..._1796124870",
+    "type": "locator",
+    "app": "file_manager",
+    "key": "file_manager_Create Folder...",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_113425_b3d60e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113439_b3d48d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113453_4391ed",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113506_876a5e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113519_f5ae6b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113531_82d23b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113544_666041",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113557_dea70b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113610_b4610a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113624_cdd032",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113637_fdbc92",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113650_b058f0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113703_d0ea3a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113716_4910b7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_113730_1cc999",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_121128_b3e32b",
+        "strategy": "atspi_exact",
+        "success": false
+      },
+      {
+        "run_id": "run_20261201_124405_1b77ca",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124424_0cb5e7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124512_2ea9e1",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124600_ada712",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124618_e1a046",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124705_056c84",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124752_af82b9",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124839_16b182",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_124931_c20b05",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125019_1bd49f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125038_91adfb",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125125_d5856c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125212_e9e9da",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125259_1b5366",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_125314_e7e9fa",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T11:34:30.403271+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_113453_4391ed"
+    }
+  },
+  "timing_file_manager_latency_click_create_folder_menu_item_1796124870": {
+    "id": "timing_file_manager_latency_click_create_folder_menu_item_1796124870",
+    "type": "timing",
+    "app": "file_manager",
+    "key": "latency_click_create_folder_menu_item",
+    "value": {
+      "observations": [
+        0.7597784996032715,
+        0.7299487590789795,
+        0.7464084625244141,
+        0.8083727359771729,
+        0.8144605159759521,
+        1.466750144958496,
+        1.3260021209716797,
+        1.5197350978851318,
+        1.3082687854766846,
+        1.4036304950714111,
+        1.4432199001312256,
+        1.3232364654541016,
+        2.09096097946167,
+        1.2626307010650635,
+        1.3053202629089355,
+        1.4099304676055908,
+        1.421729564666748,
+        1.1463258266448975,
+        1.1755263805389404,
+        1.1634681224822998
+      ],
+      "calibrated_wait": 1.77
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T11:34:30.550824+00:00",
+    "provenance": {}
+  }
+}

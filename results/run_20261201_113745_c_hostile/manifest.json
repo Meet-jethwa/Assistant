@@ -1,0 +1,28 @@
+{
+  "run_id": "run_20261201_113745_c_hostile",
+  "agent": "C",
+  "perturb": "hostile",
+  "tasks": [
+    "browser_001",
+    "edit_001",
+    "edit_002",
+    "edit_007",
+    "files_001",
+    "files_002",
+    "files_003",
+    "files_007",
+    "files_008"
+  ],
+  "base_seeds": [
+    42,
+    101,
+    2024
+  ],
+  "repeats_per_seed": 5,
+  "expected_rows": 135,
+  "actual_rows": 135,
+  "commit": "1698880",
+  "start_time": "2026-12-01T11:37:45.356600+00:00",
+  "end_time": "2026-12-01T12:53:29.597351+00:00",
+  "csv_file": "raw_c_hostile.csv"
+}

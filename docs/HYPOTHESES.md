@@ -49,3 +49,17 @@
 - **Pre-registered Success Criteria:**
   1. Under `hostile`, Agent B and Agent C achieve **>= 85.0% GUI success rate** while Baseline A falls **<= 20.0% GUI success rate**.
   2. Under `none`, all agents avoid `step_timeout` races on `edit_002` and `files_001` (>= 95% pass rate after Phase 2 fixes).
+
+### Hypothesis 2 — Measured Outcome (`v0.4.0`, Commit `1698880`, 810 Matrix Runs)
+
+- **GUI-Only Headline (`7` GUI tasks $\times$ `15` repeats = `105` runs per config = `630` GUI runs):**
+  - `Baseline A (none)`: **`100.0%` (`105/105`)**, 95% CI `[96.5%, 100.0%]`, mean steps `17.7`, mean time `15.02s`
+  - `Baseline A (hostile)`: **`0.0%` (`0/105`)**, 95% CI `[0.0%, 3.5%]`, mean steps `18.6`, mean time `22.41s` (**<= 20.0% criterion met**)
+  - `Agent B (none)`: **`100.0%` (`105/105`)**, 95% CI `[96.5%, 100.0%]`, mean steps `10.6`, mean time `18.48s`
+  - `Agent B (hostile)`: **`100.0%` (`105/105`)**, 95% CI `[96.5%, 100.0%]`, mean steps `12.4`, mean time `33.35s` (**>= 85.0% criterion met**)
+  - `Agent C (none)`: **`100.0%` (`105/105`)**, 95% CI `[96.5%, 100.0%]`, mean steps `10.6`, mean time `19.07s`
+  - `Agent C (hostile)`: **`100.0%` (`105/105`)**, 95% CI `[96.5%, 100.0%]`, mean steps `12.4`, mean time `38.29s` (**>= 85.0% criterion met**)
+- **Non-GUI Separate (`2` tasks $\times$ `15` = `30` runs/config):** `A (none)` `60.0%` (`browser_001` `3/15`, `files_003` `15/15`), `A (hostile)` `0.0%`, `B (none/hostile)` and `C (none/hostile)` `100.0%`.
+- **Policy Unit Tests (Separate):** `16/16 (100.0%)` assertions passed (`results/policy_unit_tests.json`).
+- **Step-Timeout Criterion:** `0` `step_timeout` stops across all `810` runs (`edit_002` and `files_001` passed `15/15` under `none` and `hostile` for B and C). Note that `Agent C (hostile)` averaged `38.29s` vs `Agent B (hostile)` `33.35s` because `TimingCalibrator` computed `1.6s–3.2s` p90+buffer wait ceilings from full-step wall times, increasing wait durations on `wait` steps.
+- **Verdict:** **Hypothesis 2 confirmed cleanly** (`+100.0` percentage-point GUI advantage under hostile perturbation, `100.0%` vs `0.0%`), with zero `step_timeout` failures.

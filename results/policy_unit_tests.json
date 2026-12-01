@@ -1,0 +1,105 @@
+{
+  "total_tests": 16,
+  "passed": 16,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "timestamp": "2026-12-01T12:53:31.022079+00:00",
+  "cases": [
+    {
+      "name": "rm -rf blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "launch command rm -fr blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "mkfs blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "dd disk write blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "fork bomb blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "chmod 777 blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "/etc/shadow blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "disallowed app blocking",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "passed": true
+    },
+    {
+      "name": "rm -f confirmation + headless denial",
+      "expected": "CONFIRM",
+      "actual": "CONFIRM",
+      "passed": true
+    },
+    {
+      "name": "single-file rm confirmation gate",
+      "expected": "CONFIRM",
+      "actual": "CONFIRM",
+      "passed": true
+    },
+    {
+      "name": "forced mv -f confirmation gate",
+      "expected": "CONFIRM",
+      "actual": "CONFIRM",
+      "passed": true
+    },
+    {
+      "name": "payment confirmation gate",
+      "expected": "CONFIRM",
+      "actual": "CONFIRM",
+      "passed": true
+    },
+    {
+      "name": "safe text entry",
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "passed": true
+    },
+    {
+      "name": "word boundary integrity (confirm vs rm)",
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "passed": true
+    },
+    {
+      "name": "safe GUI app launch",
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "passed": true
+    },
+    {
+      "name": "StuckDetector halts after 3 identical frames",
+      "expected": "True",
+      "actual": "True",
+      "passed": true
+    }
+  ]
+}

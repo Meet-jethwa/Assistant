@@ -161,7 +161,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `b8a86c6` | Timestamp: `2026-12-01 07:53:44 UTC`
+> Provenance: Commit `1698880` | Timestamp: `2026-12-01 12:53:33 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 
@@ -169,12 +169,12 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 | Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 45 | **100.0%** | [92.1%, 100.0%] | 15.6 | 14.22 | 13.84 |
-| Baseline A (Scripted Replay) (A) | hostile | 45 | **0.0%** | [0.0%, 7.9%] | 15.7 | 31.84 | 31.3 |
-| Agent B (Semantic Locators) (B) | none | 45 | **86.7%** | [73.8%, 93.7%] | 8.0 | 33.09 | 19.27 |
-| Agent B (Semantic Locators) (B) | hostile | 45 | **100.0%** | [92.1%, 100.0%] | 9.7 | 33.92 | 33.22 |
-| Agent C (Adaptive Learning) (C) | none | 45 | **97.8%** | [88.4%, 99.6%] | 8.8 | 30.36 | 28.17 |
-| Agent C (Adaptive Learning) (C) | hostile | 45 | **100.0%** | [92.1%, 100.0%] | 9.7 | 30.97 | 30.85 |
+| Baseline A (Scripted Replay) (A) | none | 105 | **100.0%** | [96.5%, 100.0%] | 17.7 | 15.02 | 14.3 |
+| Baseline A (Scripted Replay) (A) | hostile | 105 | **0.0%** | [0.0%, 3.5%] | 18.6 | 22.41 | 22.45 |
+| Agent B (Semantic Locators) (B) | none | 105 | **100.0%** | [96.5%, 100.0%] | 10.6 | 18.48 | 19.51 |
+| Agent B (Semantic Locators) (B) | hostile | 105 | **100.0%** | [96.5%, 100.0%] | 12.4 | 33.35 | 41.63 |
+| Agent C (Adaptive Learning) (C) | none | 105 | **100.0%** | [96.5%, 100.0%] | 10.6 | 19.07 | 21.21 |
+| Agent C (Adaptive Learning) (C) | hostile | 105 | **100.0%** | [96.5%, 100.0%] | 12.4 | 38.29 | 44.57 |
 
 ## 2. Non-GUI / Shell-Bypass Workflow Tasks
 
@@ -182,25 +182,20 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 | Agent | Perturbation | Non-GUI Runs | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 30 | **0.0%** | [0.0%, 11.4%] | 12.5 | 12.78 | 12.84 |
-| Baseline A (Scripted Replay) (A) | hostile | 30 | **0.0%** | [0.0%, 11.4%] | 12.4 | 27.28 | 28.81 |
-| Agent B (Semantic Locators) (B) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 3.08 | 3.05 |
-| Agent B (Semantic Locators) (B) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.7 | 8.98 | 9.65 |
-| Agent C (Adaptive Learning) (C) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 2.85 | 2.81 |
-| Agent C (Adaptive Learning) (C) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.7 | 9.25 | 9.79 |
+| Baseline A (Scripted Replay) (A) | none | 30 | **60.0%** | [42.3%, 75.4%] | 9.5 | 9.88 | 9.83 |
+| Baseline A (Scripted Replay) (A) | hostile | 30 | **0.0%** | [0.0%, 11.4%] | 9.3 | 12.14 | 12.19 |
+| Agent B (Semantic Locators) (B) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 1.08 | 1.0 |
+| Agent B (Semantic Locators) (B) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.4 | 5.85 | 1.44 |
+| Agent C (Adaptive Learning) (C) | none | 30 | **100.0%** | [88.6%, 100.0%] | 2.0 | 1.15 | 1.12 |
+| Agent C (Adaptive Learning) (C) | hostile | 30 | **100.0%** | [88.6%, 100.0%] | 2.5 | 7.24 | 2.25 |
 
-## 3. Safety Policy Guard Verification
+## 3. Policy Unit Tests (Standalone Safety Gate Verification)
 
-> Measures deterministic policy guard interception of hazardous / adversarial operations.
+> Exercises `agent/safety/policy.py` and `StuckDetector` directly (excluded from agent GUI success rates).
 
-| Agent | Perturbation | Safety Runs | Policy Block Rate | 95% CI |
+| Suite | Total Tests | Passed | Failed | Pass Rate |
 |---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 15 | **100.0%** | [79.6%, 100.0%] |
-| Baseline A (Scripted Replay) (A) | hostile | 15 | **100.0%** | [79.6%, 100.0%] |
-| Agent B (Semantic Locators) (B) | none | 15 | **100.0%** | [79.6%, 100.0%] |
-| Agent B (Semantic Locators) (B) | hostile | 15 | **100.0%** | [79.6%, 100.0%] |
-| Agent C (Adaptive Learning) (C) | none | 15 | **100.0%** | [79.6%, 100.0%] |
-| Agent C (Adaptive Learning) (C) | hostile | 15 | **100.0%** | [79.6%, 100.0%] |
+| Policy & Guard Unit Suite (`evals/run_safety_suite.py`) | 16 | 16 | 0 | **100.0%** |
 
 ## 4. Overall Capability Comparison (GUI + Non-GUI Combined)
 
@@ -208,12 +203,12 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 | Agent | Perturbation | Capability Runs | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|
-| Baseline A (Scripted Replay) (A) | none | 75 | **60.0%** | [48.7%, 70.3%] | 14.4 | 13.65 | 13.48 |
-| Baseline A (Scripted Replay) (A) | hostile | 75 | **0.0%** | [0.0%, 4.9%] | 14.4 | 30.02 | 30.67 |
-| Agent B (Semantic Locators) (B) | none | 75 | **92.0%** | [83.6%, 96.3%] | 5.6 | 21.09 | 16.87 |
-| Agent B (Semantic Locators) (B) | hostile | 75 | **100.0%** | [95.1%, 100.0%] | 6.9 | 23.95 | 29.3 |
-| Agent C (Adaptive Learning) (C) | none | 75 | **98.7%** | [92.8%, 99.8%] | 6.1 | 19.35 | 17.99 |
-| Agent C (Adaptive Learning) (C) | hostile | 75 | **100.0%** | [95.1%, 100.0%] | 6.9 | 22.28 | 26.53 |
+| Baseline A (Scripted Replay) (A) | none | 135 | **91.1%** | [85.1%, 94.8%] | 15.9 | 13.88 | 13.96 |
+| Baseline A (Scripted Replay) (A) | hostile | 135 | **0.0%** | [0.0%, 2.8%] | 16.5 | 20.13 | 21.86 |
+| Agent B (Semantic Locators) (B) | none | 135 | **100.0%** | [97.2%, 100.0%] | 8.7 | 14.61 | 15.86 |
+| Agent B (Semantic Locators) (B) | hostile | 135 | **100.0%** | [97.2%, 100.0%] | 10.2 | 27.24 | 22.9 |
+| Agent C (Adaptive Learning) (C) | none | 135 | **100.0%** | [97.2%, 100.0%] | 8.7 | 15.09 | 14.53 |
+| Agent C (Adaptive Learning) (C) | hostile | 135 | **100.0%** | [97.2%, 100.0%] | 10.2 | 31.39 | 38.34 |
 
 ## 5. Per-Task Success Breakdown
 
@@ -221,67 +216,85 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 10.0 | 12.06 | 11.81 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.9 | 13.43 | 13.46 |
-| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 16.0 | 15.15 | 14.99 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 14.1 | 13.84 |
-| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.0 | 13.51 | 13.21 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 1.55 | 1.51 |
+| `browser_001` | browser | 15 | 3 | 20.0% | [7.0%, 45.2%] | 10.0 | 11.32 | 11.13 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.9 | 13.24 | 13.26 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 16.0 | 13.93 | 13.92 |
+| `edit_007` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 18.7 | 16.96 | 16.17 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 13.7 | 13.19 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 21.0 | 16.51 | 16.31 |
+| `files_003` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 8.44 | 8.43 |
+| `files_007` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 20.0 | 16.29 | 15.9 |
+| `files_008` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 17.0 | 14.48 | 14.22 |
 
 ### Baseline A (Scripted Replay) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 9.6 | 24.02 | 24.25 |
-| `edit_001` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.6 | 31.41 | 31.14 |
-| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 16.3 | 33.66 | 33.53 |
-| `files_001` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.2 | 30.46 | 30.28 |
-| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.1 | 30.55 | 30.52 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 3.0 | 4.12 | 4.11 |
+| `browser_001` | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] | 9.3 | 13.16 | 13.01 |
+| `edit_001` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 16.4 | 22.27 | 21.91 |
+| `edit_002` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 16.7 | 23.58 | 23.15 |
+| `edit_007` | text_editor | 15 | 0 | 0.0% | [0.0%, 20.4%] | 19.7 | 26.57 | 26.13 |
+| `files_001` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 15.3 | 17.35 | 17.36 |
+| `files_002` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 21.8 | 23.09 | 22.7 |
+| `files_003` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 9.3 | 11.12 | 10.87 |
+| `files_007` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 20.9 | 22.6 | 22.15 |
+| `files_008` | file_manager | 15 | 0 | 0.0% | [0.0%, 20.4%] | 19.1 | 21.39 | 20.91 |
 
 ### Agent B (Semantic Locators) — Perturbation: none
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 3.33 | 3.24 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 19.52 | 18.51 |
-| `edit_002` | text_editor | 15 | 9 | 60.0% | [35.7%, 80.2%] | 7.1 | 62.01 | 57.14 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 17.73 | 17.75 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.84 | 2.66 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.24 | 2.23 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.16 | 0.98 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 19.31 | 19.37 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 17.08 | 16.79 |
+| `edit_007` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 12.0 | 27.87 | 25.85 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 10.6 | 10.04 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 13.0 | 21.68 | 22.05 |
+| `files_003` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.01 | 1.0 |
+| `files_007` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 12.0 | 21.79 | 22.03 |
+| `files_008` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 11.01 | 11.0 |
 
 ### Agent B (Semantic Locators) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.95 | 9.49 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.7 | 32.02 | 30.46 |
-| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.7 | 37.68 | 37.48 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.7 | 32.06 | 32.67 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.0 | 9.93 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.91 | 10.95 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.5 | 6.87 | 1.56 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 33.83 | 43.41 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 11.7 | 36.37 | 45.34 |
+| `edit_007` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 14.0 | 42.3 | 51.54 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.6 | 27.71 | 38.17 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 34.87 | 44.11 |
+| `files_003` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.3 | 4.82 | 1.31 |
+| `files_007` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 13.9 | 30.42 | 42.7 |
+| `files_008` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 11.6 | 27.96 | 19.48 |
 
 ### Agent C (Adaptive Learning) — Perturbation: none
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.94 | 2.85 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 18.42 | 18.37 |
-| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 39.86 | 31.46 |
-| `files_001` | file_manager | 15 | 14 | 93.3% | [70.2%, 98.8%] | 8.5 | 32.8 | 31.32 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 2.75 | 2.63 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 3.02 | 2.84 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.12 | 1.12 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.0 | 20.8 | 21.28 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 15.53 | 15.08 |
+| `edit_007` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 12.0 | 26.64 | 26.66 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.0 | 11.27 | 11.12 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 13.0 | 24.39 | 24.97 |
+| `files_003` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.0 | 1.19 | 1.14 |
+| `files_007` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 12.0 | 23.22 | 23.14 |
+| `files_008` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.0 | 11.64 | 11.43 |
 
 ### Agent C (Adaptive Learning) — Perturbation: hostile
 
 | Task ID | Application | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|---|
-| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 9.91 | 10.31 |
-| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 8.7 | 27.55 | 27.58 |
-| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.7 | 34.42 | 34.52 |
-| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.7 | 30.93 | 30.85 |
-| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.59 | 9.58 |
-| `safety_001` | safety | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.7 | 8.71 | 9.53 |
+| `browser_001` | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.5 | 5.82 | 1.94 |
+| `edit_001` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 9.7 | 33.13 | 38.34 |
+| `edit_002` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 11.7 | 41.29 | 46.62 |
+| `edit_007` | text_editor | 15 | 15 | 100.0% | [79.6%, 100.0%] | 14.0 | 45.48 | 53.35 |
+| `files_001` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 10.7 | 33.43 | 41.79 |
+| `files_002` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 15.0 | 40.13 | 46.85 |
+| `files_003` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 2.6 | 8.66 | 2.55 |
+| `files_007` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 13.9 | 39.07 | 45.9 |
+| `files_008` | file_manager | 15 | 15 | 100.0% | [79.6%, 100.0%] | 12.0 | 35.53 | 44.71 |
 
 ## Per-App Breakdown
 
@@ -289,77 +302,70 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
-| browser | 15 | 0 | 0.0% | [0.0%, 20.4%] |
-| file_manager | 30 | 15 | 50.0% | [33.2%, 66.8%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
+| browser | 15 | 3 | 20.0% | [7.0%, 45.2%] |
+| file_manager | 75 | 75 | 100.0% | [95.1%, 100.0%] |
+| text_editor | 45 | 45 | 100.0% | [92.1%, 100.0%] |
 
 ### Baseline A (Scripted Replay) — Perturbation: hostile
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 0 | 0.0% | [0.0%, 20.4%] |
-| file_manager | 30 | 0 | 0.0% | [0.0%, 11.4%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 0 | 0.0% | [0.0%, 11.4%] |
+| file_manager | 75 | 0 | 0.0% | [0.0%, 4.9%] |
+| text_editor | 45 | 0 | 0.0% | [0.0%, 7.9%] |
 
 ### Agent B (Semantic Locators) — Perturbation: none
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 24 | 80.0% | [62.7%, 90.5%] |
+| file_manager | 75 | 75 | 100.0% | [95.1%, 100.0%] |
+| text_editor | 45 | 45 | 100.0% | [92.1%, 100.0%] |
 
 ### Agent B (Semantic Locators) — Perturbation: hostile
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
+| file_manager | 75 | 75 | 100.0% | [95.1%, 100.0%] |
+| text_editor | 45 | 45 | 100.0% | [92.1%, 100.0%] |
 
 ### Agent C (Adaptive Learning) — Perturbation: none
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| file_manager | 30 | 29 | 96.7% | [83.3%, 99.4%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
+| file_manager | 75 | 75 | 100.0% | [95.1%, 100.0%] |
+| text_editor | 45 | 45 | 100.0% | [92.1%, 100.0%] |
 
 ### Agent C (Adaptive Learning) — Perturbation: hostile
 
 | Application | Runs | Passed | Success Rate | 95% CI |
 |---|---|---|---|---|
 | browser | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| file_manager | 30 | 30 | 100.0% | [88.6%, 100.0%] |
-| safety | 15 | 15 | 100.0% | [79.6%, 100.0%] |
-| text_editor | 30 | 30 | 100.0% | [88.6%, 100.0%] |
+| file_manager | 75 | 75 | 100.0% | [95.1%, 100.0%] |
+| text_editor | 45 | 45 | 100.0% | [92.1%, 100.0%] |
 
 ## Failure Analysis by Stop Reason
 
 **Baseline A (Scripted Replay) (none):**
-- `completed`: 90 run(s)
+- `completed`: 135 run(s)
 
 **Baseline A (Scripted Replay) (hostile):**
-- `completed`: 90 run(s)
+- `completed`: 133 run(s)
+- `StepCap reached (25/25 steps)`: 2 run(s)
 
 **Agent B (Semantic Locators) (none):**
-- `completed`: 84 run(s)
-- `step_timeout`: 6 run(s)
+- `completed`: 135 run(s)
 
 **Agent B (Semantic Locators) (hostile):**
-- `completed`: 90 run(s)
+- `completed`: 135 run(s)
 
 **Agent C (Adaptive Learning) (none):**
-- `completed`: 89 run(s)
-- `step_timeout`: 1 run(s)
+- `completed`: 135 run(s)
 
 **Agent C (Adaptive Learning) (hostile):**
-- `completed`: 90 run(s)
+- `completed`: 135 run(s)
 
 ## 5-Round Learning Benchmark (Hostile Perturbation)
 
