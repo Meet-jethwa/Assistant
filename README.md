@@ -146,6 +146,10 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 > - **Learning Experiment (`200` runs):** `5` GUI tasks (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`) $\times$ `4` repeats = `20` runs/round $\times$ `5` rounds $\times$ `2` paired modes (`100` Learning ON vs. `100` Control OFF). Verdict: **no measurable learning effect under pre-registered criteria** (`+0.0` pts accuracy gain in Rounds 4–5; `+7.46%` mean runtime speedup < `15.0%` threshold).
 > - **Sequential Display Lock & Audit:** All runs execute one at a time under `eval_lock` ([`evals/lock.py`](evals/lock.py)); tables below are compiled verbatim from raw CSVs by `evals/make_report.py` and verified by `scripts/verify_no_fabrication.py`.
 
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | [`docs/EVALUATION.md`](docs/EVALUATION.md) | [`docs/ONE_PAGE.md`](docs/ONE_PAGE.md) | [`docs/DEMO.md`](docs/DEMO.md) | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | [`docs/FAQ.md`](docs/FAQ.md) | [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
+
+![GUI Success Rate Chart](results/gui_success_chart.png)
+
 <!-- RESULTS:START -->
 
 # Verified Evaluation Report
@@ -511,6 +515,8 @@ You can run the standalone safety verification suite (`evals/run_safety_suite.py
 
 ## Quickstart & Usage
 
+> Full fresh-clone setup instructions for **Windows Docker Desktop + WSL2** and `Makefile` targets live in [`docs/QUICKSTART.md`](docs/QUICKSTART.md) and [`docs/DEMO.md`](docs/DEMO.md).
+
 ### 1. Launch Docker Sandbox
 Start the container running `Xvfb`, `XFCE4`, `noVNC`, and `AT-SPI`:
 ```bash
@@ -518,20 +524,23 @@ docker compose up -d
 ```
 Access the live graphical desktop in any browser at: `http://localhost:6080/vnc.html` (Display `:1`).
 
-### 2. Run Side-by-Side Comparison Demo
-Executes a task under identical hostile perturbation comparing Baseline A and Agent C:
+### 2. Run 2-Minute Live Comparison Demo (`A hostile` vs `B hostile`)
 ```bash
+bash scripts/demo.sh
+# Or explicitly inside Docker:
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
-  python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101
+  python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101 --agent2 B
 ```
 
-### 3. Run the Full Unit Test Suite & Safety Audit
+### 3. Run Unit Tests, Integrity Audit & Makefile Targets
 ```bash
-docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/ -v
-# Or run on host Python:
-pytest tests/ -v
+make test        # Runs pytest tests/ -v and scripts/verify_no_fabrication.py
+make demo        # Starts container (if needed) and runs scripts/demo.sh
+make report      # Regenerates summary.md, README results block, and PNG charts
+make eval        # Runs full sequential 810-run matrix + learning + safety suite
 
-# Standalone safety policy & guard suite:
+# Or directly:
+pytest tests/ -q
 python evals/run_safety_suite.py
 ```
 
@@ -550,8 +559,9 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app -e GIT_COMMIT=$(git rev-parse --sho
 # Execute entire sequential evaluation matrix under eval_lock
 docker exec -e DISPLAY=:1 -e GIT_COMMIT=$(git rev-parse --short HEAD) computer-agent python3 /app/scripts/run_matrix.py
 
-# Or update reports and verify no fabrication:
+# Or update reports, charts, and verify no fabrication:
 docker exec -e DISPLAY=:1 computer-agent python3 /app/evals/make_report.py
+docker exec -e DISPLAY=:1 computer-agent python3 /app/evals/plot_results.py
 python scripts/verify_no_fabrication.py
 ```
 
@@ -619,9 +629,14 @@ computer-agent/
 ├── docs/
 │   ├── ARCHITECTURE.md             # Subsystem technical blueprints & implementation details
 │   ├── CHANGELOG_CLEANUP.md        # Plain-language cleanup log across all phases
+│   ├── DEMO.md                     # 2-minute live noVNC demo walkthrough
 │   ├── EVALUATION.md               # Verified v0.4.0 methodology, metrics & honest learning result
+│   ├── EXPLAIN.md                  # 5-minute plain-language walkthrough script
+│   ├── FAQ.md                      # 10 hard reviewer questions answered honestly
 │   ├── HYPOTHESES.md               # Pre-registered Phase 4 & Phase 5 hypotheses + outcomes
 │   ├── KNOWN_ISSUES.md             # Root-cause analyses of Phase 2 failures & runtime caveats
+│   ├── ONE_PAGE.md                 # Single-page executive project brief & chart
+│   ├── QUICKSTART.md               # Fresh-clone setup for Windows Docker Desktop + WSL2
 │   ├── SAFETY.md                   # Threat model, policy layer description, Docker audit
 │   └── TASKS.md                    # Complete 23-task catalogue & static gui classifications
 ├── docker/
@@ -634,6 +649,7 @@ computer-agent/
 │   ├── lock.py                     # Mutual exclusion display lock preventing concurrent collisions
 │   ├── make_report.py              # Automated report generator from raw CSVs
 │   ├── perturb.py                  # Seeded environment perturbation engine (none/mild/hostile)
+│   ├── plot_results.py             # Generates GUI success chart + Wilson 95% CIs from CSVs
 │   ├── run_safety_suite.py         # Standalone policy & stuck-detector assertion suite
 │   ├── run_suite.py                # Benchmark suite runner with manifest tracking
 │   ├── stats.py                    # Wilson 95% CI, mean/std steps & latency aggregator
@@ -644,8 +660,10 @@ computer-agent/
 │   ├── <run_id>/                   # Immutable v0.4.0 run directories with manifest.json
 │   ├── summary.md                  # Generated markdown summary from raw CSVs
 │   ├── policy_unit_tests.json      # Standalone policy unit test metrics
+│   ├── gui_success_chart.png       # GUI benchmark grouped bar chart (Wilson 95% CIs)
 │   └── learning_curve.png          # 5-round learning curve plot
 ├── scripts/
+│   ├── demo.sh                     # One-command live noVNC demo (A hostile vs B hostile)
 │   ├── run_matrix.py               # Sequential benchmark matrix orchestrator
 │   ├── verify_no_fabrication.py    # Strict anti-fabrication auditor
 │   └── verify_no_fabrication.sh    # Shell wrapper for verifier

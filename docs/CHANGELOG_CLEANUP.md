@@ -97,4 +97,6 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 ---
 
 ## Phase 7 — Packaging
-*(Pending)*
+- Created `evals/plot_results.py` to generate `results/gui_success_chart.png` (A/B/C x none/hostile GUI success rates + Wilson 95% CIs directly from `results/raw_*.csv`, verified visually).
+- Created company/reviewer packaging docs: `docs/ONE_PAGE.md`, `docs/DEMO.md` (+ `scripts/demo.sh` and `--agent2` option on `run_demo.py`), `docs/EXPLAIN.md`, `docs/FAQ.md` (10 tough reviewer questions), and `docs/QUICKSTART.md` (Windows Docker Desktop + WSL2).
+- Added `Makefile` (`test`, `eval`, `report`, `demo`, `chart`, `verify`) and `.gitattributes` (enforcing LF endings on `*.sh` and `Makefile`), verified `.github/workflows/test.yml`, `.gitignore`, `LICENSE`, and pinned requirements.

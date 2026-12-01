@@ -1,0 +1,3 @@
+# Ensure POSIX scripts and Makefiles always keep LF line endings on Windows/WSL2
+*.sh text eol=lf
+Makefile text eol=lf
