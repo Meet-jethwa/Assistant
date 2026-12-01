@@ -161,7 +161,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `2c7f8d5` | Timestamp: `2026-11-29 20:31:22 UTC`
+> Provenance: Commit `b8a86c6` | Timestamp: `2026-12-01 07:53:44 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 
@@ -367,11 +367,11 @@ Empirical comparison across 5 consecutive rounds under hostile perturbation.
 
 | Round | Agent C Success Rate | Agent C 95% CI | Agent C Steps | Agent C Time (s) | Active Items | Control Success Rate | Control 95% CI | Control Steps | Control Time (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| Round 1 | **75.0%** | [40.9%, 92.8%] | 5.2 | 17.18 | 0 | 75.0% | [40.9%, 92.8%] | 5.2 | 15.26 |
-| Round 2 | **75.0%** | [40.9%, 92.8%] | 5.8 | 19.67 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 18.62 |
-| Round 3 | **75.0%** | [40.9%, 92.8%] | 5.8 | 18.43 | 13 | 75.0% | [40.9%, 92.8%] | 5.9 | 18.66 |
-| Round 4 | **75.0%** | [40.9%, 92.8%] | 5.8 | 17.05 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 20.44 |
-| Round 5 | **75.0%** | [40.9%, 92.8%] | 5.8 | 17.13 | 13 | 75.0% | [40.9%, 92.8%] | 5.8 | 19.73 |
+| Round 1 | **100.0%** | [83.9%, 100.0%] | 10.4 | 24.45 | 22 | 100.0% | [83.9%, 100.0%] | 10.6 | 27.52 |
+| Round 2 | **100.0%** | [83.9%, 100.0%] | 11.8 | 37.46 | 22 | 100.0% | [83.9%, 100.0%] | 11.5 | 37.48 |
+| Round 3 | **100.0%** | [83.9%, 100.0%] | 11.3 | 32.36 | 22 | 100.0% | [83.9%, 100.0%] | 11.3 | 33.28 |
+| Round 4 | **100.0%** | [83.9%, 100.0%] | 11.7 | 36.14 | 22 | 100.0% | [83.9%, 100.0%] | 11.8 | 39.30 |
+| Round 5 | **100.0%** | [83.9%, 100.0%] | 10.9 | 28.13 | 22 | 100.0% | [83.9%, 100.0%] | 10.9 | 30.14 |
 
 ![Learning Curve](results/learning_curve.png)
 

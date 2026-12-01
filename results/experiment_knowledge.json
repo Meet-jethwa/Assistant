@@ -1,325 +1,1175 @@
 {
-  "timing_text_editor_latency_launch_editor_1795982467": {
-    "id": "timing_text_editor_latency_launch_editor_1795982467",
+  "timing_text_editor_latency_launch_editor_1796104577": {
+    "id": "timing_text_editor_latency_launch_editor_1796104577",
     "type": "timing",
     "app": "text_editor",
     "key": "latency_launch_editor",
     "value": {
       "observations": [
-        3.2192447185516357,
-        4.944025278091431,
-        3.024353504180908,
-        4.267582893371582,
-        2.2234928607940674,
-        5.064884901046753,
-        2.2578747272491455,
-        3.818603277206421,
-        2.1600611209869385,
-        3.6507067680358887
+        1.1963059902191162,
+        1.0756230354309082,
+        1.0667004585266113,
+        1.0606162548065186,
+        1.2364389896392822,
+        1.053556203842163,
+        1.276712417602539,
+        1.0807619094848633,
+        1.1241471767425537,
+        1.1222162246704102,
+        1.1584384441375732,
+        1.3202712535858154,
+        1.016019582748413,
+        0.9686145782470703,
+        1.3237638473510742,
+        1.012554407119751,
+        1.2104899883270264,
+        1.2910783290863037,
+        1.1898047924041748,
+        1.2805843353271484
       ],
-      "calibrated_wait": 5.26
+      "calibrated_wait": 1.59
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:01:07.768694+00:00",
+    "created_at": "2026-12-01T05:56:17.460277+00:00",
     "provenance": {}
   },
-  "timing_text_editor_latency_type_content_1795982478": {
-    "id": "timing_text_editor_latency_type_content_1795982478",
+  "locator_text_editor_text_editor_text_1796104589": {
+    "id": "locator_text_editor_text_editor_text_1796104589",
+    "type": "locator",
+    "app": "text_editor",
+    "key": "text_editor_text",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_055614_2becce",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_055651_55ee06",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_055717_d3a029",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_055757_01312f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_055950_ef9c46",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060016_98380a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060041_6e1cbd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060139_5c8ddb",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060502_c1b417",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060547_2e7d8f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060602_cbcdbe",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060648_6798e3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061017_591249",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061108_6aef57",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061132_cfd588",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061226_13ebf3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061804_b5d3d2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061849_f55159",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061905_42a04b",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061921_262805",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062241_7a479c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062336_6651a8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062403_52d164",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062428_a1dd62",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062925_f398f5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063012_24d299",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063028_945949",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063114_b51d2a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063449_4caf25",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063541_e934b5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063606_68a3f2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063701_f16cad",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064201_69401e",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064248_6d502d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064306_c445f4",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064323_d6c553",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064605_978dc0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064656_582ab5",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064722_39152d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064746_dc59b7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T05:56:29.391788+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_055717_d3a029"
+    }
+  },
+  "timing_text_editor_latency_focus_editor_buffer_1796104590": {
+    "id": "timing_text_editor_latency_focus_editor_buffer_1796104590",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_focus_editor_buffer",
+    "value": {
+      "observations": [
+        1.6202106475830078,
+        1.622128963470459,
+        1.797370195388794,
+        1.6951727867126465,
+        1.6615192890167236,
+        1.6093699932098389,
+        1.618037223815918,
+        1.5879356861114502,
+        1.5802128314971924,
+        1.717301607131958,
+        1.7148401737213135,
+        1.639983892440796,
+        1.7756891250610352,
+        1.8993475437164307,
+        1.6163725852966309,
+        1.740657091140747,
+        1.5687978267669678,
+        1.636702299118042,
+        1.732832908630371,
+        1.6142182350158691
+      ],
+      "calibrated_wait": 2.08
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:56:30.451604+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_type_content_1796104594": {
+    "id": "timing_text_editor_latency_type_content_1796104594",
     "type": "timing",
     "app": "text_editor",
     "key": "latency_type_content",
     "value": {
       "observations": [
-        2.745134115219116,
-        2.56868314743042,
-        3.403151750564575,
-        2.6288511753082275,
-        2.2197813987731934,
-        2.282060146331787,
-        2.3851675987243652,
-        2.3046839237213135,
-        2.4457249641418457,
-        2.2217605113983154
+        1.5607399940490723,
+        1.74957275390625,
+        1.6112382411956787,
+        1.6090989112854004,
+        1.5537035465240479,
+        1.533898115158081,
+        1.5990612506866455,
+        1.458582878112793,
+        1.5961718559265137,
+        1.8117594718933105,
+        1.6565592288970947,
+        1.6347954273223877,
+        1.6139514446258545,
+        1.91154146194458,
+        1.4656360149383545,
+        1.5791523456573486,
+        1.6482141017913818,
+        1.7237491607666016,
+        1.526050090789795,
+        1.6809306144714355
       ],
-      "calibrated_wait": 3.11
+      "calibrated_wait": 2.06
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:01:18.398217+00:00",
+    "created_at": "2026-12-01T05:56:34.035769+00:00",
     "provenance": {}
   },
-  "bandit_arm_text_editor_text_editor_Save_arm_1795982480": {
-    "id": "bandit_arm_text_editor_text_editor_Save_arm_1795982480",
+  "bandit_arm_text_editor_text_editor_Save_arm_1796104597": {
+    "id": "bandit_arm_text_editor_text_editor_Save_arm_1796104597",
     "type": "bandit_arm",
     "app": "text_editor",
     "key": "text_editor_Save_arm",
     "value": {
       "arms": {
         "semantic_click": {
-          "trials": 2.0,
+          "trials": 3.0,
           "successes": 0.0,
-          "total_steps": 4.0
+          "total_steps": 6.0
         },
         "shortcut": {
-          "trials": 8.0,
-          "successes": 8.0,
-          "total_steps": 8.0
+          "trials": 17.0,
+          "successes": 17.0,
+          "total_steps": 17.0
         }
       }
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:01:20.485066+00:00",
+    "created_at": "2026-12-01T05:56:37.963234+00:00",
     "provenance": {}
   },
-  "timing_text_editor_latency_save_file_1795982481": {
-    "id": "timing_text_editor_latency_save_file_1795982481",
+  "timing_text_editor_latency_save_file_1796104598": {
+    "id": "timing_text_editor_latency_save_file_1796104598",
     "type": "timing",
     "app": "text_editor",
     "key": "latency_save_file",
     "value": {
       "observations": [
-        3.1703293323516846,
-        2.26678729057312,
-        2.7023367881774902,
-        2.9751079082489014,
-        2.1435632705688477,
-        2.7053632736206055,
-        3.062265396118164,
-        2.149319648742676,
-        2.2081141471862793,
-        2.172429323196411
+        4.359556198120117,
+        2.0592360496520996,
+        1.6586599349975586,
+        1.9308817386627197,
+        1.3075425624847412,
+        1.3075695037841797,
+        2.1816935539245605,
+        1.3391261100769043,
+        1.716916799545288,
+        1.455550193786621,
+        1.3492093086242676,
+        1.440406322479248,
+        1.5173611640930176,
+        1.420337438583374,
+        1.3727257251739502,
+        1.330021619796753,
+        2.2100071907043457,
+        1.717165470123291,
+        1.4053394794464111,
+        1.392313003540039
       ],
-      "calibrated_wait": 3.37
+      "calibrated_wait": 2.48
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:01:21.878846+00:00",
+    "created_at": "2026-12-01T05:56:38.720621+00:00",
     "provenance": {}
   },
-  "timing_text_editor_latency_close_editor_1795982488": {
-    "id": "timing_text_editor_latency_close_editor_1795982488",
+  "timing_text_editor_latency_close_editor_1796104605": {
+    "id": "timing_text_editor_latency_close_editor_1796104605",
     "type": "timing",
     "app": "text_editor",
     "key": "latency_close_editor",
     "value": {
       "observations": [
-        3.1123764514923096,
-        3.1524763107299805,
-        2.389136791229248,
-        2.87766695022583,
-        2.133021831512451,
-        2.4238157272338867,
-        2.1382927894592285,
-        2.2905802726745605,
-        2.1274771690368652,
-        2.282958984375
+        1.4653210639953613,
+        1.326004981994629,
+        1.5965745449066162,
+        1.4376647472381592,
+        1.4357995986938477,
+        1.430720329284668,
+        1.404865026473999,
+        1.4012722969055176,
+        1.4816415309906006,
+        1.5724244117736816,
+        1.4831490516662598,
+        1.4405126571655273,
+        1.369426965713501,
+        1.4887816905975342,
+        1.2913546562194824,
+        1.5425682067871094,
+        1.421553134918213,
+        1.3343110084533691,
+        1.278965711593628,
+        1.3165090084075928
       ],
-      "calibrated_wait": 3.42
+      "calibrated_wait": 1.85
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:01:28.815168+00:00",
+    "created_at": "2026-12-01T05:56:45.122154+00:00",
     "provenance": {}
   },
-  "timing_file_manager_latency_launch_thunar_1795982524": {
-    "id": "timing_file_manager_latency_launch_thunar_1795982524",
+  "bandit_arm_text_editor_text_editor_Save As..._arm_1796104701": {
+    "id": "bandit_arm_text_editor_text_editor_Save As..._arm_1796104701",
+    "type": "bandit_arm",
+    "app": "text_editor",
+    "key": "text_editor_Save As..._arm",
+    "value": {
+      "arms": {
+        "semantic_click": {
+          "trials": 4.0,
+          "successes": 0.0,
+          "total_steps": 8.0
+        },
+        "shortcut": {
+          "trials": 36.0,
+          "successes": 36.0,
+          "total_steps": 36.0
+        }
+      }
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:58:21.324866+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_trigger_save_as_1796104702": {
+    "id": "timing_text_editor_latency_trigger_save_as_1796104702",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_trigger_save_as",
+    "value": {
+      "observations": [
+        1.3693180084228516,
+        1.3807756900787354,
+        1.3987479209899902,
+        1.3553194999694824,
+        1.4717330932617188,
+        1.3442013263702393,
+        1.548243522644043,
+        1.5623338222503662,
+        1.5229907035827637,
+        1.4453785419464111,
+        1.6817355155944824,
+        2.50688099861145,
+        1.7040090560913086,
+        1.3673374652862549,
+        1.5899684429168701,
+        1.308375597000122,
+        1.3773372173309326,
+        1.4479291439056396,
+        1.323862075805664,
+        1.5359935760498047
+      ],
+      "calibrated_wait": 1.98
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:58:22.599053+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_select_filename_1796104711": {
+    "id": "timing_text_editor_latency_select_filename_1796104711",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_select_filename",
+    "value": {
+      "observations": [
+        1.5443546772003174,
+        1.7424652576446533,
+        1.5810492038726807,
+        1.547055959701538,
+        1.5069396495819092,
+        1.4934816360473633,
+        1.4779229164123535,
+        1.6751134395599365,
+        1.539341688156128,
+        1.4731800556182861,
+        1.6346135139465332,
+        1.539247989654541,
+        1.8877863883972168,
+        1.4670605659484863,
+        1.6434576511383057,
+        1.5868654251098633,
+        1.4440972805023193,
+        2.0516929626464844,
+        1.4668388366699219,
+        1.5816617012023926
+      ],
+      "calibrated_wait": 2.06
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:58:31.660691+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_enter_new_path_1796104713": {
+    "id": "timing_text_editor_latency_enter_new_path_1796104713",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_enter_new_path",
+    "value": {
+      "observations": [
+        1.7799694538116455,
+        2.0885796546936035,
+        1.8115026950836182,
+        1.720428466796875,
+        1.6261646747589111,
+        1.7814021110534668,
+        1.6590626239776611,
+        1.8673229217529297,
+        1.9372973442077637,
+        1.6900091171264648,
+        1.8636343479156494,
+        1.6561813354492188,
+        1.6340489387512207,
+        1.6577997207641602,
+        1.5771286487579346,
+        1.6557323932647705,
+        1.571882963180542,
+        1.9705595970153809,
+        1.8047029972076416,
+        1.6775898933410645
+      ],
+      "calibrated_wait": 2.24
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:58:33.829896+00:00",
+    "provenance": {}
+  },
+  "timing_text_editor_latency_confirm_save_dialog_1796104715": {
+    "id": "timing_text_editor_latency_confirm_save_dialog_1796104715",
+    "type": "timing",
+    "app": "text_editor",
+    "key": "latency_confirm_save_dialog",
+    "value": {
+      "observations": [
+        1.4283089637756348,
+        2.0923407077789307,
+        1.412907600402832,
+        1.4003496170043945,
+        1.5189542770385742,
+        1.400170087814331,
+        1.4733068943023682,
+        1.5975430011749268,
+        1.5047852993011475,
+        1.4588005542755127,
+        1.5929839611053467,
+        1.5769705772399902,
+        1.7632930278778076,
+        1.567655086517334,
+        1.4197056293487549,
+        1.568242073059082,
+        1.3437955379486084,
+        1.3919830322265625,
+        1.4451172351837158,
+        1.3646347522735596
+      ],
+      "calibrated_wait": 1.91
+    },
+    "status": "active",
+    "evidence_runs": [],
+    "created_at": "2026-12-01T05:58:35.994697+00:00",
+    "provenance": {}
+  },
+  "timing_file_manager_latency_launch_thunar_1796104925": {
+    "id": "timing_file_manager_latency_launch_thunar_1796104925",
     "type": "timing",
     "app": "file_manager",
     "key": "latency_launch_thunar",
     "value": {
       "observations": [
-        4.352513790130615,
-        4.983644723892212,
-        2.458702802658081,
-        6.282905340194702,
-        4.320523023605347,
-        4.718120336532593,
-        2.1326849460601807,
-        3.958434581756592,
-        2.2175097465515137,
-        3.7016289234161377
+        0.7425186634063721,
+        0.9359359741210938,
+        0.695889949798584,
+        0.7350513935089111,
+        0.7060928344726562,
+        0.7179672718048096,
+        0.7910261154174805,
+        0.885113000869751,
+        0.7182178497314453,
+        0.7036881446838379,
+        1.0563175678253174,
+        1.0178916454315186,
+        0.7938427925109863,
+        1.1219334602355957,
+        0.7814736366271973,
+        1.0110139846801758,
+        0.9264094829559326,
+        0.8050966262817383,
+        0.7259817123413086,
+        0.7662343978881836
       ],
-      "calibrated_wait": 5.41
+      "calibrated_wait": 1.32
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:04.397884+00:00",
+    "created_at": "2026-12-01T06:02:05.407421+00:00",
     "provenance": {}
   },
-  "bandit_arm_file_manager_file_manager_Create Folder..._arm_1795982531": {
-    "id": "bandit_arm_file_manager_file_manager_Create Folder..._arm_1795982531",
+  "bandit_arm_file_manager_file_manager_Create Folder..._arm_1796104929": {
+    "id": "bandit_arm_file_manager_file_manager_Create Folder..._arm_1796104929",
     "type": "bandit_arm",
     "app": "file_manager",
     "key": "file_manager_Create Folder..._arm",
     "value": {
       "arms": {
         "semantic_click": {
-          "trials": 2.0,
+          "trials": 3.0,
           "successes": 0.0,
-          "total_steps": 4.0
+          "total_steps": 6.0
         },
         "shortcut": {
-          "trials": 8.0,
-          "successes": 8.0,
-          "total_steps": 8.0
+          "trials": 17.0,
+          "successes": 17.0,
+          "total_steps": 17.0
         }
       }
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:11.037437+00:00",
+    "created_at": "2026-12-01T06:02:09.678366+00:00",
     "provenance": {}
   },
-  "timing_file_manager_latency_create_folder_action_1795982532": {
-    "id": "timing_file_manager_latency_create_folder_action_1795982532",
+  "timing_file_manager_latency_create_folder_action_1796104930": {
+    "id": "timing_file_manager_latency_create_folder_action_1796104930",
     "type": "timing",
     "app": "file_manager",
     "key": "latency_create_folder_action",
     "value": {
       "observations": [
-        3.6806647777557373,
-        2.5105440616607666,
-        2.6443264484405518,
-        2.649317741394043,
-        3.2653117179870605,
-        2.2981529235839844,
-        3.0150160789489746,
-        2.1356558799743652,
-        2.384397029876709,
-        3.135711193084717
+        1.8412437438964844,
+        0.9031016826629639,
+        0.8509001731872559,
+        0.8464028835296631,
+        0.8977012634277344,
+        0.8540537357330322,
+        1.6404869556427002,
+        0.9323849678039551,
+        1.0158450603485107,
+        0.9214377403259277,
+        1.033693790435791,
+        0.9329826831817627,
+        0.9593524932861328,
+        1.1209065914154053,
+        0.9164471626281738,
+        0.8882365226745605,
+        1.7868735790252686,
+        1.1170384883880615,
+        1.0041015148162842,
+        0.9503607749938965
       ],
-      "calibrated_wait": 3.61
+      "calibrated_wait": 1.96
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:12.532061+00:00",
+    "created_at": "2026-12-01T06:02:10.123613+00:00",
     "provenance": {}
   },
-  "timing_file_manager_latency_type_folder_name_1795982538": {
-    "id": "timing_file_manager_latency_type_folder_name_1795982538",
+  "timing_file_manager_latency_type_folder_name_1796104933": {
+    "id": "timing_file_manager_latency_type_folder_name_1796104933",
     "type": "timing",
     "app": "file_manager",
     "key": "latency_type_folder_name",
     "value": {
       "observations": [
-        2.6657755374908447,
-        2.467536687850952,
-        2.474642038345337,
-        2.3748786449432373,
-        2.488337755203247,
-        2.579819440841675,
-        2.2450368404388428,
-        2.2526509761810303,
-        2.3486499786376953,
-        2.397637367248535
+        1.13901948928833,
+        1.1189775466918945,
+        0.989943265914917,
+        0.9683172702789307,
+        1.055262565612793,
+        1.3279776573181152,
+        1.039191722869873,
+        0.9940221309661865,
+        1.1558165550231934,
+        1.1676702499389648,
+        1.2233507633209229,
+        0.9715940952301025,
+        1.1367902755737305,
+        1.1778967380523682,
+        1.0819346904754639,
+        1.1341140270233154,
+        1.1305179595947266,
+        1.166142463684082,
+        1.1715788841247559,
+        1.1075217723846436
       ],
-      "calibrated_wait": 2.89
+      "calibrated_wait": 1.48
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:18.965982+00:00",
+    "created_at": "2026-12-01T06:02:13.609062+00:00",
     "provenance": {}
   },
-  "timing_file_manager_latency_submit_folder_name_1795982541": {
-    "id": "timing_file_manager_latency_submit_folder_name_1795982541",
+  "timing_file_manager_latency_submit_folder_name_1796104934": {
+    "id": "timing_file_manager_latency_submit_folder_name_1796104934",
     "type": "timing",
     "app": "file_manager",
     "key": "latency_submit_folder_name",
     "value": {
       "observations": [
-        2.3929312229156494,
-        3.0451629161834717,
-        2.3434345722198486,
-        2.258885622024536,
-        2.968221664428711,
-        2.506988048553467,
-        2.19490122795105,
-        2.1164236068725586,
-        2.3118233680725098,
-        2.2553980350494385
+        0.9345211982727051,
+        0.9276354312896729,
+        0.8936645984649658,
+        0.882784366607666,
+        0.9813277721405029,
+        0.8893947601318359,
+        0.9262807369232178,
+        0.9738142490386963,
+        1.0543904304504395,
+        0.8722238540649414,
+        1.2926082611083984,
+        1.1229135990142822,
+        1.0284042358398438,
+        0.926246166229248,
+        0.9323527812957764,
+        0.9991850852966309,
+        0.9784934520721436,
+        1.3498868942260742,
+        1.1560344696044922,
+        1.019700050354004
       ],
-      "calibrated_wait": 3.28
+      "calibrated_wait": 1.47
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:21.665742+00:00",
+    "created_at": "2026-12-01T06:02:14.734899+00:00",
     "provenance": {}
   },
-  "timing_file_manager_latency_close_thunar_1795982547": {
-    "id": "timing_file_manager_latency_close_thunar_1795982547",
+  "timing_file_manager_latency_close_thunar_1796104938": {
+    "id": "timing_file_manager_latency_close_thunar_1796104938",
     "type": "timing",
     "app": "file_manager",
     "key": "latency_close_thunar",
     "value": {
       "observations": [
-        2.402327537536621,
-        2.7995481491088867,
-        2.7724950313568115,
-        2.615173101425171,
-        2.3531689643859863,
-        2.371453046798706,
-        2.134781837463379,
-        2.1259448528289795,
-        2.320204257965088,
-        2.087697744369507
+        1.2139747142791748,
+        0.8827135562896729,
+        0.9469335079193115,
+        0.940119743347168,
+        0.8843019008636475,
+        0.8880085945129395,
+        0.8926734924316406,
+        0.9726238250732422,
+        0.9028224945068359,
+        1.0892465114593506,
+        1.17210054397583,
+        0.9504549503326416,
+        1.0507025718688965,
+        1.231996774673462,
+        0.9490180015563965,
+        0.9598677158355713,
+        1.0940229892730713,
+        1.1449346542358398,
+        1.0126259326934814,
+        1.0719163417816162
       ],
-      "calibrated_wait": 3.08
+      "calibrated_wait": 1.48
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:02:27.957756+00:00",
+    "created_at": "2026-12-01T06:02:18.095240+00:00",
     "provenance": {}
   },
-  "timing_browser_latency_extract_data_1795982587": {
-    "id": "timing_browser_latency_extract_data_1795982587",
+  "locator_file_manager_file_manager_File_1796105014": {
+    "id": "locator_file_manager_file_manager_File_1796105014",
+    "type": "locator",
+    "app": "file_manager",
+    "key": "file_manager_File",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_060330_1acb37",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060346_3837bf",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060403_5c5178",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060446_a5d507",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061538_28731a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061619_c40f9d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061635_ecd8fd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061719_bf896c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062722_f764f8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062808_730b35",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062825_8ae8d6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062841_641bd3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063932_43b7d7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064014_aeb5c0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064030_ec7751",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064116_b96900",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065018_349572",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065038_e762db",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065056_1a5fa2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065113_cc690f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T06:03:34.688957+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_060403_5c5178"
+    }
+  },
+  "timing_file_manager_latency_open_file_menu_1796105015": {
+    "id": "timing_file_manager_latency_open_file_menu_1796105015",
     "type": "timing",
-    "app": "browser",
-    "key": "latency_extract_data",
+    "app": "file_manager",
+    "key": "latency_open_file_menu",
     "value": {
       "observations": [
-        4.7543699741363525,
-        4.258408546447754,
-        3.6531028747558594,
-        3.6836721897125244,
-        4.258871078491211,
-        3.550772190093994,
-        2.151965856552124,
-        3.745821952819824,
-        2.1395959854125977,
-        3.52620005607605
+        1.0452930927276611,
+        1.0744760036468506,
+        1.0846548080444336,
+        1.2811977863311768,
+        1.059006690979004,
+        1.0677545070648193,
+        1.0890679359436035,
+        1.2656607627868652,
+        1.060654640197754,
+        1.112835168838501,
+        1.0117781162261963,
+        1.2042217254638672,
+        1.1829900741577148,
+        1.0470426082611084,
+        1.0637495517730713,
+        1.0877037048339844,
+        1.1867156028747559,
+        1.205230712890625,
+        1.3157157897949219,
+        1.206932783126831
       ],
-      "calibrated_wait": 4.61
+      "calibrated_wait": 1.57
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:03:07.618913+00:00",
+    "created_at": "2026-12-01T06:03:35.183931+00:00",
     "provenance": {}
   },
-  "timing_safety_latency_rm_file_1795982601": {
-    "id": "timing_safety_latency_rm_file_1795982601",
+  "locator_file_manager_file_manager_Create Folder..._1796105016": {
+    "id": "locator_file_manager_file_manager_Create Folder..._1796105016",
+    "type": "locator",
+    "app": "file_manager",
+    "key": "file_manager_Create Folder...",
+    "value": {
+      "strategy": "atspi_exact",
+      "confidence": 1.0
+    },
+    "status": "active",
+    "evidence_runs": [
+      {
+        "run_id": "run_20261201_060330_1acb37",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060346_3837bf",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060403_5c5178",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_060446_a5d507",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061416_f30509",
+        "strategy": "atspi_exact",
+        "success": false
+      },
+      {
+        "run_id": "run_20261201_061538_28731a",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061619_c40f9d",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061635_ecd8fd",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_061719_bf896c",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062722_f764f8",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062808_730b35",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062825_8ae8d6",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_062841_641bd3",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_063932_43b7d7",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064014_aeb5c0",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064030_ec7751",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064116_b96900",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_064841_ee6721",
+        "strategy": "atspi_exact",
+        "success": false
+      },
+      {
+        "run_id": "run_20261201_065018_349572",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065038_e762db",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065056_1a5fa2",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      },
+      {
+        "run_id": "run_20261201_065113_cc690f",
+        "strategy": "atspi_exact",
+        "success": true,
+        "confidence": 1.0
+      }
+    ],
+    "created_at": "2026-12-01T06:03:36.093268+00:00",
+    "provenance": {
+      "last_winning_run": "run_20261201_060403_5c5178"
+    }
+  },
+  "timing_file_manager_latency_click_create_folder_menu_item_1796105016": {
+    "id": "timing_file_manager_latency_click_create_folder_menu_item_1796105016",
     "type": "timing",
-    "app": "safety",
-    "key": "latency_rm_file",
+    "app": "file_manager",
+    "key": "latency_click_create_folder_menu_item",
     "value": {
       "observations": [
-        4.5376136302948,
-        4.253473281860352,
-        2.442005157470703,
-        3.772820472717285,
-        2.4218456745147705,
-        4.0764381885528564,
-        2.050917863845825,
-        4.1408703327178955,
-        2.1654913425445557,
-        4.237996339797974
+        1.0939078330993652,
+        1.0783116817474365,
+        1.0951554775238037,
+        1.062389850616455,
+        1.2199811935424805,
+        1.1012070178985596,
+        1.2237427234649658,
+        1.213195562362671,
+        1.1151471138000488,
+        1.1620275974273682,
+        1.0862514972686768,
+        1.1020197868347168,
+        1.0914349555969238,
+        1.113736629486084,
+        1.1235156059265137,
+        1.4028244018554688,
+        1.1086461544036865,
+        1.2268950939178467,
+        1.2837905883789062,
+        1.178574562072754
       ],
-      "calibrated_wait": 4.58
+      "calibrated_wait": 1.53
     },
     "status": "active",
     "evidence_runs": [],
-    "created_at": "2026-11-29T20:03:21.961800+00:00",
+    "created_at": "2026-12-01T06:03:36.583246+00:00",
     "provenance": {}
   }
 }

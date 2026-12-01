@@ -20,6 +20,20 @@
   2. Agent C mean execution time drops by **at least 15.0%** relative to Control averaged across **Rounds 4–5** without lowering success rate.
 - **Null / Negative Criterion:** If neither threshold is met (or Control performs as well or better), the experiment must be reported honestly in `README.md` and `results/summary.md` as showing **no measurable learning effect** under the pre-registered criteria.
 
+### Hypothesis 1 — Measured Outcome (`b8a86c6`, 200 Runs)
+
+- **Raw CSVs:** `results/by_round.csv`, `results/control_by_round.csv`, `results/experiment_learning_runs.csv`, `results/experiment_control_runs.csv`, `results/experiment_knowledge.json`
+- **Success Rate (Rounds 1–5):**
+  - Agent C (Learning ON): `20/20 (100.0%)` in all 5 rounds (`100/100` total; 95% CI `[83.89%, 100.0%]` per round).
+  - Control (Agent B, Learning OFF): `20/20 (100.0%)` in all 5 rounds (`100/100` total; 95% CI `[83.89%, 100.0%]` per round).
+  - **Accuracy difference in Rounds 4–5:** `+0.0 percentage points` (threshold `>= +10.0 pts`: **not met**, because Control already achieved `100.0%` via fallback resolvers).
+- **Execution Time (Rounds 4–5 combined):**
+  - Agent C mean time: `32.13s` (`36.14s` R4, `28.13s` R5; `11.28` mean steps).
+  - Control mean time: `34.72s` (`39.30s` R4, `30.14s` R5; `11.35` mean steps).
+  - **Runtime speedup in Rounds 4–5:** `+7.46%` (`+5.48%` across all 5 rounds: `31.71s` vs `33.55s`) (threshold `>= 15.0%` reduction: **not met**).
+- **Internal Mechanism Observation:** `StrategyBandit` did converge cleanly (`semantic_click` failed `0/3`, `0/4`, `0/3` on collapsed GTK menus so `shortcut` won `17/17`, `36/36`, `17/17`), speeding up `files_001` by `+25.98%` (`22.15s` vs `29.92s`) and `edit_001` by `+12.01%` (`30.34s` vs `34.49s`) in Rounds 4–5, while `edit_002` (`+2.89%`), `edit_007` (`+1.92%`), and `files_008` (`-3.11%`) were dominated by AT-SPI / popup waits.
+- **Verdict:** **No measurable learning effect under the pre-registered Hypothesis 1 criteria** (`+0.0` pts accuracy gain; `+7.46%` Rounds 4–5 speedup < `15.0%`). Reported verbatim in `README.md` and `results/summary.md`.
+
 ---
 
 ## Hypothesis 2 — Phase 5 Main Hostile-Perturbation Benchmark (`v0.4.0`)

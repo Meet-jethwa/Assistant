@@ -74,7 +74,9 @@ The core project evaluates deterministic GUI perception and adaptive execution w
 ---
 
 ## Phase 4 — Honest learning experiment
-*(Pending)*
+- Designed and pre-registered Hypothesis 1 in `docs/HYPOTHESES.md` before running: 5 GUI tasks (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`) x 4 repeats = 20 runs/round x 5 rounds x 2 modes (`200` runs total, paired seeds `1000*r + 42 + rep*17`, cold-start `results/experiment_knowledge.json`), requiring either `>= +10.0 pts` success gain or `>= 15.0%` runtime speedup in Rounds 4–5.
+- Exposed `--skip-click-shortcut` / multi-arm choices in `agent/skills/editor.py` and `agent/skills/files.py` (`Save`, `Save As...`, `Create Folder...`) + `agent/learning/experiment.py` incremental per-round flushing and full per-run CSV logging (`results/experiment_learning_runs.csv`, `results/experiment_control_runs.csv`).
+- Executed all `200` Docker runs sequentially (`b8a86c6`). Outcome: both Agent C (Learning ON) and Control (Agent B, Learning OFF) scored `20/20 (100.0%)` in all 5 rounds (`+0.0` pts gain). Rounds 4–5 mean execution time was `32.13s` (Agent C) vs `34.72s` (Control) — a `+7.46%` speedup (`+5.48%` across all 5 rounds), below the pre-registered `15.0%` threshold despite `StrategyBandit` converging on `shortcut` over `semantic_click` (`files_001` `+25.98%`, `edit_001` `+12.01%`). Recorded honestly as **no measurable learning effect under the pre-registered criteria**.
 
 ---
 
