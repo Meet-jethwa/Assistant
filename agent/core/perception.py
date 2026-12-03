@@ -62,7 +62,14 @@ def clear_step_cache():
 
 
 def take_screenshot() -> Tuple[bytes, str]:
-    """Captures a screenshot of the virtual display via scrot."""
+    """Captures a screenshot via Windows backend (if active) or virtual X11 scrot."""
+    try:
+        from agent.platform import WindowsUIABackend, is_windows_backend_active
+        if is_windows_backend_active():
+            return WindowsUIABackend().take_screenshot()
+    except ImportError:
+        pass
+
     env = os.environ.copy()
     env["DISPLAY"] = DEFAULT_DISPLAY
 
@@ -140,6 +147,19 @@ def get_ui_tree(
     cache_key = target_app.lower().strip() if target_app else None
     if use_cache and cache_key in _STEP_TREE_CACHE:
         return _STEP_TREE_CACHE[cache_key]
+
+    try:
+        from agent.platform import WindowsUIABackend, is_windows_backend_active
+        if is_windows_backend_active():
+            elements = WindowsUIABackend().get_ui_tree(
+                target_app=target_app,
+                max_nodes=max_per_app,
+                time_budget=time_budget,
+            )
+            _STEP_TREE_CACHE[cache_key] = elements
+            return elements
+    except ImportError:
+        pass
 
     elements: List[Dict[str, Any]] = []
     if not _has_atspi_bus():

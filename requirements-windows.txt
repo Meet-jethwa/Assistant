@@ -1,0 +1,5 @@
+# Phase 8 experimental Windows UIA backend dependencies (off main)
+pywinauto==0.6.9
+mss==10.2.0
+PyAutoGUI==0.9.54
+Pillow==12.0.0

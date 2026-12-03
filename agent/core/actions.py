@@ -20,14 +20,29 @@ from typing import Any, Dict
 DEFAULT_DISPLAY = os.environ.get("DISPLAY", ":1")
 
 
+def _get_win_backend():
+    """Returns WindowsUIABackend when AGENT_PLATFORM=windows, else None."""
+    try:
+        from agent.platform import WindowsUIABackend, is_windows_backend_active
+        if is_windows_backend_active():
+            return WindowsUIABackend()
+    except Exception:
+        pass
+    return None
+
+
 def get_screen_resolution() -> tuple[int, int]:
-    """Queries xdotool for active display dimensions.
+    """Queries active display dimensions via Windows backend or Linux xdotool.
 
     Raises RuntimeError if the display geometry cannot be determined.
     Callers that need a safe fallback should catch RuntimeError explicitly
     and supply a known resolution; silent fallback is intentionally removed
     so that callers are aware when they are operating without valid display info.
     """
+    win = _get_win_backend()
+    if win is not None:
+        return win.get_screen_resolution()
+
     env = os.environ.copy()
     env["DISPLAY"] = DEFAULT_DISPLAY
     try:
@@ -111,6 +126,9 @@ def _run_xdotool(args: list[str]) -> Dict[str, Any]:
 
 def mouse_move(x: int, y: int) -> Dict[str, Any]:
     """Moves the mouse cursor to (x, y) coordinates on screen."""
+    win = _get_win_backend()
+    if win is not None:
+        return win.mouse_move(x, y)
     return _run_xdotool(["mousemove", "--sync", str(x), str(y)])
 
 
@@ -119,11 +137,17 @@ def click(x: int, y: int, button: int = 1) -> Dict[str, Any]:
 
     button 1 = left, button 2 = middle, button 3 = right.
     """
+    win = _get_win_backend()
+    if win is not None:
+        return win.click(x, y, button=button)
     return _run_xdotool(["mousemove", "--sync", str(x), str(y), "click", str(button)])
 
 
 def double_click(x: int, y: int) -> Dict[str, Any]:
     """Double-clicks at (x, y), e.g. to open icons or select words."""
+    win = _get_win_backend()
+    if win is not None:
+        return win.double_click(x, y)
     # --repeat 2 --delay 100 ensures the desktop registers it as a double-click
     return _run_xdotool(["mousemove", "--sync", str(x), str(y), "click", "--repeat", "2", "--delay", "100", "1"])
 
@@ -140,6 +164,9 @@ def type_text(text: str, delay_ms: int = 20) -> Dict[str, Any]:
     """
     if not text:
         return {"ok": True}
+    win = _get_win_backend()
+    if win is not None:
+        return win.type_text(text, delay_ms=delay_ms)
     return _run_xdotool(["type", "--delay", str(delay_ms), text])
 
 
@@ -149,6 +176,9 @@ def press_key(key: str) -> Dict[str, Any]:
     Why translation: Claude often suggests 'Return' or 'enter' or 'BackSpace'.
     We normalize common synonyms to xdotool keysyms.
     """
+    win = _get_win_backend()
+    if win is not None:
+        return win.press_key(key)
     key_map = {
         "enter": "Return",
         "return": "Return",
@@ -171,6 +201,12 @@ def scroll(x: int, y: int, direction: str = "down", amount: int = 3) -> Dict[str
 
     In X11: button 4 = wheel up, button 5 = wheel down.
     """
+    win = _get_win_backend()
+    if win is not None:
+        move_res = win.mouse_move(x, y)
+        if not move_res.get("ok"):
+            return move_res
+        return win.scroll(amount, direction=direction)
     # Move to the position first so the target window receives the scroll event
     move_res = mouse_move(x, y)
     if not move_res.get("ok"):

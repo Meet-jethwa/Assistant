@@ -1,0 +1,18 @@
+{
+  "mode": "live",
+  "status": "blocked_non_interactive_session",
+  "reason": "Windows screenshot capture failed (desktop may be locked or non-interactive): Windows graphics function failed (no error provided): BitBlt",
+  "probe": {
+    "timestamp": "2026-12-03T13:51:40.537132+00:00",
+    "platform": "win32",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "screenshot_ok": false,
+    "screenshot_error": "Windows screenshot capture failed (desktop may be locked or non-interactive): Windows graphics function failed (no error provided): BitBlt",
+    "uia_window_count": 0,
+    "interactive": false
+  },
+  "runs_executed": 0
+}

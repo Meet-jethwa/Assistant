@@ -100,6 +100,12 @@ def _execute_action(action_dict: Dict[str, Any]) -> Dict[str, Any]:
     elif act_type == "launch":
         cmd = action_dict.get("command", "")
         if cmd:
+            try:
+                from agent.platform import WindowsUIABackend, is_windows_backend_active
+                if is_windows_backend_active():
+                    return WindowsUIABackend().launch_process(cmd)
+            except ImportError:
+                pass
             subprocess.Popen(cmd, shell=True)
             return {"ok": True, "launched": cmd}
         return {"ok": False, "error": "No command specified"}
