@@ -1,0 +1,4 @@
+# Phase 8 host-side /voice optional dependencies (off main)
+vosk==0.3.45
+pyttsx3==2.99
+scikit-learn==1.5.2

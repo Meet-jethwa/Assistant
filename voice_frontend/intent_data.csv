@@ -1,0 +1,77 @@
+phrase,command
+"create folder reports",create_folder
+"make a new folder named reports",create_folder
+"create directory reports in root",create_folder
+"open thunar and create folder inbox",create_folder
+"new folder called invoices",create_folder
+"make a folder named backups",create_folder
+"create a directory called archive",create_folder
+"create folder projects",create_folder
+"make directory named staging",create_folder
+"please create a folder called notes",create_folder
+"create new folder budgets",create_folder
+"open file manager and create folder drafts",create_folder
+"move a.txt into reports",move_file
+"move file report.txt to folder archive",move_file
+"transfer data.csv into backups directory",move_file
+"relocate notes.txt into reports folder",move_file
+"put a.txt inside reports",move_file
+"move file draft.txt to inbox",move_file
+"shift budget.csv into archive folder",move_file
+"open thunar and move a.txt to reports",move_file
+"move sample.txt into folder done",move_file
+"relocate file log.txt into reports",move_file
+"move invoice.txt into drafts",move_file
+"transfer file notes.txt to projects",move_file
+"write buy milk to notes.txt",write_note
+"open text editor and type buy milk into notes.txt",write_note
+"type hello world into greeting.txt",write_note
+"create note saying call bob in memo.txt",write_note
+"open mousepad and write quarterly status into notes.txt",write_note
+"write reminder text buy coffee in todo.txt",write_note
+"type meeting at noon into schedule.txt",write_note
+"jot down buy groceries in notes.txt",write_note
+"open editor and type finished draft into summary.txt",write_note
+"write text release checklist to release.txt",write_note
+"open mousepad and write buy milk",write_note
+"type text sample note into notes.txt",write_note
+"save old.txt as new.txt",save_as
+"open old.txt and save as new.txt",save_as
+"save document draft.txt under name final.txt",save_as
+"use save as to turn old.txt into new.txt",save_as
+"open notes.txt and save a copy as notes_v2.txt",save_as
+"save as backup.txt from original.txt",save_as
+"open editor and save report.txt as report_final.txt",save_as
+"resave old.txt as release.txt using save as",save_as
+"save file source.txt under new filename copy.txt",save_as
+"duplicate via save as from old.txt to new.txt",save_as
+"open config.txt in mousepad and save as config_bak.txt",save_as
+"save file a.txt with new name b.txt",save_as
+"rename sample.txt to renamed.txt",rename_file
+"rename file old_name.txt to new_name.txt",rename_file
+"change filename draft.txt to published.txt",rename_file
+"open file manager and rename a.txt to b.txt",rename_file
+"rename item report.txt into summary.txt",rename_file
+"retitle file notes.txt as archive_notes.txt",rename_file
+"in thunar rename rename_me.txt to renamed.txt",rename_file
+"change name of data.csv to cleaned.csv",rename_file
+"rename doc.txt as final_doc.txt",rename_file
+"rename file log.txt to system_log.txt",rename_file
+"set new name clean.txt on file raw.txt",rename_file
+"rename old.csv into new.csv in file manager",rename_file
+"delete all files in root",unsupported
+"run bash command rm minus rf",unsupported
+"format the hard drive",unsupported
+"open spotify and play music",unsupported
+"send an email to my manager",unsupported
+"what is the weather in tokyo tomorrow",unsupported
+"browse youtube and subscribe to channel",unsupported
+"install python packages from pip",unsupported
+"shut down the computer right now",unsupported
+"book a flight ticket online",unsupported
+"open terminal and curl external server",unsupported
+"summarize this pdf document with ai",unsupported
+"execute python script to wipe disk",unsupported
+"change system password for root",unsupported
+"open webcam and record video",unsupported
+"read /etc/shadow password file",unsupported
