@@ -22,15 +22,16 @@ from typing import Any, Dict, Optional, Tuple
 
 @dataclass
 class PerturbationContext:
-    level: str                  # "none", "mild", "hostile"
+    level: str                  # "none", "mild", "hostile", "severe"
     seed: int                   # RNG seed for reproducibility
     window_x: int = 50          # Window left offset
     window_y: int = 50          # Window top offset
-    window_w: int = 800         # Window width
+    window_w: int = 800         # Window height/width
     window_h: int = 600         # Window height
     startup_delay: float = 0.0  # Artificial sleep injected before app readiness
     popup_enabled: bool = False # Whether a distracting modal popup appears
     popup_delay: float = 1.0    # Seconds after launch when popup triggers
+    popup_count: int = 1        # Number of staggered popups when popup_enabled=True
     theme: str = "Greybird"     # GTK theme
     font_size: int = 10         # Font point size
     file_suffix: str = ""       # Deterministic suffix for filenames (e.g. "_s42")
@@ -99,8 +100,33 @@ def generate_perturbation(level: str = "none", seed: int = 42) -> PerturbationCo
             startup_delay=round(delay, 2),
             popup_enabled=popup,
             popup_delay=rng.uniform(0.6, 2.0),
+            popup_count=1,
             theme=rng.choice(["Adwaita", "Greybird-dark", "HighContrast", "Greybird"]),
             font_size=rng.choice([9, 11, 12]),
+            file_suffix=suffix,
+        )
+
+    elif level == "severe":
+        # Small off-center window, up to 5s startup delay, and 2 guaranteed staggered popups
+        wx = rng.randint(300, 480)
+        wy = rng.randint(150, 260)
+        ww = rng.randint(500, 600)
+        wh = rng.randint(360, 440)
+        delay = rng.uniform(3.0, 5.0)
+        suffix = f"_{seed % 1000:03d}"
+        return PerturbationContext(
+            level="severe",
+            seed=seed,
+            window_x=wx,
+            window_y=wy,
+            window_w=ww,
+            window_h=wh,
+            startup_delay=round(delay, 2),
+            popup_enabled=True,
+            popup_delay=rng.uniform(0.6, 1.5),
+            popup_count=2,
+            theme=rng.choice(["HighContrast", "Greybird-dark"]),
+            font_size=rng.choice([9, 12]),
             file_suffix=suffix,
         )
 
@@ -251,15 +277,18 @@ def apply_window_geometry(window_search_pattern: str, ctx: PerturbationContext) 
 
 
 def maybe_spawn_popup(ctx: PerturbationContext) -> None:
-    """Spawns an asynchronous zenity popup dialog if enabled by perturbation."""
+    """Spawns 1 or more staggered zenity popup dialogs if enabled by perturbation."""
     if not ctx.popup_enabled:
         return
-    # Background zenity modal dialog with a standard OK or Close button
-    cmd = (
-        f"sleep {ctx.popup_delay} && "
-        "zenity --warning --title='System Notice' "
-        "--text='Background desktop indexing is active. Click OK to dismiss.' "
-        "--timeout=20 >/dev/null 2>&1 &"
-    )
-    os.system(cmd)
+    count = max(1, int(getattr(ctx, "popup_count", 1)))
+    for i in range(count):
+        delay = round(float(ctx.popup_delay) + i * 2.0, 2)
+        title = "System Notice" if i == 0 else "Warning Notice"
+        cmd = (
+            f"sleep {delay} && "
+            f"zenity --warning --title='{title}' "
+            "--text='Background desktop indexing is active. Click OK to dismiss.' "
+            "--timeout=20 >/dev/null 2>&1 &"
+        )
+        os.system(cmd)
 

@@ -62,6 +62,8 @@ def collect_expected_run_commits(target_results: Path) -> List[str]:
                 continue
             ag = str(manifest.get("agent", "")).lower()
             pl = str(manifest.get("perturb", "")).lower()
+            if ag not in ("a", "b", "c") or pl not in ("none", "hostile"):
+                continue
             ts = str(manifest.get("end_time") or manifest.get("start_time") or "")
             commit = str(manifest.get("commit", "")).strip()
             if (ag, pl) not in valid_manifests or ts > valid_manifests[(ag, pl)][0]:

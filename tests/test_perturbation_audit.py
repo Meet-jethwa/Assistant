@@ -78,3 +78,21 @@ def test_trace_audit_counts_popups_and_perturbation_logs(tmp_path):
     assert b["window_moved_log_present"] == 1
     assert b["window_moved_logged_true"] == 1
     assert b["startup_delay_logged_true"] == 1
+
+
+def test_severe_perturbation_spec_and_dual_popups():
+    from evals.perturb import generate_perturbation, maybe_spawn_popup
+
+    ctx = generate_perturbation("severe", 123)
+    assert ctx.level == "severe"
+    assert ctx.popup_enabled is True
+    assert ctx.popup_count == 2
+    assert 3.0 <= ctx.startup_delay <= 5.0
+    assert 300 <= ctx.window_x <= 480
+    assert 500 <= ctx.window_w <= 600
+    assert 360 <= ctx.window_h <= 440
+
+    spawned = []
+    with patch("evals.perturb.os.system", side_effect=spawned.append):
+        maybe_spawn_popup(ctx)
+    assert len(spawned) == 2

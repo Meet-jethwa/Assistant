@@ -201,7 +201,7 @@ def main():
     parser.add_argument("--agent", choices=["A", "B", "C"], default="A", help="Agent variant to test")
     parser.add_argument(
         "--perturb",
-        choices=["none", "mild", "hostile"],
+        choices=["none", "mild", "hostile", "severe"],
         default="none",
         help="Perturbation environment level",
     )

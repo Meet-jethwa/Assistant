@@ -87,3 +87,19 @@ Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agen
 - **Execution Time Reduction (Rounds 4–5):** `32.13s` (Agent C) vs `34.72s` (Control) = **`+7.46%` speedup** (`+5.48%` across all 5 rounds, below the pre-registered `>= 15.0%` threshold).
 - **Internal Behavior:** `StrategyBandit` did converge cleanly (`semantic_click` `0/3` -> `shortcut` `17/17` on `files_001` for `+25.98%` Rounds 4–5 speedup; `0/3` -> `17/17` on `edit_001` for `+12.01%` speedup), while `edit_002` (`+2.89%`), `edit_007` (`+1.92%`), and `files_008` (`-3.11%`) were dominated by AT-SPI / popup handling.
 - **Official Reported Conclusion:** **No measurable learning effect under the pre-registered Hypothesis 1 criteria.**
+
+---
+
+## 5. Separate Hard-Condition Experiment: `severe` (`N = 15` per Agent)
+
+> Isolated post-fix stress test (`results/severe_{a,b,c}/raw_*_severe.csv`, excluded from main `v0.4.0` matrix and headline rates).
+
+- **Conditions:** `3` GUI tasks (`edit_001`, `edit_002`, `files_001`) $\times$ `5` repeats (base seed `42`, `N = 15` runs per agent = `45` total runs) under **`severe`** perturbation (`3.0–5.0s` startup delay, **`100%` popup probability with `2` staggered Zenity popups**, small off-center window `500–600 x 360–440` at `(300..480, 150..260)`, `HighContrast`/`Greybird-dark`, font `Sans 9/12`).
+
+| Agent (`N = 15` each) | Tasks (`3` $\times$ `5`) | Successes | Success Rate | 95% Wilson CI | Mean Steps | Mean Time (s) | Logged Window Moves | Logged Popups Dismissed | Mean Startup Delay |
+|---|---|---|---|---|---|---|---|---|---|
+| **Agent A (Scripted Replay)** | `edit_001, edit_002, files_001` | `0/15` | **0.0%** | `[0.0%, 20.4%]` | `16.2` | `20.51` | `7/15` *(8 never launched)* | `0` events | `4.22s` |
+| **Agent B (Semantic Locators)** | `edit_001, edit_002, files_001` | `13/15` | **86.7%** | `[62.1%, 96.3%]` | `11.8` | `45.98` | `15/15` | `41` events | `4.22s` |
+| **Agent C (Adaptive Learning)** | `edit_001, edit_002, files_001` | `15/15` | **100.0%** | `[79.6%, 100.0%]` | `11.7` | `47.11` | `15/15` | `41` events | `4.22s` |
+
+- **What `severe` exposed (`B` vs `C`, `N=15`):** On `Agent B`, `edit_001` scored `4/5` and `edit_002` scored `4/5` (`files_001` `5/5`) when dual staggered popups plus a small off-center Mousepad window overlapped with `1.2s` default launch wait, causing a text-area AT-SPI miss before saving. `Agent C` scored `15/15` (`edit_001` `5/5`, `edit_002` `5/5`, `files_001` `5/5`) at slightly higher latency (`47.11s` vs `45.98s`), benefiting on `N=15` from `TimingCalibrator`'s longer post-launch waits (`~2.4s`). Notice small sample CIs (`[62.1%, 96.3%]` vs `[79.6%, 100.0%]`) overlap heavily.

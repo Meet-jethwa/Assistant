@@ -1,0 +1,16 @@
+task_id,app,gui,agent,perturb_level,seed,repeat,success,steps,seconds,stop_reason,trace_dir,timestamp,commit_hash
+edit_001,text_editor,True,A,severe,59,1,False,16,20.84,completed,traces/run_20261206_193404_486b5f,2026-12-06T19:34:25.722855+00:00,1ee1955
+edit_001,text_editor,True,A,severe,76,2,False,17,19.39,completed,traces/run_20261206_193426_3cd19d,2026-12-06T19:34:46.149114+00:00,1ee1955
+edit_001,text_editor,True,A,severe,93,3,False,16,23.09,completed,traces/run_20261206_193446_645775,2026-12-06T19:35:10.290712+00:00,1ee1955
+edit_001,text_editor,True,A,severe,110,4,False,17,18.51,completed,traces/run_20261206_193510_8b1a61,2026-12-06T19:35:29.951728+00:00,1ee1955
+edit_001,text_editor,True,A,severe,127,5,False,16,22.46,completed,traces/run_20261206_193530_76e741,2026-12-06T19:35:53.539576+00:00,1ee1955
+edit_002,text_editor,True,A,severe,59,1,False,18,19.4,completed,traces/run_20261206_193554_6d6bbd,2026-12-06T19:36:14.162818+00:00,1ee1955
+edit_002,text_editor,True,A,severe,76,2,False,18,20.97,completed,traces/run_20261206_193614_0f8930,2026-12-06T19:36:36.244213+00:00,1ee1955
+edit_002,text_editor,True,A,severe,93,3,False,16,23.95,completed,traces/run_20261206_193636_d74e55,2026-12-06T19:37:01.273158+00:00,1ee1955
+edit_002,text_editor,True,A,severe,110,4,False,18,20.14,completed,traces/run_20261206_193701_9492ba,2026-12-06T19:37:22.617542+00:00,1ee1955
+edit_002,text_editor,True,A,severe,127,5,False,16,23.78,completed,traces/run_20261206_193723_5b2f57,2026-12-06T19:37:47.513874+00:00,1ee1955
+files_001,file_manager,True,A,severe,59,1,False,15,16.31,completed,traces/run_20261206_193748_8a50ae,2026-12-06T19:38:05.145105+00:00,1ee1955
+files_001,file_manager,True,A,severe,76,2,False,15,18.31,completed,traces/run_20261206_193805_a61433,2026-12-06T19:38:24.628250+00:00,1ee1955
+files_001,file_manager,True,A,severe,93,3,False,15,21.39,completed,traces/run_20261206_193825_1f561c,2026-12-06T19:38:47.202696+00:00,1ee1955
+files_001,file_manager,True,A,severe,110,4,False,15,17.35,completed,traces/run_20261206_193847_cbd40b,2026-12-06T19:39:05.700471+00:00,1ee1955
+files_001,file_manager,True,A,severe,127,5,False,15,21.75,completed,traces/run_20261206_193906_f17b79,2026-12-06T19:39:28.817698+00:00,1ee1955

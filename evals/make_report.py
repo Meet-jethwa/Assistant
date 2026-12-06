@@ -143,6 +143,8 @@ def find_valid_run_csvs() -> Dict[Tuple[str, str], Path]:
 
             ag = str(manifest.get("agent", "")).lower()
             pl = str(manifest.get("perturb", "")).lower()
+            if ag not in ("a", "b", "c") or pl not in ("none", "hostile"):
+                continue
             ts = manifest.get("end_time") or manifest.get("start_time") or ""
 
             if (ag, pl) not in valid_runs or ts > valid_runs[(ag, pl)][0]:
