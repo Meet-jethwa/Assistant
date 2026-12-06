@@ -128,7 +128,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 ## Status
 
-- **Current release:** **`v0.4.0`** (verified at commit `1698880`) running offline inside Ubuntu 24.04 Docker (`Xvfb` + `XFCE4` + `AT-SPI` + `xdotool` + `noVNC`).
+- **Current release:** **`v0.4.0`** (benchmark matrix runs executed at commit `1698880`) running offline inside Ubuntu 24.04 Docker (`Xvfb` + `XFCE4` + `AT-SPI` + `xdotool` + `noVNC`). Later commits add report provenance tracking, runner label fixes, perturbation audits, documentation, and repo cleanup without changing evaluated agent behavior — so we kept the verified `1698880` matrix runs rather than re-running the 4-hour suite, and stamp both `Runs executed at:` (from manifests/CSVs) and `Report generated at:` in the report header below.
 - **Proven cleanly:** Under `hostile` desktop perturbations (`0.8–2.8s` launch delay, window repositioning/resizing, `65%` asynchronous Zenity popups, theme/font shifts, file suffixes), semantic Agents **B** and **C** both achieved **`100.0%` (`105/105`)** across `7` real GUI tasks (`Mousepad` and `Thunar`), while fixed-coordinate **Baseline A** dropped from `100.0%` (`none`) to **`0.0%` (`0/105`)** under `hostile`. All **`16/16`** standalone policy unit assertions passed.
 - **Unproven / Null result:** In the pre-registered `200`-run 5-round learning experiment (`results/by_round.csv` vs. `results/control_by_round.csv`), Agent C showed **no measurable learning effect** against Hypothesis 1 thresholds (`+0.0` pts accuracy gain; `+7.46%` Rounds 4–5 mean speedup vs. `>= 15.0%` required).
 - **Archived out of core:** Voice, conversation, and LLM modules were removed from core or moved into [`future/voice/`](future/voice/) with zero core/eval imports.
@@ -155,7 +155,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Provenance: Commit `1698880` | Timestamp: `2026-12-01 12:53:33 UTC`
+> Runs executed at: `1698880` | Report generated at: `89c67d5` | Timestamp: `2026-12-06 19:02:53 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 

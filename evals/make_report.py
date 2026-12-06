@@ -62,6 +62,27 @@ def get_git_commit_hash(valid_map: Optional[Dict[Tuple[str, str], Path]] = None)
     return "unknown"
 
 
+def collect_run_commits(valid_map: Dict[Tuple[str, str], Path]) -> List[str]:
+    """Collects unique commit hashes from each selected run's manifest.json and raw CSV."""
+    commits = set()
+    for csv_path in valid_map.values():
+        manifest_commit = ""
+        mf = csv_path.parent / "manifest.json"
+        if mf.exists():
+            try:
+                manifest_commit = str(json.loads(mf.read_text(encoding="utf-8")).get("commit", "")).strip()
+            except Exception:
+                manifest_commit = ""
+        if manifest_commit and manifest_commit.lower() != "unknown":
+            commits.add(manifest_commit)
+
+        for row in read_raw_csv(csv_path):
+            c = str(row.get("commit_hash", "")).strip()
+            if c and c.lower() != "unknown":
+                commits.add(c)
+    return sorted(commits) if commits else ["unknown"]
+
+
 def compute_wilson_ci(k: int, n: int) -> Tuple[float, float]:
     """Calculates Wilson score 95% confidence interval for binomial rate."""
     if n == 0:
@@ -356,13 +377,25 @@ def generate_summary_markdown() -> str:
             res = summarize_agent_run(f) if f else None
             summaries[(ag, pl)] = res
 
-    commit_hash = get_git_commit_hash(valid_map)
+    run_commits = collect_run_commits(valid_map)
+    run_commits_str = ", ".join(run_commits)
+    report_commit = get_git_commit_hash(valid_map)
     iso_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     md = []
     md.append("# Verified Evaluation Report\n")
     md.append("> Generated automatically by `evals/make_report.py` directly from raw execution CSVs.")
-    md.append(f"> Provenance: Commit `{commit_hash}` | Timestamp: `{iso_now}`\n")
+    md.append(
+        f"> Runs executed at: `{run_commits_str}` | "
+        f"Report generated at: `{report_commit}` | Timestamp: `{iso_now}`\n"
+    )
+    if len(run_commits) > 1:
+        warn_msg = (
+            f"Mixed run commits detected across configurations ({run_commits_str}); "
+            "results were not produced from a single uniform commit."
+        )
+        print(f"[WARNING] {warn_msg}")
+        md.append(f"> [!WARNING]\n> {warn_msg}\n")
 
     agent_labels = {
         "a": "Baseline A (Scripted Replay)",

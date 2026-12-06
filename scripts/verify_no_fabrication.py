@@ -45,6 +45,39 @@ def read_raw_csv(csv_path: Path) -> List[Dict[str, str]]:
         return list(csv.DictReader(content.splitlines()))
 
 
+def collect_expected_run_commits(target_results: Path) -> List[str]:
+    """Extracts unique run commits from latest valid manifest.json per (agent, perturb) and raw CSVs."""
+    import json
+
+    valid_manifests: Dict[Tuple[str, str], Tuple[str, str]] = {}
+    for mf in sorted(target_results.glob("*/manifest.json")):
+        try:
+            manifest = json.loads(mf.read_text(encoding="utf-8"))
+            actual = int(manifest.get("actual_rows", -1))
+            expected = int(manifest.get("expected_rows", -2))
+            if actual != expected or actual <= 0:
+                continue
+            csv_name = manifest.get("csv_file") or f"raw_{manifest['agent'].lower()}_{manifest['perturb'].lower()}.csv"
+            if not (mf.parent / csv_name).exists():
+                continue
+            ag = str(manifest.get("agent", "")).lower()
+            pl = str(manifest.get("perturb", "")).lower()
+            ts = str(manifest.get("end_time") or manifest.get("start_time") or "")
+            commit = str(manifest.get("commit", "")).strip()
+            if (ag, pl) not in valid_manifests or ts > valid_manifests[(ag, pl)][0]:
+                valid_manifests[(ag, pl)] = (ts, commit)
+        except Exception:
+            continue
+
+    commits = {c for (_, c) in valid_manifests.values() if c and c.lower() != "unknown"}
+    for ag, pl in (("a", "none"), ("a", "hostile"), ("b", "none"), ("b", "hostile"), ("c", "none"), ("c", "hostile")):
+        for row in read_raw_csv(target_results / f"raw_{ag}_{pl}.csv"):
+            c = str(row.get("commit_hash", "")).strip()
+            if c and c.lower() != "unknown":
+                commits.add(c)
+    return sorted(commits)
+
+
 def summarize_agent_run(csv_path: Path) -> Dict:
     rows = read_raw_csv(csv_path)
     if not rows:
@@ -184,12 +217,24 @@ def verify_integrity(readme_file: Optional[Path] = None, results_dir: Optional[P
                             if rate_str not in results_block:
                                 errors.append(f"README results block missing {split_name} rate {rate_str} for {ag}_{pl}")
 
-                # Verify verbatim equivalence with results/summary.md (ignoring generation timestamp line)
+                # Verify verbatim equivalence with results/summary.md (ignoring volatile Timestamp only)
                 if summary_text:
-                    norm_summary = re.sub(r"> Provenance:.*", "", summary_text).strip()
-                    norm_readme = re.sub(r"> Provenance:.*", "", results_block).strip()
+                    norm_summary = re.sub(r"\| Timestamp:.*", "", summary_text).strip()
+                    norm_readme = re.sub(r"\| Timestamp:.*", "", results_block).strip()
                     if norm_summary != norm_readme:
                         errors.append("README results block differs from generated results/summary.md")
+
+                # Verify run commit provenance against manifests & raw CSVs
+                expected_commits = collect_expected_run_commits(target_results)
+                if expected_commits:
+                    expected_str = ", ".join(expected_commits)
+                    expected_tag = f"Runs executed at: `{expected_str}`"
+                    if expected_tag not in summary_text:
+                        errors.append(f"summary.md missing expected run provenance '{expected_tag}'")
+                    if expected_tag not in results_block:
+                        errors.append(f"README results block missing expected run provenance '{expected_tag}'")
+                    if len(expected_commits) > 1 and "WARNING" not in summary_text.upper():
+                        errors.append("summary.md missing mixed-commit warning for multiple run commits")
 
         # 4. Check for dishonest task count claims in README
         for line in readme_text.splitlines():
