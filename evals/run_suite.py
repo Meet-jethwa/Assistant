@@ -260,9 +260,11 @@ def main():
 
         expected_rows = len(selected_files) * len(base_seeds) * args.repeats
 
+        from evals.stats import get_agent_label
+
         print("=" * 70)
         print("  EVALUATION SUITE LAUNCH")
-        print(f"  Agent:         Baseline {args.agent}")
+        print(f"  Agent:         {get_agent_label(args.agent)}")
         print(f"  Perturbation:  {args.perturb}")
         print(f"  Tasks:         {len(selected_files)}")
         print(f"  Base Seeds:    {base_seeds}")

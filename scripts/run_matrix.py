@@ -90,6 +90,8 @@ def main():
             except Exception:
                 pass
 
+        from evals.stats import get_agent_label
+
         cmd = [
             sys.executable,
             "evals/run_suite.py",
@@ -99,7 +101,7 @@ def main():
             "--repeats", str(REPEATS_PER_SEED),
             "--tasks", CANONICAL_TASKS,
         ]
-        run_cmd(cmd, f"Agent {agent} ({perturb})")
+        run_cmd(cmd, f"{get_agent_label(agent)} ({perturb})")
 
     # 2. Run 5-round learning benchmark (5 GUI tasks x 4 repeats = 20 runs/round per condition)
     if not args.skip_learning:

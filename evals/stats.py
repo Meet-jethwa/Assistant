@@ -15,6 +15,18 @@ import math
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+AGENT_LABELS: Dict[str, str] = {
+    "A": "Agent A (Scripted Replay)",
+    "B": "Agent B (Semantic Locators)",
+    "C": "Agent C (Adaptive Learning)",
+}
+
+
+def get_agent_label(agent_name: str) -> str:
+    """Returns canonical human-readable display label for agent variant A/B/C."""
+    key = (agent_name or "").strip().upper()
+    return AGENT_LABELS.get(key, f"Agent {key}")
+
 
 def compute_wilson_score_interval(successes: int, total: int, confidence: float = 0.95) -> Tuple[float, float]:
     """Calculates Wilson score interval for binomial proportions."""
