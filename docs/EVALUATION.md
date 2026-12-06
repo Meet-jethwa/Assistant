@@ -56,6 +56,18 @@ A common failure in automation evaluation is conflating loop completion with tas
 2. **Phase 2 Stability Restored (`0` Timeouts):** All `540` runs of Agents B and C exited cleanly as `completed` with **`0` `step_timeout` aborts** across `edit_002` and `files_001` (root causes and before/after verification recorded in [`docs/KNOWN_ISSUES.md`](KNOWN_ISSUES.md)).
 3. **Why Agent B/C Are Slower Than Baseline A (`none`), and Why Agent C (`hostile`) Is Slower Than Agent B:** Under `none`, Baseline A fires blind coordinates with static pauses (`15.02s`), whereas Agent B (`18.48s`) and Agent C (`19.07s`) query live AT-SPI accessibility trees, check for blocking windows, and verify state on each step. Under `hostile`, Agent C (`38.29s`) ran `~4.9s` slower than Agent B (`33.35s`) because `TimingCalibrator` computed `1.6s–3.2s` p90+buffer waits from full-step latencies, increasing wait durations on `wait` steps.
 
+### Hostile Perturbation Verification Audit (`scripts/audit_perturbation.py`)
+
+Audited both **(a)** the `405` historical `v0.4.0` (`1698880`) hostile traces (`135` per agent) and **(b)** a **10-seed live X11 probe** inside Docker verifying actual window movement (`wmctrl -lG` + `xdotool getwindowgeometry`), theme/font settings (`xfconf-query`), and `zenity` popups:
+
+| Perturbation Axis | Target / Spec | `v0.4.0` Traces (`N=135`/agent) | Live 10-Seed X11 Audit | Honest Verification Note |
+|---|---|---|---|---|
+| **Zenity Modal Popup** | `65%` seeded (`hostile`) | Seeded: **`90/135 (66.7%)`**; GUI dismissed: **B `70/70 (100%)`**, **C `70/70 (100%)`** (`56.3%`/`57.8%` incl. Non-GUI); **A `0/135 (0.0%)`** | Seeded `6/10` -> **`6/6 (100.0%)`** spawned live (`pgrep`/`wmctrl`) | Applied faithfully; Non-GUI 2-step `urllib`/`cp` often finishes before popup triggers |
+| **Window Move / Resize** | `wx` `[120..320]`, `wy` `[70..180]`, `650..850 x 480..580` | **Not logged** in `v0.4.0` `step_*.json` (`0/135` logged) | **`10/10 (100.0%)`** moved/resized (`wmctrl -lG` & `xdotool`) | Window geometry logging (`perturbation_audit.json` + `step_*.json`) added in `loop.py` |
+| **Filename Suffix** | `_{seed%1000:03d}` | **`135/135 (100.0%)`** applied | **`10/10 (100.0%)`** applied | Verified directly in CSV/prompt paths |
+| **GTK Theme & Font** | Rotated GTK themes & `Sans 9/11/12` | Applied via `xfconf-query` pre-run (unlogged) | Theme **`10/10 (100%)`**, Font **`10/10 (100%)`** | Fixed `none` pre-run cleanup to reset back to `Greybird` / `Sans 10` |
+| **Startup Latency Delay** | `0.8s–2.8s` | **`0/135 (0.0%)` slept explicitly in `v0.4.0`** | **Fixed** post-`v0.4.0`: slept on launch & verified `1.04–1.93s` | `ctx.startup_delay` was unconsumed in `v0.4.0`; wired into `loop.py` after audit |
+
 ---
 
 ## 4. Phase 4 Learning Experiment (`200` Hostile Runs, Paired Seeds)

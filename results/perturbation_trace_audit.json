@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-12-06T19:08:58.765992+00:00",
+  "agents": {
+    "A": {
+      "total_rows": 135,
+      "gui_rows": 105,
+      "traces_found": 135,
+      "popup_seeded": 90,
+      "popup_seeded_pct": 66.7,
+      "gui_popup_seeded": 70,
+      "popup_dismissed_runs": 0,
+      "popup_dismissed_pct": 0.0,
+      "gui_popup_dismissed_runs": 0,
+      "popup_dismissed_events": 0,
+      "window_moved_log_present": 0,
+      "window_moved_logged_true": 0,
+      "startup_delay_logged_true": 0,
+      "file_suffix_applied": 135
+    },
+    "B": {
+      "total_rows": 135,
+      "gui_rows": 105,
+      "traces_found": 135,
+      "popup_seeded": 90,
+      "popup_seeded_pct": 66.7,
+      "gui_popup_seeded": 70,
+      "popup_dismissed_runs": 76,
+      "popup_dismissed_pct": 56.3,
+      "gui_popup_dismissed_runs": 70,
+      "popup_dismissed_events": 202,
+      "window_moved_log_present": 0,
+      "window_moved_logged_true": 0,
+      "startup_delay_logged_true": 0,
+      "file_suffix_applied": 135
+    },
+    "C": {
+      "total_rows": 135,
+      "gui_rows": 105,
+      "traces_found": 135,
+      "popup_seeded": 90,
+      "popup_seeded_pct": 66.7,
+      "gui_popup_seeded": 70,
+      "popup_dismissed_runs": 78,
+      "popup_dismissed_pct": 57.8,
+      "gui_popup_dismissed_runs": 70,
+      "popup_dismissed_events": 212,
+      "window_moved_log_present": 0,
+      "window_moved_logged_true": 0,
+      "startup_delay_logged_true": 0,
+      "file_suffix_applied": 135
+    }
+  }
+}

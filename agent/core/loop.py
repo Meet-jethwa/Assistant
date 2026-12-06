@@ -187,6 +187,10 @@ def run_agent_loop(
     stopped_reason = None
     error = None
     is_baseline = isinstance(model, ScriptedBaseline)
+    run_window_moved = False
+    run_actual_geometry: Optional[Dict[str, Any]] = None
+    run_startup_delay_applied = 0.0
+    run_popup_dismissed = 0
 
     for step in range(1, max_steps + 1):
         step_count = step
@@ -324,20 +328,42 @@ def run_agent_loop(
         else:
             action_result = _dispatch(action_decision, web_driver_holder, app, task_id)
 
+        # Inject seeded startup latency once on app launch when perturbation specifies it
+        step_delay_applied = 0.0
+        if (
+            (action_decision.get("action") == "launch" or (is_baseline and step == 1))
+            and action_result.get("ok")
+            and perturb_ctx is not None
+            and getattr(perturb_ctx, "startup_delay", 0.0) > 0.0
+            and run_startup_delay_applied == 0.0
+        ):
+            step_delay_applied = min(float(perturb_ctx.startup_delay), 6.0)
+            time.sleep(step_delay_applied)
+            run_startup_delay_applied = step_delay_applied
+
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
-        if perturb_ctx and getattr(perturb_ctx, "level", "none") in ("mild", "hostile"):
+        step_window_moved = False
+        if perturb_ctx and getattr(perturb_ctx, "level", "none") in ("mild", "hostile", "severe"):
             try:
-                from evals.perturb import apply_window_geometry
+                from evals.perturb import apply_window_geometry_with_audit
                 app_windows = {
                     "text_editor": ("mousepad", "gedit"),
                     "file_manager": ("thunar",),
                     "browser": ("firefox",),
                 }.get((app or "").lower(), ("mousepad", "gedit", "thunar", "firefox"))
                 for w_name in app_windows:
-                    apply_window_geometry(w_name, perturb_ctx)
+                    moved, geom = apply_window_geometry_with_audit(w_name, perturb_ctx)
+                    if moved and geom is not None:
+                        step_window_moved = True
+                        run_window_moved = True
+                        run_actual_geometry = geom
             except Exception:
                 pass
+
+        thought_str = str(action_decision.get("thought", "") or "").lower()
+        if "dismissed popup" in thought_str or "interruption handled" in thought_str:
+            run_popup_dismissed += 1
 
         # 6. RECORD (Diary entry)
         trace_entry = {
@@ -355,6 +381,13 @@ def run_agent_loop(
             "applied_cards": applied_card_ids,
             "task_prompt": task_prompt,
             "app": app or "desktop",
+            "perturbation": {
+                "level": getattr(perturb_ctx, "level", "none") if perturb_ctx else "none",
+                "seed": getattr(perturb_ctx, "seed", None) if perturb_ctx else None,
+                "window_moved": step_window_moved,
+                "actual_geometry": run_actual_geometry,
+                "startup_delay_applied": step_delay_applied,
+            },
         }
         with open(os.path.join(run_trace_dir, f"step_{step}.json"), "w", encoding="utf-8") as f:
             json.dump(trace_entry, f, indent=2)
@@ -397,6 +430,27 @@ def run_agent_loop(
 
     if web_driver_holder.get("driver"):
         web_driver_holder["driver"].close()
+
+    try:
+        audit_path = os.path.join(run_trace_dir, "perturbation_audit.json")
+        with open(audit_path, "w", encoding="utf-8") as af:
+            json.dump(
+                {
+                    "run_id": run_id,
+                    "level": getattr(perturb_ctx, "level", "none") if perturb_ctx else "none",
+                    "seed": getattr(perturb_ctx, "seed", None) if perturb_ctx else None,
+                    "window_moved": run_window_moved,
+                    "actual_geometry": run_actual_geometry,
+                    "startup_delay_applied": run_startup_delay_applied,
+                    "popup_dismissed_count": run_popup_dismissed,
+                    "theme": getattr(perturb_ctx, "theme", None) if perturb_ctx else None,
+                    "font_size": getattr(perturb_ctx, "font_size", None) if perturb_ctx else None,
+                },
+                af,
+                indent=2,
+            )
+    except Exception:
+        pass
 
     elapsed = time.time() - start_time
     return LoopResult(

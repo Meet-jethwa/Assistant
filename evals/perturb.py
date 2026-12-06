@@ -14,9 +14,10 @@ regardless of window positions or modal interruptions.
 
 import os
 import random
+import subprocess
 import time
 from dataclasses import dataclass, field
-from typing import Dict
+from typing import Any, Dict, Optional, Tuple
 
 
 @dataclass
@@ -108,31 +109,145 @@ def generate_perturbation(level: str = "none", seed: int = 42) -> PerturbationCo
 
 
 def apply_pre_run_environment(ctx: PerturbationContext) -> None:
-    """Applies desktop theme/font settings and cleans stray popups."""
+    """Applies desktop theme/font settings (and resets defaults on 'none') and cleans stray popups."""
     # Kill any lingering zenity popups from previous runs
     os.system("pkill -9 zenity >/dev/null 2>&1 || true")
 
-    if ctx.level in ("mild", "hostile"):
-        # Apply GTK font or theme via xfconf if available
-        os.system(
-            f"xfconf-query -c xsettings -p /Net/ThemeName -s '{ctx.theme}' >/dev/null 2>&1 || true"
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    for prop, val in (("/Net/ThemeName", ctx.theme), ("/Gtk/FontName", f"Sans {ctx.font_size}")):
+        try:
+            subprocess.run(
+                ["xfconf-query", "-c", "xsettings", "-p", prop, "-s", val],
+                env=env,
+                capture_output=True,
+                timeout=3,
+            )
+        except Exception:
+            pass
+
+
+def query_window_geometry_wmctrl(window_search_pattern: str) -> Optional[Dict[str, Any]]:
+    """Queries first matching X11 window geometry via `wmctrl -lG`."""
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    pat = (window_search_pattern or "").strip().lower()
+    if not pat:
+        return None
+    try:
+        proc = subprocess.run(["wmctrl", "-lG"], env=env, capture_output=True, text=True, timeout=3)
+        if proc.returncode != 0:
+            return None
+        for line in proc.stdout.strip().splitlines():
+            parts = line.split(maxsplit=7)
+            if len(parts) < 8:
+                continue
+            wid, _, x, y, w, h, _, title = parts
+            if wid.startswith("0x") and pat in title.lower():
+                return {
+                    "wid": wid,
+                    "x": int(x),
+                    "y": int(y),
+                    "w": int(w),
+                    "h": int(h),
+                    "title": title.strip(),
+                }
+    except Exception:
+        return None
+    return None
+
+
+def query_window_geometry_xdotool(
+    window_search_pattern: str,
+    wid: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Verifies X11 window geometry using `xdotool getwindowgeometry`."""
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    try:
+        target_wid = wid
+        if not target_wid:
+            res = subprocess.run(
+                ["xdotool", "search", "--onlyvisible", "--name", window_search_pattern],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+            lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+            if not lines:
+                return None
+            target_wid = lines[0]
+
+        geo = subprocess.run(
+            ["xdotool", "getwindowgeometry", str(target_wid)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=3,
         )
-        os.system(
-            f"xfconf-query -c xsettings -p /Gtk/FontName -s 'Sans {ctx.font_size}' >/dev/null 2>&1 || true"
-        )
+        if geo.returncode != 0:
+            return None
+        pos_x = pos_y = gw = gh = None
+        for line in geo.stdout.splitlines():
+            line = line.strip()
+            if line.startswith("Position:"):
+                coords = line.split("Position:", 1)[1].split("(")[0].strip()
+                pos_x, pos_y = map(int, coords.split(","))
+            elif line.startswith("Geometry:"):
+                dims = line.split("Geometry:", 1)[1].strip()
+                gw, gh = map(int, dims.split("x"))
+        if None not in (pos_x, pos_y, gw, gh):
+            return {"wid": str(target_wid), "x": pos_x, "y": pos_y, "w": gw, "h": gh}
+    except Exception:
+        return None
+    return None
+
+
+def apply_window_geometry_with_audit(
+    window_search_pattern: str,
+    ctx: PerturbationContext,
+) -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Moves/resizes matching window via wmctrl and returns (applied, actual_geometry)."""
+    if ctx.level == "none":
+        return False, query_window_geometry_wmctrl(window_search_pattern)
+
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    before = query_window_geometry_wmctrl(window_search_pattern)
+    if before is None:
+        return False, None
+
+    time.sleep(0.25)
+    subprocess.run(
+        ["wmctrl", "-r", window_search_pattern, "-b", "remove,maximized_vert,maximized_horz"],
+        env=env,
+        capture_output=True,
+        timeout=3,
+    )
+    proc = subprocess.run(
+        [
+            "wmctrl",
+            "-r",
+            window_search_pattern,
+            "-e",
+            f"0,{ctx.window_x},{ctx.window_y},{ctx.window_w},{ctx.window_h}",
+        ],
+        env=env,
+        capture_output=True,
+        timeout=3,
+    )
+    time.sleep(0.15)
+    after = query_window_geometry_wmctrl(window_search_pattern)
+    return (proc.returncode == 0 and after is not None), after
 
 
 def apply_window_geometry(window_search_pattern: str, ctx: PerturbationContext) -> bool:
     """Uses wmctrl to resize and reposition the application window to perturbed coordinates."""
     if ctx.level == "none":
         return True
-    time.sleep(0.3)
-    cmd = (
-        f"wmctrl -r '{window_search_pattern}' -e 0,{ctx.window_x},{ctx.window_y},{ctx.window_w},{ctx.window_h} "
-        ">/dev/null 2>&1"
-    )
-    res = os.system(cmd)
-    return res == 0
+    ok, _ = apply_window_geometry_with_audit(window_search_pattern, ctx)
+    return ok
 
 
 def maybe_spawn_popup(ctx: PerturbationContext) -> None:

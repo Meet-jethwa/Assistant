@@ -1,0 +1,413 @@
+{
+  "timestamp": "2026-12-06T19:08:16.737214+00:00",
+  "num_seeds": 10,
+  "none_baseline": {
+    "wmctrl": {
+      "wid": "0x02c00003",
+      "x": 10,
+      "y": 85,
+      "w": 640,
+      "h": 480,
+      "title": "*/tmp/audit_none.txt - Mousepad"
+    },
+    "xdotool": {
+      "wid": "0x02c00003",
+      "x": 10,
+      "y": 85,
+      "w": 640,
+      "h": 480
+    },
+    "theme": "Greybird",
+    "font": "Sans 10"
+  },
+  "rates": {
+    "window_moved_wmctrl": "10/10",
+    "window_moved_xdotool": "10/10",
+    "popup_seeded": "6/10",
+    "popup_spawned_of_seeded": "6/6",
+    "theme_applied": "10/10",
+    "font_applied": "10/10"
+  },
+  "records": [
+    {
+      "seed": 2051,
+      "target_geom": [
+        172,
+        125,
+        788,
+        538
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00003",
+        "x": 182,
+        "y": 183,
+        "w": 788,
+        "h": 538,
+        "title": "*/tmp/audit_hostile__051.txt - Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00003",
+        "x": 182,
+        "y": 183,
+        "w": 788,
+        "h": 538
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.48,
+      "launch_wait_measured_s": 1.48,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.37,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Greybird-dark",
+      "theme_observed": "Greybird-dark",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_051"
+    },
+    {
+      "seed": 5334,
+      "target_geom": [
+        268,
+        75,
+        791,
+        486
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 278,
+        "y": 133,
+        "w": 632,
+        "h": 133,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 278,
+        "y": 133,
+        "w": 632,
+        "h": 133
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.93,
+      "launch_wait_measured_s": 1.93,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.92,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Greybird-dark",
+      "theme_observed": "Greybird-dark",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 9",
+      "font_observed": "Sans 9",
+      "font_applied_ok": true,
+      "file_suffix": "_334"
+    },
+    {
+      "seed": 8333,
+      "target_geom": [
+        128,
+        96,
+        795,
+        566
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 138,
+        "y": 154,
+        "w": 747,
+        "h": 141,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 138,
+        "y": 154,
+        "w": 747,
+        "h": 141
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.04,
+      "launch_wait_measured_s": 1.2,
+      "popup_seeded": false,
+      "popup_delay_seeded": 1.36,
+      "popup_spawned_observed": false,
+      "theme_seeded": "HighContrast",
+      "theme_observed": "HighContrast",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_333"
+    },
+    {
+      "seed": 8485,
+      "target_geom": [
+        297,
+        121,
+        657,
+        497
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 307,
+        "y": 179,
+        "w": 747,
+        "h": 141,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 307,
+        "y": 179,
+        "w": 747,
+        "h": 141
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.52,
+      "launch_wait_measured_s": 1.52,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.67,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Adwaita",
+      "theme_observed": "Adwaita",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_485"
+    },
+    {
+      "seed": 1781,
+      "target_geom": [
+        141,
+        129,
+        729,
+        579
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 151,
+        "y": 187,
+        "w": 632,
+        "h": 133,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 151,
+        "y": 187,
+        "w": 632,
+        "h": 133
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.28,
+      "launch_wait_measured_s": 1.28,
+      "popup_seeded": false,
+      "popup_delay_seeded": 0.88,
+      "popup_spawned_observed": false,
+      "theme_seeded": "Greybird-dark",
+      "theme_observed": "Greybird-dark",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 9",
+      "font_observed": "Sans 9",
+      "font_applied_ok": true,
+      "file_suffix": "_781"
+    },
+    {
+      "seed": 3758,
+      "target_geom": [
+        300,
+        136,
+        729,
+        531
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 310,
+        "y": 194,
+        "w": 695,
+        "h": 144,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 310,
+        "y": 194,
+        "w": 695,
+        "h": 144
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.52,
+      "launch_wait_measured_s": 1.52,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.63,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Greybird",
+      "theme_observed": "Greybird",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 11",
+      "font_observed": "Sans 11",
+      "font_applied_ok": true,
+      "file_suffix": "_758"
+    },
+    {
+      "seed": 9947,
+      "target_geom": [
+        177,
+        133,
+        708,
+        557
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 187,
+        "y": 191,
+        "w": 747,
+        "h": 147,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 187,
+        "y": 191,
+        "w": 747,
+        "h": 147
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.2,
+      "launch_wait_measured_s": 1.2,
+      "popup_seeded": false,
+      "popup_delay_seeded": 0.68,
+      "popup_spawned_observed": false,
+      "theme_seeded": "Greybird-dark",
+      "theme_observed": "Greybird-dark",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_947"
+    },
+    {
+      "seed": 9218,
+      "target_geom": [
+        296,
+        99,
+        825,
+        553
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 306,
+        "y": 157,
+        "w": 632,
+        "h": 133,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 306,
+        "y": 157,
+        "w": 632,
+        "h": 133
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.88,
+      "launch_wait_measured_s": 1.88,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.51,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Greybird",
+      "theme_observed": "Greybird",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 9",
+      "font_observed": "Sans 9",
+      "font_applied_ok": true,
+      "file_suffix": "_218"
+    },
+    {
+      "seed": 6991,
+      "target_geom": [
+        306,
+        94,
+        823,
+        525
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 316,
+        "y": 152,
+        "w": 747,
+        "h": 147,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 316,
+        "y": 152,
+        "w": 747,
+        "h": 147
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.25,
+      "launch_wait_measured_s": 1.24,
+      "popup_seeded": true,
+      "popup_delay_seeded": 1.64,
+      "popup_spawned_observed": true,
+      "theme_seeded": "Greybird",
+      "theme_observed": "Greybird",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_991"
+    },
+    {
+      "seed": 9480,
+      "target_geom": [
+        190,
+        83,
+        722,
+        571
+      ],
+      "wmctrl_geom": {
+        "wid": "0x02c00008",
+        "x": 200,
+        "y": 141,
+        "w": 747,
+        "h": 147,
+        "title": "Mousepad"
+      },
+      "xdotool_geom": {
+        "wid": "0x02c00008",
+        "x": 200,
+        "y": 141,
+        "w": 747,
+        "h": 147
+      },
+      "window_moved_vs_none_wmctrl": true,
+      "window_moved_vs_none_xdotool": true,
+      "startup_delay_seeded": 1.46,
+      "launch_wait_measured_s": 1.46,
+      "popup_seeded": false,
+      "popup_delay_seeded": 0.78,
+      "popup_spawned_observed": false,
+      "theme_seeded": "Greybird",
+      "theme_observed": "Greybird",
+      "theme_applied_ok": true,
+      "font_seeded": "Sans 12",
+      "font_observed": "Sans 12",
+      "font_applied_ok": true,
+      "file_suffix": "_480"
+    }
+  ]
+}
