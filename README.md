@@ -2,7 +2,7 @@
 
 > **An offline-oriented Linux desktop automation prototype combining accessibility-based perception, classical computer vision, structured skills, and bounded recovery.**
 
-[![Tests](https://img.shields.io/badge/pytest-172%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-181%20passing-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](README.md)
 [![Version](https://img.shields.io/badge/release-v0.4.0-informational)](docs/HYPOTHESES.md)
@@ -146,7 +146,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 > - **Learning Experiment (`200` runs):** `5` GUI tasks (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`) $\times$ `4` repeats = `20` runs/round $\times$ `5` rounds $\times$ `2` paired modes (`100` Learning ON vs. `100` Control OFF). Verdict: **no measurable learning effect under pre-registered criteria** (`+0.0` pts accuracy gain in Rounds 4–5; `+7.46%` mean runtime speedup < `15.0%` threshold).
 > - **Sequential Display Lock & Audit:** All runs execute one at a time under `eval_lock` ([`evals/lock.py`](evals/lock.py)); tables below are compiled verbatim from raw CSVs by `evals/make_report.py` and verified by `scripts/verify_no_fabrication.py`.
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | [`docs/EVALUATION.md`](docs/EVALUATION.md) | [`docs/ONE_PAGE.md`](docs/ONE_PAGE.md) | [`docs/DEMO.md`](docs/DEMO.md) | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | [`docs/FAQ.md`](docs/FAQ.md) | [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | [`docs/EVALUATION.md`](docs/EVALUATION.md) | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | [`docs/ONE_PAGE.md`](docs/ONE_PAGE.md) | [`docs/DEMO.md`](docs/DEMO.md) | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | [`docs/FAQ.md`](docs/FAQ.md) | [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
 
 ![GUI Success Rate Chart](results/gui_success_chart.png)
 
@@ -573,15 +573,16 @@ python scripts/verify_no_fabrication.py
 computer-agent/
 ├── .github/workflows/# GitHub Actions CI workflow (pytest + verify_no_fabrication)
 ├── agent/            # Core perception, normalized actions, safety guards, and learning
-├── docs/             # Architecture, tasks catalog, hypotheses, known issues, safety & eval notes
+├── dev/              # Non-core scratch utilities (demo_hello.py, test.png, PowerShell helpers)
+├── docs/             # Architecture, provenance, tasks catalog, hypotheses, known issues, safety & eval
 ├── docker/           # Dockerfile (Ubuntu 24.04 + Python 3.12 + XFCE4), compose, and start scripts
 ├── evals/            # Benchmark suite, eval_lock, perturbation engine, statistical reports
 ├── future/           # Experimental modules outside core scope (host voice prototype notes/code)
-├── results/          # Versioned v0.4.0 run directories, raw CSVs, learning curve, summary.md
-├── scripts/          # Sequential benchmark matrix runner and strict anti-fabrication verifier
-├── tests/            # Automated pytest unit test suite (172 tests)
+├── results/          # Versioned v0.4.0 run directories, canonical raw CSVs, charts, summary.md
+├── scripts/          # Matrix runner, perturbation audit, live demo, anti-fabrication verifier
+├── tests/            # Automated pytest unit test suite (181 tests)
 ├── traces/           # Step-by-step screenshots, actions, and offline HTML viewer
-└── run_demo.py       # Comparative demonstration runner (Baseline A vs Agent C)
+└── run_demo.py       # Comparative demonstration runner (Agent A vs Agent B / Agent C)
 ```
 
 <details>
@@ -636,6 +637,7 @@ computer-agent/
 │   ├── HYPOTHESES.md               # Pre-registered Phase 4 & Phase 5 hypotheses + outcomes
 │   ├── KNOWN_ISSUES.md             # Root-cause analyses of Phase 2 failures & runtime caveats
 │   ├── ONE_PAGE.md                 # Single-page executive project brief & chart
+│   ├── PROVENANCE.md               # Verified git commit & pre-registration timeline
 │   ├── QUICKSTART.md               # Fresh-clone setup for Windows Docker Desktop + WSL2
 │   ├── SAFETY.md                   # Threat model, policy layer description, Docker audit
 │   └── TASKS.md                    # Complete 23-task catalogue & static gui classifications
@@ -663,21 +665,25 @@ computer-agent/
 │   ├── gui_success_chart.png       # GUI benchmark grouped bar chart (Wilson 95% CIs)
 │   └── learning_curve.png          # 5-round learning curve plot
 ├── scripts/
+│   ├── audit_perturbation.py       # 10-seed live X11 & 405-trace hostile perturbation auditor
 │   ├── demo.sh                     # One-command live noVNC demo (A hostile vs B hostile)
 │   ├── run_matrix.py               # Sequential benchmark matrix orchestrator
-│   ├── verify_no_fabrication.py    # Strict anti-fabrication auditor
+│   ├── verify_no_fabrication.py    # Strict anti-fabrication & commit provenance auditor
 │   └── verify_no_fabrication.sh    # Shell wrapper for verifier
 └── tests/
+    ├── test_agent_labels.py        # Canonical Agent A/A+/B/C labels & popup ablation tests
     ├── test_bandit.py              # UCB1 bandit convergence tests
     ├── test_features_v2.py         # Normalized coords, Playwright, RecoveryEngine, SoM
     ├── test_fuzzy.py               # String normalization and fuzzy matching tests
     ├── test_integrity.py           # Strict anti-fabrication & CSV tampering regression tests
     ├── test_learning_execution.py  # Adaptive feedback wiring divergence tests
     ├── test_lock.py                # Concurrency display lock tests
+    ├── test_perturbation_audit.py  # Perturbation logging, geometry & severe spec tests
     ├── test_phase2_fixes.py        # Regression tests for A files_002 & AT-SPI daemon starvation
     ├── test_phase3_tasks.py        # Static gui AST checks & new Phase 3 GUI skills
     ├── test_policy.py              # Safety policy and guard tests
     ├── test_promotion_gate.py      # 3-seed smoke-test promotion gate tests
+    ├── test_provenance.py          # Report run-commit vs manifest provenance tests
     ├── test_resolver.py            # Layered resolver tests
     ├── test_routing.py             # Deterministic task-to-skill routing tests (all 23 tasks)
     └── test_verifier.py            # State verifier tests

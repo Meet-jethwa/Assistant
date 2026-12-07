@@ -35,6 +35,11 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent `
 2. **Agent B (`hostile`, seed `101`):**
    - Clears any Zenity popup via `check_and_dismiss_popups()`, inspects the live `mousepad` AT-SPI tree (`parent_app="mousepad"`), resolves the editor area and Save shortcut dynamically, types `buy milk`, saves `/root/notes_118.txt`, verifies the file on disk, and prints **`[PASS]`**.
 
+> [!NOTE]
+> A finished fast but wrong (it reported `completed` yet the check failed). B is slower because it re-reads the screen each step and waits out popups.
+>
+> Stop reason `'completed'` means the loop ended, not that the task succeeded; success comes from the objective check on OS state.
+
 ## Step 4 — Inspect the Recorded Audit Trace (~30s)
 Look at the `Trace Folder` paths printed at the bottom of the demo table (for example, `traces/run_20261201_...`):
 ```bash
