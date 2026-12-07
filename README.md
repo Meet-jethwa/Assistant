@@ -155,7 +155,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Runs executed at: `1698880` | Report generated at: `d9b007a` | Timestamp: `2026-12-07 19:01:02 UTC`
+> Runs executed at: `1698880` | Report generated at: `17979a3` | Timestamp: `2026-12-07 19:02:09 UTC`
 
 ## 1. GUI-Only Desktop Automation Benchmark
 
