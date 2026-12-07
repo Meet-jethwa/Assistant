@@ -7,5 +7,5 @@ cd /app
 # Ensure DISPLAY points to virtual monitor :1
 export DISPLAY=:1
 
-echo "=== Running Phase 1: demo_hello.py ==="
-python3 demo_hello.py
+echo "=== Running Phase 1: dev/demo_hello.py ==="
+python3 dev/demo_hello.py

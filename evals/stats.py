@@ -29,6 +29,45 @@ def get_agent_label(agent_name: str) -> str:
     return AGENT_LABELS.get(key, f"Agent {key}")
 
 
+def find_canonical_result_csvs(results_dir: Path) -> Dict[Tuple[str, str], Path]:
+    """Resolves the latest valid canonical raw CSV per (agent, perturb) from run_*/manifest.json.
+
+    Falls back to flat `results_dir/raw_<agent>_<perturb>.csv` only if no valid manifest exists.
+    """
+    import json
+
+    valid_runs: Dict[Tuple[str, str], Tuple[str, Path]] = {}
+    for mf in sorted(results_dir.glob("*/manifest.json")):
+        try:
+            manifest = json.loads(mf.read_text(encoding="utf-8"))
+            actual = int(manifest.get("actual_rows", -1))
+            expected = int(manifest.get("expected_rows", -2))
+            if actual != expected or actual <= 0:
+                continue
+            ag = str(manifest.get("agent", "")).lower()
+            pl = str(manifest.get("perturb", "")).lower()
+            if ag not in ("a", "b", "c") or pl not in ("none", "hostile"):
+                continue
+            csv_name = manifest.get("csv_file") or f"raw_{ag}_{pl}.csv"
+            csv_path = mf.parent / csv_name
+            if not csv_path.exists():
+                continue
+            ts = str(manifest.get("end_time") or manifest.get("start_time") or "")
+            if (ag, pl) not in valid_runs or ts > valid_runs[(ag, pl)][0]:
+                valid_runs[(ag, pl)] = (ts, csv_path)
+        except Exception:
+            continue
+
+    result_map: Dict[Tuple[str, str], Path] = {k: p for k, (_, p) in valid_runs.items()}
+    for ag in ("a", "b", "c"):
+        for pl in ("none", "hostile"):
+            if (ag, pl) not in result_map:
+                top_csv = results_dir / f"raw_{ag}_{pl}.csv"
+                if top_csv.exists():
+                    result_map[(ag, pl)] = top_csv
+    return result_map
+
+
 def compute_wilson_score_interval(successes: int, total: int, confidence: float = 0.95) -> Tuple[float, float]:
     """Calculates Wilson score interval for binomial proportions."""
     if total == 0:

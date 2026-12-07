@@ -20,6 +20,11 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from evals.stats import find_canonical_result_csvs
+
 RESULTS_DIR = REPO_ROOT / "results"
 README_PATH = REPO_ROOT / "README.md"
 SUMMARY_PATH = RESULTS_DIR / "summary.md"
@@ -72,11 +77,14 @@ def collect_expected_run_commits(target_results: Path) -> List[str]:
             continue
 
     commits = {c for (_, c) in valid_manifests.values() if c and c.lower() != "unknown"}
+    canonical = find_canonical_result_csvs(target_results)
     for ag, pl in (("a", "none"), ("a", "hostile"), ("b", "none"), ("b", "hostile"), ("c", "none"), ("c", "hostile")):
-        for row in read_raw_csv(target_results / f"raw_{ag}_{pl}.csv"):
-            c = str(row.get("commit_hash", "")).strip()
-            if c and c.lower() != "unknown":
-                commits.add(c)
+        p = canonical.get((ag, pl))
+        if p:
+            for row in read_raw_csv(p):
+                c = str(row.get("commit_hash", "")).strip()
+                if c and c.lower() != "unknown":
+                    commits.add(c)
     return sorted(commits)
 
 
@@ -148,18 +156,19 @@ def verify_integrity(readme_file: Optional[Path] = None, results_dir: Optional[P
 
     print(f"=== Running Strict Anti-Fabrication Verification on {target_readme.name} ===")
 
-    # 1. Recompute headline metrics from raw CSVs
+    # 1. Recompute headline metrics from canonical raw CSVs
     raw_keys = [
         ("a", "none"), ("a", "hostile"),
         ("b", "none"), ("b", "hostile"),
         ("c", "none"), ("c", "hostile"),
     ]
     recomputed: Dict[Tuple[str, str], Dict] = {}
+    canonical = find_canonical_result_csvs(target_results)
 
     for ag, pl in raw_keys:
-        csv_file = target_results / f"raw_{ag}_{pl}.csv"
-        if not csv_file.exists():
-            errors.append(f"Missing required CSV: {csv_file}")
+        csv_file = canonical.get((ag, pl))
+        if not csv_file or not csv_file.exists():
+            errors.append(f"Missing required CSV for ({ag}, {pl}) in {target_results}")
             continue
         try:
             recomputed[(ag, pl)] = summarize_agent_run(csv_file)

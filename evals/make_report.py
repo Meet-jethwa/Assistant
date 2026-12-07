@@ -152,14 +152,7 @@ def find_valid_run_csvs() -> Dict[Tuple[str, str], Path]:
         except Exception as e:
             print(f"[WARN] Error reading manifest {mf}: {e}")
 
-    result_map = {}
-    for (ag, pl), (_, path) in valid_runs.items():
-        result_map[(ag, pl)] = path
-        top_dest = RESULTS_DIR / f"raw_{ag}_{pl}.csv"
-        try:
-            shutil.copy2(path, top_dest)
-        except Exception:
-            pass
+    result_map = {k: path for k, (_, path) in valid_runs.items()}
 
     # 2. Fallback to top-level CSVs if no subdirectory manifests exist
     for ag in ["a", "b", "c"]:

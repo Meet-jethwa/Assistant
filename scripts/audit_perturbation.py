@@ -195,10 +195,13 @@ def run_live_audit(num_seeds: int = 10, master_seed: int = 2026) -> Dict[str, An
 
 def audit_historical_traces(results_dir: Path = REPO_ROOT / "results", root_dir: Path = REPO_ROOT) -> Dict[str, Any]:
     """Counts popup dismissals, moved windows (where logged), and seeded perturbations over 135 hostile rows/agent."""
+    from evals.stats import find_canonical_result_csvs
+
+    canonical = find_canonical_result_csvs(results_dir)
     per_agent: Dict[str, Any] = {}
     for ag in ("a", "b", "c"):
-        csv_path = results_dir / f"raw_{ag}_hostile.csv"
-        if not csv_path.exists():
+        csv_path = canonical.get((ag, "hostile"))
+        if not csv_path or not csv_path.exists():
             continue
         rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8", errors="replace").splitlines()))
         n = len(rows)

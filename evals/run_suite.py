@@ -382,14 +382,6 @@ def main():
         with open(manifest_path, "w", encoding="utf-8") as mf:
             json.dump(manifest, mf, indent=2)
 
-        # Mirror to top-level raw_<agent>_<perturb>.csv only for standard runs (not custom --output diagnostics)
-        if not args.output:
-            top_dest = results_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
-            try:
-                shutil.copy2(out_csv, top_dest)
-            except Exception:
-                pass
-
         print(f"\n[Run Suite] Results saved to: {out_csv}")
         print(f"[Run Suite] Manifest saved to: {manifest_path}")
 

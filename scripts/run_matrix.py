@@ -75,11 +75,14 @@ def main():
     print(f"[Matrix] Base Seeds: {BASE_SEEDS} | Repeats: {REPEATS_PER_SEED} (Total runs per config: {expected_rows})")
 
     # 1. Run 6 agent configurations
+    from evals.stats import find_canonical_result_csvs, get_agent_label
+
     results_dir = REPO_ROOT / "results"
+    canonical = find_canonical_result_csvs(results_dir)
 
     for agent, perturb in CONFIGS:
-        target_csv = results_dir / f"raw_{agent.lower()}_{perturb.lower()}.csv"
-        if not args.force and target_csv.exists():
+        target_csv = canonical.get((agent.lower(), perturb.lower()))
+        if not args.force and target_csv and target_csv.exists():
             import csv
             try:
                 with open(target_csv, "r", encoding="utf-8") as f:
@@ -89,8 +92,6 @@ def main():
                     continue
             except Exception:
                 pass
-
-        from evals.stats import get_agent_label
 
         cmd = [
             sys.executable,

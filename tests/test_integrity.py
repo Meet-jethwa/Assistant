@@ -56,19 +56,26 @@ def test_verifier_fails_on_tampered_csv_row(tmp_path):
     """Verify that flipping one success value in a copied CSV dir fails integrity."""
     import csv
     import shutil
+    from evals.stats import find_canonical_result_csvs
     from scripts.verify_no_fabrication import RESULTS_DIR
 
     tmp_results = tmp_path / "results"
     tmp_results.mkdir(parents=True, exist_ok=True)
-    for fname in ("summary.md", "by_round.csv", "control_by_round.csv", "policy_unit_tests.json",
-                  "raw_a_none.csv", "raw_a_hostile.csv", "raw_b_none.csv",
-                  "raw_b_hostile.csv", "raw_c_none.csv", "raw_c_hostile.csv"):
+    for fname in ("summary.md", "by_round.csv", "control_by_round.csv", "policy_unit_tests.json"):
         src = RESULTS_DIR / fname
         if src.exists():
             shutil.copy2(src, tmp_results / fname)
 
-    # Flip one GUI row success boolean in raw_a_hostile.csv
-    target_csv = tmp_results / "raw_a_hostile.csv"
+    canonical = find_canonical_result_csvs(RESULTS_DIR)
+    for (ag, pl), src_csv in canonical.items():
+        if src_csv.parent != RESULTS_DIR:
+            shutil.copytree(src_csv.parent, tmp_results / src_csv.parent.name)
+        else:
+            shutil.copy2(src_csv, tmp_results / src_csv.name)
+
+    # Flip one GUI row success boolean in canonical raw_a_hostile.csv
+    tmp_canonical = find_canonical_result_csvs(tmp_results)
+    target_csv = tmp_canonical[("a", "hostile")]
     with open(target_csv, "r", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
         fieldnames = list(rows[0].keys())

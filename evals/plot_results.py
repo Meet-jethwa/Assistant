@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Dict, Tuple
 
-from evals.stats import compute_wilson_score_interval as compute_wilson_ci
+from evals.stats import compute_wilson_score_interval as compute_wilson_ci, find_canonical_result_csvs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = REPO_ROOT / "results"
@@ -20,13 +20,14 @@ def _is_gui_row(row: Dict[str, str]) -> bool:
 
 
 def load_gui_metrics(results_dir: Path = RESULTS_DIR) -> Dict[Tuple[str, str], Dict]:
-    """Reads raw_{a,b,c}_{none,hostile}.csv and returns GUI-only metrics + Wilson CIs."""
+    """Reads canonical raw_{a,b,c}_{none,hostile}.csv from manifests and returns GUI-only metrics + Wilson CIs."""
+    canonical = find_canonical_result_csvs(results_dir)
     metrics: Dict[Tuple[str, str], Dict] = {}
     for ag in ("a", "b", "c"):
         for pl in ("none", "hostile"):
-            csv_path = results_dir / f"raw_{ag}_{pl}.csv"
-            if not csv_path.exists():
-                raise FileNotFoundError(f"Missing raw CSV required for plotting: {csv_path}")
+            csv_path = canonical.get((ag, pl))
+            if not csv_path or not csv_path.exists():
+                raise FileNotFoundError(f"Missing raw CSV required for plotting: ({ag}, {pl}) in {results_dir}")
             with open(csv_path, "r", encoding="utf-8", errors="replace") as f:
                 rows = [r for r in csv.DictReader(f) if r and _is_gui_row(r)]
             n = len(rows)
