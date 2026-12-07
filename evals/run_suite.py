@@ -110,7 +110,11 @@ def get_agent_instance(agent_name: str, task_id: str, app: str):
 
     if agent_name == "A":
         from agent.baselines.scripted_replay import ScriptedReplayAgent
-        return ScriptedReplayAgent(task_id=task_id, app=app)
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=False)
+
+    elif agent_name in ("A+", "A_PLUS"):
+        from agent.baselines.scripted_replay import ScriptedReplayAgent
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=True)
 
     elif agent_name == "B":
         from agent.core.planner import SemanticSkillAgent
@@ -198,7 +202,7 @@ def run_single_eval_run(
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate Computer Agent")
-    parser.add_argument("--agent", choices=["A", "B", "C"], default="A", help="Agent variant to test")
+    parser.add_argument("--agent", choices=["A", "A+", "B", "C"], default="A", help="Agent variant to test")
     parser.add_argument(
         "--perturb",
         choices=["none", "mild", "hostile", "severe"],

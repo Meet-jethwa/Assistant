@@ -103,3 +103,16 @@ Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agen
 | **Agent C (Adaptive Learning)** | `edit_001, edit_002, files_001` | `15/15` | **100.0%** | `[79.6%, 100.0%]` | `11.7` | `47.11` | `15/15` | `41` events | `4.22s` |
 
 - **What `severe` exposed (`B` vs `C`, `N=15`):** On `Agent B`, `edit_001` scored `4/5` and `edit_002` scored `4/5` (`files_001` `5/5`) when dual staggered popups plus a small off-center Mousepad window overlapped with `1.2s` default launch wait, causing a text-area AT-SPI miss before saving. `Agent C` scored `15/15` (`edit_001` `5/5`, `edit_002` `5/5`, `files_001` `5/5`) at slightly higher latency (`47.11s` vs `45.98s`), benefiting on `N=15` from `TimingCalibrator`'s longer post-launch waits (`~2.4s`). Notice small sample CIs (`[62.1%, 96.3%]` vs `[79.6%, 100.0%]`) overlap heavily.
+
+---
+
+## 6. Fairer Baseline Framing & `Agent A+` Popup Ablation (`N = 45`)
+
+- **Why Agent A Is Intentionally Rigid:** `Agent A (Scripted Replay)` (`agent/baselines/scripted_replay.py`) replays hardcoded pixel clicks (`[35, 12]`, `[55, 50]`, `[250, 200]`), fixed `time.sleep` pauses, unparameterized filenames (`/root/notes.txt`, `/root/old.txt`, `/root/reports`), and zero popup handling. Therefore, `"Agent A 0.0% vs Agent B 100.0%"` isolates the benefit of **semantic UI locators, parameterization, and popup handling over blind pixel replay** — it does **not** establish superiority over well-engineered scripted automation tools (for example, keyboard-driven Playwright or accessibility-aware scripts).
+- **Isolated `Agent A+` Ablation (`results/ablation_a_plus/raw_a_plus_hostile.csv`):** Adding ONLY `verifier.check_and_dismiss_popups()` to Agent A (`ScriptedReplayAgent(dismiss_popups=True)`) and running `edit_001`, `edit_002`, `files_001` $\times$ `3` seeds (`42, 101, 2024`) $\times$ `5` repeats (`N = 45` hostile runs):
+
+| Agent (`hostile`, `N = 45`) | Tasks (`3` $\times$ `15`) | Popups Dismissed (`runs` / `events`) | Successes | Success Rate | 95% Wilson CI | Mean Steps | Mean Time (s) |
+|---|---|---|---|---|---|---|---|
+| **Agent A+ (`Scripted + Popup Dismissal`)** | `edit_001, edit_002, files_001` | **`30/45`** (`90` events) | `0/45` | **0.0%** | `[0.0%, 7.9%]` | `18.7 ± 2.1` | `36.55 ± 11.41` |
+
+- **Takeaway:** `Agent A+` actively intercepted `90` popup interruptions across `30/45 (66.7%)` runs, yet still failed `45/45` because clearing popups alone does not fix displaced coordinates or filename suffixes. Semantic locators and prompt parameter extraction remain necessary.

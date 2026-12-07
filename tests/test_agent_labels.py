@@ -14,9 +14,27 @@ def test_canonical_agent_labels():
     from evals.stats import get_agent_label
 
     assert get_agent_label("A") == "Agent A (Scripted Replay)"
+    assert get_agent_label("A+") == "Agent A+ (Scripted + Popup Dismissal)"
     assert get_agent_label("B") == "Agent B (Semantic Locators)"
     assert get_agent_label("C") == "Agent C (Adaptive Learning)"
     assert get_agent_label("b") == "Agent B (Semantic Locators)"
+
+
+def test_agent_a_plus_dismisses_popup_without_advancing_step():
+    from unittest.mock import patch
+    from agent.baselines.scripted_replay import ScriptedReplayAgent
+
+    ag = ScriptedReplayAgent(task_id="edit_001", app="text_editor", dismiss_popups=True)
+    with patch("agent.core.verifier.check_and_dismiss_popups", return_value={"popup_title": "system notice", "method": "atspi_button_click"}):
+        act1 = ag.decide_next_action("open notes.txt", b"png", [])
+    assert act1["action"] == "wait"
+    assert "dismissed popup" in act1["thought"].lower()
+    assert ag.step_idx == 0
+
+    with patch("agent.core.verifier.check_and_dismiss_popups", return_value=None):
+        act2 = ag.decide_next_action("open notes.txt", b"png", [])
+    assert act2["action"] == "click"
+    assert ag.step_idx == 1
 
 
 def test_no_baseline_b_or_c_printouts():

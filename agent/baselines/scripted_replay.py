@@ -15,10 +15,11 @@ from typing import Any, Dict, List, Optional
 class ScriptedReplayAgent:
     """Baseline A: Replays hardcoded coordinates and commands blindly."""
 
-    def __init__(self, task_id: Optional[str] = None, app: Optional[str] = None):
+    def __init__(self, task_id: Optional[str] = None, app: Optional[str] = None, dismiss_popups: bool = False):
         self.step_idx = 0
         self.task_id = task_id or ""
         self.app = app or ""
+        self.dismiss_popups = dismiss_popups
 
     @staticmethod
     def _launch_command(cmd: str, thought: str) -> List[Dict[str, Any]]:
@@ -314,6 +315,18 @@ class ScriptedReplayAgent:
                 plan = self._build_script_by_id(inferred_id)
 
         if self.step_idx < len(plan):
+            if self.dismiss_popups:
+                from agent.core import verifier
+                interruption = verifier.check_and_dismiss_popups()
+                if interruption:
+                    return {
+                        "action": "wait",
+                        "duration": 0.5,
+                        "thought": (
+                            f"Interruption handled: dismissed popup '{interruption.get('popup_title')}' "
+                            f"via {interruption.get('method')}."
+                        ),
+                    }
             act = plan[self.step_idx]
             self.step_idx += 1
             return act

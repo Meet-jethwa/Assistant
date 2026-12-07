@@ -17,6 +17,7 @@ from typing import Dict, List, Tuple
 
 AGENT_LABELS: Dict[str, str] = {
     "A": "Agent A (Scripted Replay)",
+    "A+": "Agent A+ (Scripted + Popup Dismissal)",
     "B": "Agent B (Semantic Locators)",
     "C": "Agent C (Adaptive Learning)",
 }
