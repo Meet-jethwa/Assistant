@@ -18,10 +18,10 @@
 ---
 
 ### 3. Is the learning layer (`Agent C`) actually effective?
-- **Measured verdict: No measurable learning effect under pre-registered Hypothesis 1 criteria.**
+- **Measured verdict: No measurable learning effect under hypotheses committed to git before the runs (self-committed, not independently timestamped).**
 - In our `200`-run Phase 4 experiment (`5` GUI tasks $\times$ `4` repeats $\times$ `5` rounds $\times$ `2` paired modes in `results/by_round.csv` and `results/control_by_round.csv`):
   - **Accuracy difference (Rounds 4–5):** **`+0.0` percentage points** (`100.0%` vs. `100.0%`, threshold `>= +10.0` pts) because Control (`Agent B`) already succeeded `100/100` using fallback resolution.
-  - **Runtime speedup (Rounds 4–5):** **`+7.46%`** (`32.13s` vs. `34.72s`; `+5.48%` across all 5 rounds), short of the pre-registered **`>= 15.0%`** speedup threshold.
+  - **Runtime speedup (Rounds 4–5):** **`+7.46%`** (`32.13s` vs. `34.72s`; `+5.48%` across all 5 rounds), short of the **`>= 15.0%`** speedup threshold.
 - Internally, `StrategyBandit` **did** converge cleanly (`semantic_click` `0/3` $\to$ `shortcut` `17/17` on `files_001`, yielding `+25.98%` speedup on that task, and `+12.01%` on `edit_001`), so bandit arm selection works mechanically—just not enough at aggregate scale when Control already hits `100%` and waits/AT-SPI dominate runtime.
 
 ---
@@ -33,8 +33,8 @@
 ---
 
 ### 5. Since B and C use pre-authored skills (`agent/skills/`), aren't they just scripted scripts too?
-- Task *decomposition* (knowing that saving in Mousepad requires typing content then invoking Save As) is pre-authored per domain skill—Agents B and C do **not** synthesize new skills from scratch on unknown apps.
-- What is dynamically resolved at runtime is **UI grounding and interruption handling**: locating widgets regardless of window coordinates (`(120..320, 70..180)`), resized panels, dark/high-contrast themes, launch delays (`0.8–2.8s`), unexpected Zenity modal popups, and dynamic filenames—precisely where fixed-coordinate replay (`A hostile = 0.0%`) fails completely while `B`/`C` hit `100.0%`.
+- Task *decomposition* (knowing that saving in Mousepad requires typing content then invoking Save As) is pre-authored per domain skill—Agents B and C execute pre-authored per-task skills and do **not** synthesize open-ended plans from scratch on unknown apps. The hostile perturbation, tasks and checks were written by the author and tuned during development.
+- What is dynamically resolved at runtime is **UI grounding and interruption handling**: on two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not (`A hostile = 0.0%` vs `B`/`C` `100.0%`), keeping in mind Baseline A is a deliberate rigid floor.
 
 ---
 

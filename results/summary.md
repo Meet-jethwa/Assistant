@@ -1,11 +1,47 @@
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Runs executed at: `1698880` | Report generated at: `17979a3` | Timestamp: `2026-12-07 19:02:09 UTC`
+> Runs executed at: `1698880` | Report generated at: `027981c` | Timestamp: `2026-12-09 10:43:11 UTC`
 
-## 1. GUI-Only Desktop Automation Benchmark
+## 1. GUI-Only Hostile & Comparative Desktop Benchmark
 
-> Strictly measures real desktop GUI interaction (Mousepad editor, Thunar GUI file manager).
+> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.
+> The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
+
+### 1a. GUI-Only Hostile Headline (`N = 105` per Agent across `7` Authored GTK Tasks)
+
+| Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
+|---|---|---|---|---|---|---|---|
+| Agent B (Semantic Locators) (B) | hostile | 105 | **100.0%** | [96.5%, 100.0%] | 12.4 | 33.35 | 41.63 |
+| Agent C (Adaptive Learning) (C) | hostile | 105 | **100.0%** | [96.5%, 100.0%] | 12.4 | 38.29 | 44.57 |
+
+> **Deliberate floor note:** Baseline A (`Scripted Replay`) is an intentional rigid floor (hardcoded pixels, fixed sleeps, hardcoded filenames, no popup dismissal). The **0/105 vs 105/105** contrast (`Baseline A 0.0%` vs `Agent B 100.0%`) measures fragility against blind pixel replay, not superiority over modern scripted UI tools.
+
+- **Deliberate-floor hostile comparison:** Baseline A `0/105` (**0.0%**, `95% CI [0.0%, 3.5%]`) vs Agent B `105/105` (**100.0%**).
+
+### 1b. Fair-Baseline Ablation (`N = 45` Hostile, `3` Authored GTK Tasks)
+
+> Isolated `hostile` ablation (`edit_001`, `edit_002`, `files_001` x `3` seeds x `5` repeats) testing how much of the A-vs-B gap relative window geometry and popup dismissal recover.
+
+| Variant | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) |
+|---|---|---|---|---|---|---|
+| Agent A (Fixed Coords) | 45 | 0 | **0.0%** | [0.0%, 7.9%] | 15.93 | 19.31 |
+| Agent A+ (Fixed + Popups) | 45 | 0 | **0.0%** | [0.0%, 7.9%] | 18.71 | 36.55 |
+| Agent A-rel (wmctrl Rel) | 45 | 0 | **0.0%** | [0.0%, 7.9%] | 15.91 | 18.78 |
+| Agent A-rel+ (wmctrl Rel + Popups) | 45 | 0 | **0.0%** | [0.0%, 7.9%] | 18.76 | 36.53 |
+| Agent B (Semantic Locators) | 45 | 45 | **100.0%** | [92.1%, 100.0%] | 10.82 | 35.93 |
+
+### 1c. Severe Condition (`N = 45` per Agent — exploratory, not significant (`p > 0.05`))
+
+> Stress condition (`3.0–5.0s` delay, `2` staggered popups at `100%`, small off-center windows) in `results/severe_n45/`. Two-sided Fisher's exact test B vs. C: **`p = 0.4944`** (exploratory, not significant (`p > 0.05`)).
+
+| Agent | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) |
+|---|---|---|---|---|---|---|
+| Agent A (Scripted Replay) | 45 | 0 | **0.0%** | [0.0%, 7.9%] | 16.02 | 21.32 |
+| Agent B (Semantic Locators) | 45 | 45 | **100.0%** | [92.1%, 100.0%] | 11.71 | 47.77 |
+| Agent C (Adaptive Learning) | 45 | 43 | **95.6%** | [85.2%, 98.8%] | 10.76 | 49.66 |
+
+### 1d. Full Canonical Matrix (`none` vs. `hostile`, `7` GUI Tasks)
 
 | Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |
 |---|---|---|---|---|---|---|---|

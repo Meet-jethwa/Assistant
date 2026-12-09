@@ -30,9 +30,10 @@ Why doesn't Agent B/C break when windows move or fonts change?
 ---
 
 ## 3. Why Baseline A Is Weak on Purpose — ~45s
-- `Baseline A` (`agent/baselines/scripted_replay.py`) is **not** a strawman competitor meant to prove state-of-the-art AI — it is a **scientific control** implementing pure scripted pixel replay + fixed `time.sleep` waits.
+- `Baseline A` (`agent/baselines/scripted_replay.py`) is **not** a strawman meant to represent modern Playwright/accessibility tools — it is a **deliberate floor** implementing blind pixel replay, unparameterized filenames, and static `time.sleep` waits.
 - Under clean, static `(50, 50)` geometry (`none`), Baseline A succeeds **`100.0%` (`105/105`)** on GUI tasks because fixed coordinates still line up.
-- Under `hostile`, those exact pixel coordinates miss the moved window or click straight into a blocking Zenity popup, collapsing Baseline A to **`0.0%` (`0/105`)** while Agents B and C both score **`100.0%` (`105/105`)** — isolating the exact contribution of semantic perception and popup dismissal.
+- Under `hostile`, those exact pixel coordinates miss the moved window, get caught by modal Zenity popups, and write wrong filenames (`0.0%`, `0/105`) while Agents B and C both score **`100.0%` (`105/105`)** across 7 authored GTK tasks on Mousepad and Thunar.
+- Note that the hostile perturbation, tasks and checks were written by the author and tuned during development, and B/C execute pre-authored per-task skills rather than open-ended planning; all evaluation hypotheses were hypotheses committed to git before the runs (self-committed, not independently timestamped). On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.
 
 ---
 

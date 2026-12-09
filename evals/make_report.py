@@ -17,9 +17,16 @@ import re
 import shutil
 import statistics
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from evals.stats import compute_fisher_exact_p, compute_wilson_score_interval, summarize_results_csv
 
 try:
     import matplotlib
@@ -400,9 +407,108 @@ def generate_summary_markdown() -> str:
         "c": "Agent C (Adaptive Learning)",
     }
 
-    # Section 1: GUI-Only Desktop Automation Benchmark (Reported Separately and FIRST)
-    md.append("## 1. GUI-Only Desktop Automation Benchmark\n")
-    md.append("> Strictly measures real desktop GUI interaction (Mousepad editor, Thunar GUI file manager).\n")
+    # Section 1: GUI-Only Desktop Automation Benchmark (Leads with GUI-Only Hostile)
+    md.append("## 1. GUI-Only Hostile & Comparative Desktop Benchmark\n")
+    md.append(
+        "> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not."
+    )
+    md.append(
+        "> The hostile perturbation, tasks and checks were written by the author and tuned during development. "
+        "B/C execute pre-authored per-task skills; they are not open-ended planners.\n"
+    )
+    md.append("### 1a. GUI-Only Hostile Headline (`N = 105` per Agent across `7` Authored GTK Tasks)\n")
+    md.append("| Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |")
+    md.append("|---|---|---|---|---|---|---|---|")
+
+    for ag in ("b", "c"):
+        s = summaries.get((ag, "hostile"))
+        label = f"{agent_labels[ag]} ({ag.upper()})"
+        if s and s["gui"]["runs"] > 0:
+            g = s["gui"]
+            ci_str = f"[{g['ci'][0]:.1f}%, {g['ci'][1]:.1f}%]"
+            md.append(
+                f"| {label} | hostile | {g['runs']} | **{g['rate']:.1f}%** | "
+                f"{ci_str} | {g['mean_steps']} | {g['mean_seconds']} | {g['median_seconds']} |"
+            )
+        else:
+            md.append(f"| {label} | hostile | - | *Pending* | - | - | - | - |")
+
+    md.append(
+        "\n> **Deliberate floor note:** Baseline A (`Scripted Replay`) is an intentional rigid floor (hardcoded pixels, fixed sleeps, hardcoded filenames, no popup dismissal). "
+        "The **0/105 vs 105/105** contrast (`Baseline A 0.0%` vs `Agent B 100.0%`) measures fragility against blind pixel replay, not superiority over modern scripted UI tools.\n"
+    )
+    a_hostile = summaries.get(("a", "hostile"))
+    if a_hostile and a_hostile["gui"]["runs"] > 0:
+        ag_h = a_hostile["gui"]
+        b_hostile = summaries.get(("b", "hostile"))
+        b_s = b_hostile["gui"]["successes"] if b_hostile else 0
+        b_n = b_hostile["gui"]["runs"] if b_hostile else 0
+        md.append(
+            f"- **Deliberate-floor hostile comparison:** Baseline A `{ag_h['successes']}/{ag_h['runs']}` "
+            f"(**{ag_h['rate']:.1f}%**, `95% CI [{ag_h['ci'][0]:.1f}%, {ag_h['ci'][1]:.1f}%]`) vs Agent B `{b_s}/{b_n}` "
+            f"(**{b_hostile['gui']['rate']:.1f}%**).\n"
+        )
+
+    # Section 1b: Fair-Baseline Ablation (Task 2, N = 45 Hostile)
+    ablation_sources = [
+        ("Agent A (Fixed Coords)", RESULTS_DIR / "verify_hostile_logged" / "a_hostile" / "raw_a_hostile.csv"),
+        ("Agent A+ (Fixed + Popups)", RESULTS_DIR / "ablation_a_plus" / "raw_a_plus_hostile.csv"),
+        ("Agent A-rel (wmctrl Rel)", RESULTS_DIR / "ablation_a_rel" / "a_rel" / "raw_a_rel_hostile.csv"),
+        ("Agent A-rel+ (wmctrl Rel + Popups)", RESULTS_DIR / "ablation_a_rel" / "a_rel_plus" / "raw_a_rel_plus_hostile.csv"),
+        ("Agent B (Semantic Locators)", RESULTS_DIR / "verify_hostile_logged" / "b_hostile" / "raw_b_hostile.csv"),
+    ]
+    existing_abl = [(lbl, summarize_results_csv(p)) for lbl, p in ablation_sources if p.exists()]
+    if existing_abl:
+        md.append("### 1b. Fair-Baseline Ablation (`N = 45` Hostile, `3` Authored GTK Tasks)\n")
+        md.append("> Isolated `hostile` ablation (`edit_001`, `edit_002`, `files_001` x `3` seeds x `5` repeats) testing how much of the A-vs-B gap relative window geometry and popup dismissal recover.\n")
+        md.append("| Variant | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) |")
+        md.append("|---|---|---|---|---|---|---|")
+        for lbl, st in existing_abl:
+            if not st:
+                continue
+            ci_str = f"[{st['ci_95'][0]:.1f}%, {st['ci_95'][1]:.1f}%]"
+            md.append(
+                f"| {lbl} | {st['total_runs']} | {st['successes']} | **{st['success_rate']:.1f}%** | "
+                f"{ci_str} | {st['mean_steps']} | {st['mean_seconds']} |"
+            )
+        md.append("")
+
+    # Section 1c: Severe Condition (Task 3, Exploratory)
+    severe_sources = [
+        ("Agent A (Scripted Replay)", RESULTS_DIR / "severe_n45" / "a_severe" / "raw_a_severe.csv"),
+        ("Agent B (Semantic Locators)", RESULTS_DIR / "severe_n45" / "b_severe" / "raw_b_severe.csv"),
+        ("Agent C (Adaptive Learning)", RESULTS_DIR / "severe_n45" / "c_severe" / "raw_c_severe.csv"),
+    ]
+    sev_stats = [(lbl, summarize_results_csv(p)) for lbl, p in severe_sources if p.exists()]
+    if sev_stats:
+        sev_map = {lbl: st for lbl, st in sev_stats if st}
+        b_st = sev_map.get("Agent B (Semantic Locators)")
+        c_st = sev_map.get("Agent C (Adaptive Learning)")
+        p_val = (
+            compute_fisher_exact_p(b_st["successes"], b_st["total_runs"], c_st["successes"], c_st["total_runs"])
+            if b_st and c_st
+            else 1.0
+        )
+        sig_note = "exploratory, not significant (`p > 0.05`)" if p_val > 0.05 else "statistically significant (`p < 0.05`)"
+        md.append(f"### 1c. Severe Condition (`N = 45` per Agent — {sig_note})\n")
+        md.append(
+            f"> Stress condition (`3.0–5.0s` delay, `2` staggered popups at `100%`, small off-center windows) in `results/severe_n45/`. "
+            f"Two-sided Fisher's exact test B vs. C: **`p = {p_val:.4f}`** ({sig_note}).\n"
+        )
+        md.append("| Agent | Runs | Passed | Success Rate | 95% CI | Mean Steps | Mean Time (s) |")
+        md.append("|---|---|---|---|---|---|---|")
+        for lbl, st in sev_stats:
+            if not st:
+                continue
+            ci_str = f"[{st['ci_95'][0]:.1f}%, {st['ci_95'][1]:.1f}%]"
+            md.append(
+                f"| {lbl} | {st['total_runs']} | {st['successes']} | **{st['success_rate']:.1f}%** | "
+                f"{ci_str} | {st['mean_steps']} | {st['mean_seconds']} |"
+            )
+        md.append("")
+
+    # Section 1d: Full Matrix (none vs hostile) Reference Table
+    md.append("### 1d. Full Canonical Matrix (`none` vs. `hostile`, `7` GUI Tasks)\n")
     md.append("| Agent | Perturbation | GUI Runs | GUI Success Rate | 95% CI | Mean Steps | Mean Time (s) | Median Time (s) |")
     md.append("|---|---|---|---|---|---|---|---|")
 
