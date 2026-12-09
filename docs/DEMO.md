@@ -40,12 +40,13 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent `
 >
 > Stop reason `'completed'` means the loop ended, not that the task succeeded; success comes from the objective check on OS state.
 
-## Step 4 — Inspect the Recorded Audit Trace (~30s)
-Look at the `Trace Folder` paths printed at the bottom of the demo table (for example, `traces/run_20261201_...`):
+## Step 4 — Inspect the Recorded Audit Trace or Fallback Slideshow (~30s)
+Look at the `Trace Folder` paths printed at the bottom of the demo table (for example, `traces/run_20261209_...`):
 ```bash
-# Open the local trace playback viewer in your browser:
-#   traces/viewer.html
-# Or check the raw step-by-step trace artifacts on disk:
-ls traces/run_*/steps.jsonl traces/run_*/step_*_som.png
+# Fallback slideshow replay (generates slideshow HTML & replays steps if live demo cannot run):
+bash scripts/demo_replay.sh
+
+# Or inspect raw step artifacts directly:
+ls traces/run_*/perturbation_audit.json traces/run_*/step_*_som.png
 ```
-`traces/viewer.html` displays every step's raw screenshot, numbered Canny SoM bounding boxes (`step_*_som.png`), policy decision (`ALLOW`), resolved strategy (`atspi_exact` / `ocr` / `shortcut`), and final check status.
+`replay_slideshow.html` (and `traces/viewer.html`) displays every step's screenshot, Canny SoM bounding boxes (`step_*_som.png`), policy decision (`ALLOW`), resolved strategy, and perturbation audit metadata.

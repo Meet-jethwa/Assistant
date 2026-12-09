@@ -19,9 +19,10 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent \
   python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101 --agent2 B
 
 echo ""
-echo "[Note] A finished fast but wrong (it reported completed yet the check failed)."
-echo "[Note] B is slower because it re-reads the screen each step and waits out popups."
-echo "[Note] Stop reason 'completed' means the loop ended, not that the task succeeded; success comes from the objective check on OS state."
+echo "=== What you just saw ==="
+echo "- A finished fast but wrong (it reported completed yet the check failed)."
+echo "- B is slower because it re-reads the screen each step and waits out popups."
+echo "- Stop reason 'completed' means the loop ended, not that the task succeeded; success comes from the objective check on OS state."
 echo ""
 echo "[Demo] Step-by-step screenshots and logs saved under traces/."
-echo "[Demo] Open traces/viewer.html in your browser to inspect any run trace."
+echo "[Demo] Open traces/viewer.html in your browser, or run fallback slideshow: bash scripts/demo_replay.sh"

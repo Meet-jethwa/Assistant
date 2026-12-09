@@ -1,6 +1,6 @@
 # Computer Agent
 
-[![Tests](https://img.shields.io/badge/pytest-195%20unit%20%2B%203%20e2e-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-198%20unit%20%2B%203%20e2e-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](docs/ARCHITECTURE.md)
 [![Version](https://img.shields.io/badge/release-v0.4.0-informational)](docs/PROVENANCE.md)
@@ -28,7 +28,7 @@
 | Adaptive learning (`Agent C`) shows **no measurable effect** under evaluation criteria | [`results/by_round.csv`](results/by_round.csv), [`results/control_by_round.csv`](results/control_by_round.csv), [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) | `+0.0` pts accuracy (`100.0%` vs `100.0%`); `+7.46%` Rounds 4–5 speedup (< `15.0%` target); hypotheses committed to git before the runs (self-committed, not independently timestamped) |
 | Exploratory `severe` condition shows no statistically significant difference between B and C (`45/45` vs `43/45`, Fisher `p = 0.4944`) | `results/severe_n45/`, [`evals/stats.py`](evals/stats.py), [`docs/EVALUATION.md`](docs/EVALUATION.md) | `N=45`/agent across 3 tasks (`p > 0.05` two-sided Fisher exact); earlier `N=15` slice (`13/15` vs `15/15`, `p = 0.4828`) also non-significant |
 | Regex policy intercepts blocked shell patterns (`16/16 = 100.0%`) | [`evals/run_safety_suite.py`](evals/run_safety_suite.py), [`results/policy_unit_tests.json`](results/policy_unit_tests.json), [`tests/test_policy.py`](tests/test_policy.py) | Regex policy is not a security boundary (`shutil.rmtree` or GUI `Shift+Delete` bypasses string rules) |
-| Codebase logic & live container sanity verified | [`tests/`](tests/) (`195` mocked unit tests + `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests) | The `195` unit tests mock OS/display calls; the real empirical evidence comes from the container benchmark runs |
+| Codebase logic & live container sanity verified | [`tests/`](tests/) (`198` mocked unit tests + `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests) | The `198` unit tests mock OS/display calls; the real empirical evidence comes from the container benchmark runs |
 
 ---
 
@@ -36,7 +36,7 @@
 
 - The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
 - All experimental hypotheses were hypotheses committed to git before the runs (self-committed, not independently timestamped) in [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) (`301702b`), and sequential runs execute one at a time under [`evals/lock.py`](evals/lock.py). Note that `v0.4.0` canonical matrix CSVs (`810` runs) ran at commit `1698880`, and are never overwritten or altered by later follow-up experiments (`verify_hostile_logged/`, `ablation_a_rel/`, `severe_n45/`).
-- The `195` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs (plus `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live Docker tests).
+- The `198` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs (plus `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live Docker tests).
 
 ![GUI Success Rate Chart](results/gui_success_chart.png)
 
@@ -349,7 +349,7 @@ bash scripts/demo.sh
 - **What an AI coding assistant wrote:**
   - Python scaffolding and module implementations (`agent/core/`, `agent/learning/`, `agent/safety/`, `evals/`), harness plumbing, mocked unit test suites (`tests/`), perturbation audit/ablation scripts (`scripts/`), and markdown documentation drafts under my direction.
 - **What I verified myself and how:**
-  - Executed `pytest -q` (`195` mocked unit tests + `3` live X11 `@pytest.mark.e2e` container tests) and `python scripts/verify_no_fabrication.py`, ran the sequential Docker benchmark batches (`results/run_20261201_*`, `results/verify_hostile_logged/`, `results/ablation_a_rel/`, `results/severe_n45/`), and inspected trace screenshots and `perturbation_audit.json` logs (`traces/run_*`).
+  - Executed `pytest -q` (`198` mocked unit tests + `3` live X11 `@pytest.mark.e2e` container tests) and `python scripts/verify_no_fabrication.py`, ran the sequential Docker benchmark batches (`results/run_20261201_*`, `results/verify_hostile_logged/`, `results/ablation_a_rel/`, `results/severe_n45/`), and inspected trace screenshots and `perturbation_audit.json` logs (`traces/run_*`).
   - `[I will write: additional manual verification notes or noVNC session checks]`
 
 ---
@@ -358,6 +358,6 @@ bash scripts/demo.sh
 
 Browse [`docs/README.md`](docs/README.md) for the full documentation map:
 
-- **Overview & Walkthroughs:** [`ONE_PAGE.md`](docs/ONE_PAGE.md) · [`EXPLAIN.md`](docs/EXPLAIN.md) · [`FAQ.md`](docs/FAQ.md) · [`DEMO.md`](docs/DEMO.md)
+- **Overview & Walkthroughs:** [`ONE_PAGE.md`](docs/ONE_PAGE.md) · [`WALKTHROUGH_5MIN.md`](docs/WALKTHROUGH_5MIN.md) · [`EXPLAIN.md`](docs/EXPLAIN.md) · [`FAQ.md`](docs/FAQ.md) · [`DEMO.md`](docs/DEMO.md)
 - **Evaluations & Evidence:** [`EVALUATION.md`](docs/EVALUATION.md) · [`HYPOTHESES.md`](docs/HYPOTHESES.md) · [`PROVENANCE.md`](docs/PROVENANCE.md) · [`TASKS.md`](docs/TASKS.md) · [`KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - **System, Reproducibility & Legal:** [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`QUICKSTART.md`](docs/QUICKSTART.md) · [`REPRODUCE.md`](docs/REPRODUCE.md) · [`SAFETY.md`](docs/SAFETY.md) · [`THIRD_PARTY.md`](docs/THIRD_PARTY.md) · [`CHANGELOG_CLEANUP.md`](docs/CHANGELOG_CLEANUP.md) · [`LICENSE`](LICENSE)

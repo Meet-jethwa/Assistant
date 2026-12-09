@@ -6,9 +6,10 @@ All technical, evaluation, reproducibility, and walkthrough documentation for `c
 
 ## Executive & Reviewer Guides
 - [`ONE_PAGE.md`](ONE_PAGE.md) — Single-page executive summary, agent tiers, chart, and honest limits
+- [`WALKTHROUGH_5MIN.md`](WALKTHROUGH_5MIN.md) — 5-minute spoken walkthrough script + 10 hardest reviewer questions answered honestly
 - [`EXPLAIN.md`](EXPLAIN.md) — Architecture & methodology walkthrough (look -> guard -> think -> policy gate -> act -> record)
-- [`FAQ.md`](FAQ.md) — 10 hardest reviewer questions answered honestly (timings, null learning result, safety limits)
-- [`DEMO.md`](DEMO.md) — Exact 2-minute live `noVNC` side-by-side demo instructions
+- [`FAQ.md`](FAQ.md) — Concise reviewer FAQ (timings, null learning result, safety limits)
+- [`DEMO.md`](DEMO.md) — Exact 2-minute live `noVNC` side-by-side demo instructions & fallback slideshow replay
 
 ## Evaluation, Provenance & Methodology
 - [`EVALUATION.md`](EVALUATION.md) — Full `v0.4.0` matrix analysis, per-run hostile perturbation audit, `A+`/`A-rel`/`A-rel+` ablations, and exploratory `severe` / `severe_n45` Fisher exact analysis
