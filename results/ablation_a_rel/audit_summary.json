@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-12-09T08:31:57.240426+00:00",
+  "batch_dir": "/app/results/ablation_a_rel",
+  "agents": {
+    "A-REL": {
+      "total_runs": 45,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "window_moved_runs": 35,
+      "window_moved_pct": 77.8,
+      "delay_applied_runs": 45,
+      "delay_applied_pct": 100.0,
+      "mean_seeded_delay_s": 1.95,
+      "mean_measured_launch_wait_s": 1.95,
+      "popup_seeded_runs": 30,
+      "popup_seeded_pct": 66.7,
+      "popup_spawned_runs": 30,
+      "popup_spawned_pct": 66.7,
+      "popup_spawned_of_seeded_pct": 100.0,
+      "popup_dismissed_runs": 0,
+      "popup_dismissed_pct": 0.0,
+      "popup_dismissed_of_spawned_pct": 0.0,
+      "popup_dismissed_events": 0,
+      "theme_logged_runs": 45,
+      "font_logged_runs": 45,
+      "file_suffix_runs": 45
+    },
+    "A-REL+": {
+      "total_runs": 45,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "window_moved_runs": 21,
+      "window_moved_pct": 46.7,
+      "delay_applied_runs": 45,
+      "delay_applied_pct": 100.0,
+      "mean_seeded_delay_s": 1.95,
+      "mean_measured_launch_wait_s": 1.95,
+      "popup_seeded_runs": 30,
+      "popup_seeded_pct": 66.7,
+      "popup_spawned_runs": 30,
+      "popup_spawned_pct": 66.7,
+      "popup_spawned_of_seeded_pct": 100.0,
+      "popup_dismissed_runs": 30,
+      "popup_dismissed_pct": 66.7,
+      "popup_dismissed_of_spawned_pct": 100.0,
+      "popup_dismissed_events": 90,
+      "theme_logged_runs": 45,
+      "font_logged_runs": 45,
+      "file_suffix_runs": 45
+    }
+  }
+}

@@ -119,13 +119,26 @@ Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agen
 
 ---
 
-## 6. Fairer Baseline Framing & `Agent A+` Popup Ablation (`N = 45`)
+## 6. Fairer Baseline Framing & Mechanism Ablations (`A+`, `A-rel`, `A-rel+`, `N = 45` each)
 
 - **Why Agent A Is Intentionally Rigid:** `Agent A (Scripted Replay)` (`agent/baselines/scripted_replay.py`) replays hardcoded pixel clicks (`[35, 12]`, `[55, 50]`, `[250, 200]`), fixed `time.sleep` pauses, unparameterized filenames (`/root/notes.txt`, `/root/old.txt`, `/root/reports`), and zero popup handling. Therefore, `"Agent A 0.0% vs Agent B 100.0%"` isolates the benefit of **semantic UI locators, parameterization, and popup handling over blind pixel replay** — it does **not** establish superiority over well-engineered scripted automation tools (for example, keyboard-driven Playwright or accessibility-aware scripts).
-- **Isolated `Agent A+` Ablation (`results/ablation_a_plus/raw_a_plus_hostile.csv`):** Adding ONLY `verifier.check_and_dismiss_popups()` to Agent A (`ScriptedReplayAgent(dismiss_popups=True)`) and running `edit_001`, `edit_002`, `files_001` $\times$ `3` seeds (`42, 101, 2024`) $\times$ `5` repeats (`N = 45` hostile runs):
+- **Isolated Mechanism Ablations (`edit_001`, `edit_002`, `files_001` $\times$ `3` seeds `42, 101, 2024` $\times$ `5` repeats = `N = 45` hostile runs per variant):**
+  - `Agent A+` (`results/ablation_a_plus/raw_a_plus_hostile.csv`): adds popup dismissal only (`verifier.check_and_dismiss_popups()`).
+  - `Agent A-rel` (`results/ablation_a_rel/a_rel/raw_a_rel_hostile.csv`): shifts in-window coordinates relative to live `wmctrl -lG` geometry (no semantic locators, no popup dismissal, no suffix extraction).
+  - `Agent A-rel+` (`results/ablation_a_rel/a_rel_plus/raw_a_rel_plus_hostile.csv`): `wmctrl -lG` relative coordinates **plus** popup dismissal (no semantic locators, no suffix extraction).
+  - Reference comparison (`results/verify_hostile_logged/`): `Agent A` and `Agent B` on the identical `N = 45` slice with per-run telemetry.
 
-| Agent (`hostile`, `N = 45`) | Tasks (`3` $\times$ `15`) | Popups Dismissed (`runs` / `events`) | Successes | Success Rate | 95% Wilson CI | Mean Steps | Mean Time (s) |
-|---|---|---|---|---|---|---|---|
-| **Agent A+ (`Scripted + Popup Dismissal`)** | `edit_001, edit_002, files_001` | **`30/45`** (`90` events) | `0/45` | **0.0%** | `[0.0%, 7.9%]` | `18.7 ± 2.1` | `36.55 ± 11.41` |
+| Variant (`hostile`, `N = 45`) | Window Launched / Moved | Popups Dismissed (`runs` / `events`) | Successes | Success Rate (`95% CI`) | Mean Steps | Mean Time (s) |
+|---|---|---|---|---|---|---|
+| **Agent A (`Fixed Coords`)** | `36/45 (80.0%)` | `0/45` (`0`) | `0/45` | **0.0%** (`[0.0%, 7.9%]`) | `15.9 ± 1.1` | `19.31 ± 2.02` |
+| **Agent A+ (`Fixed + Popups`)** | *(pre-column run)* | **`30/45`** (`90` events) | `0/45` | **0.0%** (`[0.0%, 7.9%]`) | `18.7 ± 2.1` | `36.55 ± 11.41` |
+| **Agent A-rel (`wmctrl Rel`)** | `35/45 (77.8%)` | `0/45` (`0`) | `0/45` | **0.0%** (`[0.0%, 7.9%]`) | `15.9 ± 1.2` | `18.78 ± 1.51` |
+| **Agent A-rel+ (`wmctrl Rel + Popups`)** | `21/45 (46.7%)` | **`30/45`** (`90` events) | `0/45` | **0.0%** (`[0.0%, 7.9%]`) | `18.8 ± 2.1` | `36.53 ± 11.63` |
+| **Agent B (`Semantic Locators`)** | `45/45 (100.0%)` | **`30/45`** (`82` events) | `45/45` | **100.0%** (`[92.1%, 100.0%]`) | `10.8 ± 1.5` | `35.93 ± 13.64` |
 
-- **Takeaway:** `Agent A+` actively intercepted `90` popup interruptions across `30/45 (66.7%)` runs, yet still failed `45/45` because clearing popups alone does not fix displaced coordinates or filename suffixes. Semantic locators and prompt parameter extraction remain necessary.
+- **How Much of the `0% -> 100%` A-vs-B Gap Each Mechanism Explains:**
+  1. **Displaced window (`A-rel`: `+0.0` pts):** Shifting in-window clicks via `wmctrl -lG` fired on `11/15` `edit_001` runs (`11/45` overall), yet left success at **`0/45 (0.0%)`**.
+  2. **Popup dismissal (`A+` / `A-rel+`: `+0.0` pts):** Both variants cleared **`30/30 (100.0%)`** spawned Zenity popups (`90` events), yet `wmctrl -i -a` focus switches and waiting closed XFCE's `Applications` menu mid-launch and triggered `StuckDetector` (`36/45 = 80.0%` runs), lowering `A-rel+` app-launch rate to `21/45 (46.7%)` and leaving success at **`0/45 (0.0%)`**.
+  3. **Prompt suffix extraction (`45/45 = 100.0%` mandatory gate):** All `45/45` hostile runs alter destination paths (`notes_059.txt`, `new_059.txt`, `reports_059`), imposing a **`0.0%`** pass ceiling on any fixed-string script without prompt parsing — even when clicks, windows, and popups work.
+  4. **Launch method + timing resilience (`9/45` to `24/45` early failures before suffix check):** Launching via XFCE panel clicks (`[35, 12]` -> `[55, 50]`) with static pauses fails `20.0%` (`A`), `22.2%` (`A-rel`), and `53.3%` (`A-rel+`) before the target window opens.
+  - **Bottom Line:** Under `hostile`, failure is conjunctive rather than additive: adding `wmctrl`-relative coordinates and popup dismissal closed **`0.0` percentage points** of the A-vs-B gap on this task suite (`A-rel` `0/45`, `A-rel+` `0/45` vs `B` `45/45`). Closing the gap requires **all four together**: suffix parsing, direct/wait-resilient launch, modal dismissal with state re-checks, and semantic UI targeting.

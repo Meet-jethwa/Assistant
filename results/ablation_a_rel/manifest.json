@@ -1,0 +1,16 @@
+{
+  "experiment": "ablation_a_rel",
+  "perturb": "hostile",
+  "agents": ["A-rel", "A-rel+"],
+  "tasks": ["edit_001", "edit_002", "files_001"],
+  "base_seeds": [42, 101, 2024],
+  "repeats_per_seed": 5,
+  "runs_per_agent": 45,
+  "total_runs": 90,
+  "commit": "57d3c63",
+  "manifests": [
+    "a_rel/manifest.json",
+    "a_rel_plus/manifest.json"
+  ],
+  "audit_summary": "audit_summary.json"
+}

@@ -15,18 +15,61 @@ from typing import Any, Dict, List, Optional
 class ScriptedReplayAgent:
     """Baseline A: Replays hardcoded coordinates and commands blindly."""
 
-    def __init__(self, task_id: Optional[str] = None, app: Optional[str] = None, dismiss_popups: bool = False):
+    _REF_X = 50
+    _REF_Y = 50
+    _REF_W = 800
+    _REF_H = 600
+
+    def __init__(
+        self,
+        task_id: Optional[str] = None,
+        app: Optional[str] = None,
+        dismiss_popups: bool = False,
+        relative_coords: bool = False,
+    ):
         self.step_idx = 0
         self.task_id = task_id or ""
         self.app = app or ""
         self.dismiss_popups = dismiss_popups
+        self.relative_coords = relative_coords
+
+    def _resolve_relative_action(self, act: Dict[str, Any]) -> Dict[str, Any]:
+        """Shifts in-window coordinates relative to live `wmctrl -lG` geometry (no semantic locators)."""
+        out = dict(act)
+        if not self.relative_coords or not out.get("coordinate") or out.get("coord_space") == "screen":
+            return out
+
+        from evals.perturb import query_window_geometry_wmctrl
+
+        app_patterns = {
+            "text_editor": ("mousepad", "gedit"),
+            "file_manager": ("thunar",),
+            "browser": ("firefox",),
+        }.get((self.app or "").lower(), ("mousepad", "gedit", "thunar", "firefox"))
+
+        geom = None
+        for pat in app_patterns:
+            geom = query_window_geometry_wmctrl(pat)
+            if geom is not None:
+                break
+        if not geom or geom.get("w", 0) <= 0 or geom.get("h", 0) <= 0:
+            return out
+
+        abs_x, abs_y = out["coordinate"][:2]
+        rel_x = (abs_x - self._REF_X) / float(self._REF_W)
+        rel_y = (abs_y - self._REF_Y) / float(self._REF_H)
+        new_x = int(geom["x"]) + max(8, min(int(geom["w"]) - 8, int(round(rel_x * geom["w"]))))
+        new_y = int(geom["y"]) + max(8, min(int(geom["h"]) - 8, int(round(rel_y * geom["h"]))))
+        out["coordinate"] = [new_x, new_y]
+        out["thought"] = f"{out.get('thought', '')} (wmctrl rel {geom['x']},{geom['y']},{geom['w']}x{geom['h']})"
+        return out
 
     @staticmethod
     def _launch_command(cmd: str, thought: str) -> List[Dict[str, Any]]:
         return [
-            {"action": "click", "coordinate": [35, 12], "thought": "Click Applications menu."},
+            {"action": "click", "coordinate": [35, 12], "coord_space": "screen", "thought": "Click Applications menu."},
             {"action": "wait", "duration": 0.5, "thought": "Wait for Applications menu."},
-            {"action": "click", "coordinate": [55, 50], "thought": "Click 'Run Program...'"},
+            {"action": "click", "coordinate": [55, 50], "coord_space": "screen", "thought": "Click 'Run Program...'"},
             {"action": "wait", "duration": 1.0, "thought": "Wait for Run Program dialog."},
             {"action": "type", "text": cmd, "thought": thought},
             {"action": "key", "text": "Return", "thought": "Press Return to execute."},
@@ -327,7 +370,7 @@ class ScriptedReplayAgent:
                             f"via {interruption.get('method')}."
                         ),
                     }
-            act = plan[self.step_idx]
+            act = self._resolve_relative_action(plan[self.step_idx])
             self.step_idx += 1
             return act
 

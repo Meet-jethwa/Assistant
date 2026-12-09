@@ -141,11 +141,19 @@ def get_agent_instance(agent_name: str, task_id: str, app: str):
 
     if agent_name == "A":
         from agent.baselines.scripted_replay import ScriptedReplayAgent
-        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=False)
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=False, relative_coords=False)
 
     elif agent_name in ("A+", "A_PLUS"):
         from agent.baselines.scripted_replay import ScriptedReplayAgent
-        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=True)
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=True, relative_coords=False)
+
+    elif agent_name in ("A-REL", "A_REL"):
+        from agent.baselines.scripted_replay import ScriptedReplayAgent
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=False, relative_coords=True)
+
+    elif agent_name in ("A-REL+", "A_REL+", "A-REL-PLUS", "A_REL_PLUS"):
+        from agent.baselines.scripted_replay import ScriptedReplayAgent
+        return ScriptedReplayAgent(task_id=task_id, app=app, dismiss_popups=True, relative_coords=True)
 
     elif agent_name == "B":
         from agent.core.planner import SemanticSkillAgent
@@ -291,7 +299,12 @@ def run_single_eval_run(
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate Computer Agent")
-    parser.add_argument("--agent", choices=["A", "A+", "B", "C"], default="A", help="Agent variant to test")
+    parser.add_argument(
+        "--agent",
+        choices=["A", "A+", "A-rel", "A-rel+", "B", "C"],
+        default="A",
+        help="Agent variant to test",
+    )
     parser.add_argument(
         "--perturb",
         choices=["none", "mild", "hostile", "severe"],

@@ -15,6 +15,8 @@ def test_canonical_agent_labels():
 
     assert get_agent_label("A") == "Agent A (Scripted Replay)"
     assert get_agent_label("A+") == "Agent A+ (Scripted + Popup Dismissal)"
+    assert get_agent_label("A-rel") == "Agent A-rel (Scripted + wmctrl Relative Coords)"
+    assert get_agent_label("A-rel+") == "Agent A-rel+ (Scripted + wmctrl Relative Coords + Popup Dismissal)"
     assert get_agent_label("B") == "Agent B (Semantic Locators)"
     assert get_agent_label("C") == "Agent C (Adaptive Learning)"
     assert get_agent_label("b") == "Agent B (Semantic Locators)"
@@ -43,3 +45,27 @@ def test_no_baseline_b_or_c_printouts():
         assert "Baseline {args.agent}" not in txt
         assert "Baseline B" not in txt
         assert "Baseline C" not in txt
+
+
+def test_agent_a_rel_shifts_in_window_coords_and_preserves_panel_clicks():
+    from unittest.mock import patch
+    from agent.baselines.scripted_replay import ScriptedReplayAgent
+    from evals.run_suite import get_agent_instance
+
+    ag_rel = get_agent_instance("A-rel", task_id="edit_001", app="text_editor")
+    ag_rel_plus = get_agent_instance("A-rel+", task_id="edit_001", app="text_editor")
+    assert ag_rel.relative_coords is True and ag_rel.dismiss_popups is False
+    assert ag_rel_plus.relative_coords is True and ag_rel_plus.dismiss_popups is True
+
+    # Step 0 is desktop panel Applications click [35, 12] -> must stay fixed even if a window exists
+    moved_geom = {"wid": "0x1", "x": 300, "y": 200, "w": 800, "h": 600, "title": "Mousepad"}
+    with patch("evals.perturb.query_window_geometry_wmctrl", return_value=moved_geom):
+        act0 = ag_rel.decide_next_action("open notes.txt", b"png", [])
+        assert act0["coordinate"] == [35, 12]
+
+        # Advance to step 8 (0-based idx 8: Click editor body [250, 200] in REF 50,50,800,600 -> offset +200,+150)
+        ag_rel.step_idx = 8
+        act_body = ag_rel.decide_next_action("open notes.txt", b"png", [])
+        assert act_body["action"] == "click"
+        assert act_body["coordinate"] == [500, 350]
+        assert "wmctrl" in act_body["thought"].lower()

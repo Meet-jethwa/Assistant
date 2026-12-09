@@ -1,0 +1,23 @@
+{
+  "run_id": "run_20261209_080336_a-rel+_hostile",
+  "agent": "A-REL+",
+  "perturb": "hostile",
+  "tasks": [
+    "edit_001",
+    "edit_002",
+    "files_001"
+  ],
+  "base_seeds": [
+    42,
+    101,
+    2024
+  ],
+  "repeats_per_seed": 5,
+  "expected_rows": 45,
+  "actual_rows": 45,
+  "commit": "57d3c63",
+  "start_time": "2026-12-09T08:03:36.974740+00:00",
+  "end_time": "2026-12-09T08:31:55.617888+00:00",
+  "csv_file": "raw_a_rel_plus_hostile.csv",
+  "experiment": "ablation_a_rel"
+}
