@@ -124,6 +124,8 @@ def find_valid_run_csvs() -> Dict[Tuple[str, str], Path]:
         try:
             with open(mf, "r", encoding="utf-8") as f:
                 manifest = json.load(f)
+            if manifest.get("experiment"):
+                continue
             actual = int(manifest.get("actual_rows", -1))
             expected = int(manifest.get("expected_rows", -2))
             if actual != expected or actual <= 0:

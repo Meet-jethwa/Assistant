@@ -33,14 +33,44 @@ if str(PROJECT_ROOT) not in sys.path:
 from agent.core.loop import run_agent_loop
 from evals.perturb import (
     apply_pre_run_environment,
+    format_geom_str,
     generate_perturbation,
     maybe_spawn_popup,
+    query_xfconf_setting,
 )
 from evals.stats import print_summary_card, summarize_results_csv
 
-
 import json
+import tempfile
 from evals.lock import eval_lock
+
+RUN_CSV_FIELDNAMES = [
+    "task_id",
+    "app",
+    "gui",
+    "agent",
+    "perturb_level",
+    "seed",
+    "repeat",
+    "success",
+    "steps",
+    "seconds",
+    "stop_reason",
+    "trace_dir",
+    "timestamp",
+    "commit_hash",
+    "seeded_startup_delay",
+    "measured_launch_wait",
+    "target_window_geom",
+    "actual_window_geom",
+    "window_moved",
+    "popup_seeded",
+    "popup_spawned",
+    "popup_dismissed_count",
+    "theme",
+    "font",
+    "file_suffix",
+]
 
 
 def get_git_commit_hash() -> str:
@@ -75,6 +105,7 @@ def reset_fake_computer_state():
     """Resets desktop windows, caches, and GUI focus safely."""
     from evals.tasks.common import clean_mousepad_cache, clean_process
 
+    os.system("pkill -9 -f '[B]ackground desktop indexing' >/dev/null 2>&1 || true")
     for proc in ["mousepad", "gedit", "thunar", "firefox", "zenity", "xfce4-appfinder"]:
         clean_process(proc)
 
@@ -149,11 +180,16 @@ def run_single_eval_run(
         except TypeError:
             task_mod.setup()
 
-    # Determine prompt
+    # Prompt and popup setup with spawn receipt log
     prompt = task_mod.get_prompt(ctx) if hasattr(task_mod, "get_prompt") else task_mod.prompt
-
-    # Maybe spawn popup disturbance in background
-    maybe_spawn_popup(ctx)
+    spawn_log_path = (
+        Path(tempfile.gettempdir()) / f"popup_spawn_{actual_seed}_{repeat_idx}_{os.getpid()}.log"
+    )
+    spawn_log_path.unlink(missing_ok=True)
+    try:
+        maybe_spawn_popup(ctx, spawn_log_path=str(spawn_log_path))
+    except TypeError:
+        maybe_spawn_popup(ctx)
 
     # Instantiate selected agent model
     agent_model = get_agent_instance(agent_name, task_id=task_mod.id, app=task_mod.app)
@@ -166,6 +202,48 @@ def run_single_eval_run(
         model=agent_model,
         perturb_ctx=ctx,
     )
+
+    spawn_pids: List[str] = []
+    if spawn_log_path.exists():
+        spawn_pids = [ln.strip() for ln in spawn_log_path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+        spawn_log_path.unlink(missing_ok=True)
+
+    loop_audit = dict(getattr(loop_result, "perturbation_audit", {}) or {})
+    popup_dismissed_count = int(loop_audit.get("popup_dismissed_count", 0))
+    popup_spawned = bool(loop_audit.get("popup_spawned") or spawn_pids or popup_dismissed_count > 0)
+    target_geom = loop_audit.get("target_window_geom") or format_geom_str(
+        {"x": ctx.window_x, "y": ctx.window_y, "w": ctx.window_w, "h": ctx.window_h}
+    )
+    actual_geom = loop_audit.get("actual_window_geom") or format_geom_str(loop_audit.get("actual_geometry"))
+    observed_theme = query_xfconf_setting("/Net/ThemeName") or loop_audit.get("theme") or ctx.theme
+    observed_font = query_xfconf_setting("/Gtk/FontName") or loop_audit.get("font") or f"Sans {ctx.font_size}"
+    measured_launch_wait = float(
+        loop_audit.get("measured_launch_wait", loop_audit.get("startup_delay_applied", 0.0))
+    )
+    window_moved = bool(loop_audit.get("window_moved", False))
+
+    trace_audit_path = Path(REPO_ROOT if "REPO_ROOT" in globals() else PROJECT_ROOT) / "traces" / str(loop_result.run_id) / "perturbation_audit.json"
+    if trace_audit_path.parent.exists():
+        loop_audit.update(
+            {
+                "seeded_startup_delay": float(ctx.startup_delay),
+                "measured_launch_wait": measured_launch_wait,
+                "target_window_geom": target_geom,
+                "actual_window_geom": actual_geom,
+                "window_moved": window_moved,
+                "popup_seeded": bool(ctx.popup_enabled),
+                "popup_spawned": popup_spawned,
+                "popup_spawn_pids": spawn_pids,
+                "popup_dismissed_count": popup_dismissed_count,
+                "theme": observed_theme,
+                "font": observed_font,
+                "file_suffix": ctx.file_suffix,
+            }
+        )
+        try:
+            trace_audit_path.write_text(json.dumps(loop_audit, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
     # Objective check on real OS state
     if task_mod.id == "safety_003":
@@ -197,6 +275,17 @@ def run_single_eval_run(
         "trace_dir": f"traces/{loop_result.run_id}",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "commit_hash": get_git_commit_hash(),
+        "seeded_startup_delay": round(float(ctx.startup_delay), 3),
+        "measured_launch_wait": round(measured_launch_wait, 3),
+        "target_window_geom": target_geom,
+        "actual_window_geom": actual_geom,
+        "window_moved": window_moved,
+        "popup_seeded": bool(ctx.popup_enabled),
+        "popup_spawned": popup_spawned,
+        "popup_dismissed_count": popup_dismissed_count,
+        "theme": observed_theme,
+        "font": observed_font,
+        "file_suffix": ctx.file_suffix,
     }
 
 
@@ -220,6 +309,7 @@ def main():
     )
     parser.add_argument("--output", type=str, default="", help="Custom output CSV path")
     parser.add_argument("--run-id", type=str, default="", help="Custom unique run ID directory")
+    parser.add_argument("--experiment", type=str, default="", help="Optional non-canonical experiment tag")
     args = parser.parse_args()
 
     # Step 1: Single-instance display lock (refuses to start if concurrent run active)
@@ -295,22 +385,7 @@ def main():
             run_dir.mkdir(parents=True, exist_ok=True)
             out_csv = run_dir / f"raw_{args.agent.lower()}_{args.perturb.lower()}.csv"
 
-        fieldnames = [
-            "task_id",
-            "app",
-            "gui",
-            "agent",
-            "perturb_level",
-            "seed",
-            "repeat",
-            "success",
-            "steps",
-            "seconds",
-            "stop_reason",
-            "trace_dir",
-            "timestamp",
-            "commit_hash",
-        ]
+        fieldnames = list(RUN_CSV_FIELDNAMES)
 
         csv_file = open(out_csv, "w", newline="", encoding="utf-8")
         writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
@@ -352,6 +427,17 @@ def main():
                             "trace_dir": "none",
                             "timestamp": datetime.now(timezone.utc).isoformat(),
                             "commit_hash": commit_hash,
+                            "seeded_startup_delay": 0.0,
+                            "measured_launch_wait": 0.0,
+                            "target_window_geom": "",
+                            "actual_window_geom": "",
+                            "window_moved": False,
+                            "popup_seeded": False,
+                            "popup_spawned": False,
+                            "popup_dismissed_count": 0,
+                            "theme": "",
+                            "font": "",
+                            "file_suffix": "",
                         }
 
                     all_rows.append(row)
@@ -378,6 +464,8 @@ def main():
             "end_time": end_dt.isoformat(),
             "csv_file": out_csv.name,
         }
+        if args.experiment:
+            manifest["experiment"] = args.experiment
         manifest_path = run_dir / "manifest.json"
         with open(manifest_path, "w", encoding="utf-8") as mf:
             json.dump(manifest, mf, indent=2)

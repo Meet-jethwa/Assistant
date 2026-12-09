@@ -49,6 +49,7 @@ class LoopResult:
     error: Optional[str] = None
     stopped_reason: Optional[str] = None
     applied_cards: List[str] = field(default_factory=list)
+    perturbation_audit: Dict[str, Any] = field(default_factory=dict)
 
 
 from agent.baselines.scripted_replay import ScriptedReplayAgent as ScriptedBaseline
@@ -190,7 +191,9 @@ def run_agent_loop(
     run_window_moved = False
     run_actual_geometry: Optional[Dict[str, Any]] = None
     run_startup_delay_applied = 0.0
+    run_measured_launch_wait = 0.0
     run_popup_dismissed = 0
+    run_popup_observed = False
 
     for step in range(1, max_steps + 1):
         step_count = step
@@ -201,6 +204,13 @@ def run_agent_loop(
         perception.clear_step_cache()
         png_bytes, b64_img = perception.take_screenshot()
         ui_elements = [] if is_baseline else perception.get_ui_tree(target_app=app)
+        if perturb_ctx and getattr(perturb_ctx, "popup_enabled", False) and not run_popup_observed:
+            try:
+                from evals.perturb import is_popup_window_present
+                if is_popup_window_present():
+                    run_popup_observed = True
+            except Exception:
+                pass
 
         # Save step screenshot
         step_img_path = os.path.join(run_trace_dir, f"step_{step}.png")
@@ -338,20 +348,22 @@ def run_agent_loop(
             and run_startup_delay_applied == 0.0
         ):
             step_delay_applied = min(float(perturb_ctx.startup_delay), 6.0)
+            delay_t0 = time.perf_counter()
             time.sleep(step_delay_applied)
+            run_measured_launch_wait = round(time.perf_counter() - delay_t0, 3)
             run_startup_delay_applied = step_delay_applied
 
         # 5. ACT
         print(f"[Step {step}] ACT: {action_decision.get('action')} - {action_decision.get('thought')}")
         step_window_moved = False
+        app_windows = {
+            "text_editor": ("mousepad", "gedit"),
+            "file_manager": ("thunar",),
+            "browser": ("firefox",),
+        }.get((app or "").lower(), ("mousepad", "gedit", "thunar", "firefox"))
         if perturb_ctx and getattr(perturb_ctx, "level", "none") in ("mild", "hostile", "severe"):
             try:
                 from evals.perturb import apply_window_geometry_with_audit
-                app_windows = {
-                    "text_editor": ("mousepad", "gedit"),
-                    "file_manager": ("thunar",),
-                    "browser": ("firefox",),
-                }.get((app or "").lower(), ("mousepad", "gedit", "thunar", "firefox"))
                 for w_name in app_windows:
                     moved, geom = apply_window_geometry_with_audit(w_name, perturb_ctx)
                     if moved and geom is not None:
@@ -360,10 +372,21 @@ def run_agent_loop(
                         run_actual_geometry = geom
             except Exception:
                 pass
+        elif perturb_ctx and run_actual_geometry is None:
+            try:
+                from evals.perturb import query_window_geometry_wmctrl
+                for w_name in app_windows:
+                    geom = query_window_geometry_wmctrl(w_name)
+                    if geom is not None:
+                        run_actual_geometry = geom
+                        break
+            except Exception:
+                pass
 
         thought_str = str(action_decision.get("thought", "") or "").lower()
         if "dismissed popup" in thought_str or "interruption handled" in thought_str:
             run_popup_dismissed += 1
+            run_popup_observed = True
 
         # 6. RECORD (Diary entry)
         trace_entry = {
@@ -431,24 +454,42 @@ def run_agent_loop(
     if web_driver_holder.get("driver"):
         web_driver_holder["driver"].close()
 
+    target_geom_str = ""
+    if perturb_ctx is not None:
+        target_geom_str = (
+            f"{getattr(perturb_ctx, 'window_x', 50)},{getattr(perturb_ctx, 'window_y', 50)},"
+            f"{getattr(perturb_ctx, 'window_w', 800)},{getattr(perturb_ctx, 'window_h', 600)}"
+        )
+    actual_geom_str = ""
+    if run_actual_geometry:
+        actual_geom_str = (
+            f"{run_actual_geometry.get('x', 0)},{run_actual_geometry.get('y', 0)},"
+            f"{run_actual_geometry.get('w', 0)},{run_actual_geometry.get('h', 0)}"
+        )
+
+    audit_payload: Dict[str, Any] = {
+        "run_id": run_id,
+        "level": getattr(perturb_ctx, "level", "none") if perturb_ctx else "none",
+        "seed": getattr(perturb_ctx, "seed", None) if perturb_ctx else None,
+        "seeded_startup_delay": float(getattr(perturb_ctx, "startup_delay", 0.0)) if perturb_ctx else 0.0,
+        "startup_delay_applied": run_startup_delay_applied,
+        "measured_launch_wait": run_measured_launch_wait,
+        "target_window_geom": target_geom_str,
+        "actual_window_geom": actual_geom_str,
+        "window_moved": run_window_moved,
+        "actual_geometry": run_actual_geometry,
+        "popup_seeded": bool(getattr(perturb_ctx, "popup_enabled", False)) if perturb_ctx else False,
+        "popup_spawned": bool(run_popup_observed),
+        "popup_dismissed_count": run_popup_dismissed,
+        "theme": getattr(perturb_ctx, "theme", None) if perturb_ctx else None,
+        "font": f"Sans {getattr(perturb_ctx, 'font_size', 10)}" if perturb_ctx else "",
+        "font_size": getattr(perturb_ctx, "font_size", None) if perturb_ctx else None,
+        "file_suffix": getattr(perturb_ctx, "file_suffix", "") if perturb_ctx else "",
+    }
     try:
         audit_path = os.path.join(run_trace_dir, "perturbation_audit.json")
         with open(audit_path, "w", encoding="utf-8") as af:
-            json.dump(
-                {
-                    "run_id": run_id,
-                    "level": getattr(perturb_ctx, "level", "none") if perturb_ctx else "none",
-                    "seed": getattr(perturb_ctx, "seed", None) if perturb_ctx else None,
-                    "window_moved": run_window_moved,
-                    "actual_geometry": run_actual_geometry,
-                    "startup_delay_applied": run_startup_delay_applied,
-                    "popup_dismissed_count": run_popup_dismissed,
-                    "theme": getattr(perturb_ctx, "theme", None) if perturb_ctx else None,
-                    "font_size": getattr(perturb_ctx, "font_size", None) if perturb_ctx else None,
-                },
-                af,
-                indent=2,
-            )
+            json.dump(audit_payload, af, indent=2)
     except Exception:
         pass
 
@@ -462,4 +503,5 @@ def run_agent_loop(
         error=error,
         stopped_reason=stopped_reason,
         applied_cards=applied_card_ids,
+        perturbation_audit=audit_payload,
     )

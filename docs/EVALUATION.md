@@ -68,6 +68,19 @@ Audited both **(a)** the `405` historical `v0.4.0` (`1698880`) hostile traces (`
 | **GTK Theme & Font** | Rotated GTK themes & `Sans 9/11/12` | Applied via `xfconf-query` pre-run (unlogged) | Theme **`10/10 (100%)`**, Font **`10/10 (100%)`** | Fixed `none` pre-run cleanup to reset back to `Greybird` / `Sans 10` |
 | **Startup Latency Delay** | `0.8s–2.8s` | **`0/135 (0.0%)` slept explicitly in `v0.4.0`** | **Fixed** post-`v0.4.0`: slept on launch & verified `1.04–1.93s` | `ctx.startup_delay` was unconsumed in `v0.4.0`; wired into `loop.py` after audit |
 
+### Per-run perturbation verification (`N = 45` per agent, `135` runs total)
+
+After adding per-run CSV and trace JSON telemetry (`seeded_startup_delay`, `measured_launch_wait`, `target_window_geom`, `actual_window_geom`, `window_moved`, `popup_seeded`, `popup_spawned`, `popup_dismissed_count`, `theme`, `font`, `file_suffix`), we ran a dedicated sequential `hostile` verification batch under `eval_lock` into `results/verify_hostile_logged/` (`3` GUI tasks: `edit_001`, `edit_002`, `files_001` $\times$ `3` seeds `42, 101, 2024` $\times$ `5` repeats = **`45` runs/agent**) and summarized it with `scripts/audit_perturbation.py --logged-dir results/verify_hostile_logged`:
+
+| Agent (`N = 45` each) | Pass Rate (`95% CI`) | Window Moved | Startup Delay Applied (Mean Seeded / Measured) | Popup Seeded | Popup Spawned (`of Seeded`) | Popup Dismissed (`of Spawned`, Events) | Theme / Font / Suffix |
+|---|---|---|---|---|---|---|---|
+| **Agent A (`Scripted Replay`)** | **0.0%** (`0/45`, `[0.0%, 7.9%]`) | **`36/45 (80.0%)`** | **`45/45 (100.0%)`** (`1.95s` / `1.95s`) | `30/45 (66.7%)` | **`30/45 (66.7%)`** (`100.0%`) | **`0/45 (0.0%)`** (`0.0%`, `0`) | `45/45` each (`100.0%`) |
+| **Agent B (`Semantic Locators`)** | **100.0%** (`45/45`, `[92.1%, 100.0%]`) | **`45/45 (100.0%)`** | **`45/45 (100.0%)`** (`1.95s` / `1.95s`) | `30/45 (66.7%)` | **`30/45 (66.7%)`** (`100.0%`) | **`30/45 (66.7%)`** (**`100.0%`**, `82`) | `45/45` each (`100.0%`) |
+| **Agent C (`Adaptive Learning`)** | **100.0%** (`45/45`, `[92.1%, 100.0%]`) | **`45/45 (100.0%)`** | **`45/45 (100.0%)`** (`1.95s` / `1.95s`) | `30/45 (66.7%)` | **`30/45 (66.7%)`** (`100.0%`) | **`30/45 (66.7%)`** (**`100.0%`**, `82`) | `45/45` each (`100.0%`) |
+
+- **Why Agent A shows `36/45 (80.0%)` window moves:** On the `9` unmoved runs, `actual_window_geom` is empty because Agent A's blind menu clicks (`[35, 12]` -> `[55, 50]`) failed to open `mousepad` or `thunar` (`6` had a live Zenity popup intercepting the menu/dialog before launch completed; `3` missed under font/theme shifts), so no application window existed for `wmctrl -lG` to move. Whenever an application window existed (`36/36` on A, `45/45` on B, `45/45` on C), it was moved and logged via `wmctrl -lG`.
+- **Every seeded delay (`100.0%`) and seeded Zenity popup (`30/30 = 100.0%` spawned)** occurred cleanly on real X11, and Agents B and C dismissed **`100.0%`** of spawned popups (`30/30` runs, `82` events each) while passing **`45/45`**.
+
 ---
 
 ## 4. Phase 4 Learning Experiment (`200` Hostile Runs, Paired Seeds)

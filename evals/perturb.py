@@ -136,7 +136,8 @@ def generate_perturbation(level: str = "none", seed: int = 42) -> PerturbationCo
 
 def apply_pre_run_environment(ctx: PerturbationContext) -> None:
     """Applies desktop theme/font settings (and resets defaults on 'none') and cleans stray popups."""
-    # Kill any lingering zenity popups from previous runs
+    # Kill any lingering zenity popups or delayed popup subshells from previous runs
+    os.system("pkill -9 -f '[B]ackground desktop indexing' >/dev/null 2>&1 || true")
     os.system("pkill -9 zenity >/dev/null 2>&1 || true")
 
     env = os.environ.copy()
@@ -151,6 +152,49 @@ def apply_pre_run_environment(ctx: PerturbationContext) -> None:
             )
         except Exception:
             pass
+
+
+def query_xfconf_setting(prop: str) -> str:
+    """Queries current XFCE xsettings value if available on DISPLAY."""
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    try:
+        res = subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", prop],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        return res.stdout.strip() if res.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def format_geom_str(geom: Optional[Dict[str, Any]]) -> str:
+    """Formats a geometry dict {'x','y','w','h'} as 'x,y,w,h'."""
+    if not geom:
+        return ""
+    return f"{geom['x']},{geom['y']},{geom['w']},{geom['h']}"
+
+
+def is_popup_window_present() -> bool:
+    """Returns True if a Zenity/System Notice modal window is currently live on X11."""
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":1")
+    try:
+        wm = subprocess.run(["wmctrl", "-l"], env=env, capture_output=True, text=True, timeout=2)
+        if wm.returncode == 0:
+            low = wm.stdout.lower()
+            if any(k in low for k in ("system notice", "warning notice", "zenity")):
+                return True
+    except Exception:
+        pass
+    try:
+        pg = subprocess.run(["pgrep", "-x", "zenity"], capture_output=True, text=True, timeout=1)
+        return pg.returncode == 0 and bool(pg.stdout.strip())
+    except Exception:
+        return False
 
 
 def query_window_geometry_wmctrl(window_search_pattern: str) -> Optional[Dict[str, Any]]:
@@ -276,7 +320,10 @@ def apply_window_geometry(window_search_pattern: str, ctx: PerturbationContext) 
     return ok
 
 
-def maybe_spawn_popup(ctx: PerturbationContext) -> None:
+def maybe_spawn_popup(
+    ctx: PerturbationContext,
+    spawn_log_path: Optional[str] = None,
+) -> None:
     """Spawns 1 or more staggered zenity popup dialogs if enabled by perturbation."""
     if not ctx.popup_enabled:
         return
@@ -284,11 +331,19 @@ def maybe_spawn_popup(ctx: PerturbationContext) -> None:
     for i in range(count):
         delay = round(float(ctx.popup_delay) + i * 2.0, 2)
         title = "System Notice" if i == 0 else "Warning Notice"
-        cmd = (
-            f"sleep {delay} && "
+        zenity_cmd = (
             f"zenity --warning --title='{title}' "
             "--text='Background desktop indexing is active. Click OK to dismiss.' "
-            "--timeout=20 >/dev/null 2>&1 &"
+            "--timeout=20"
         )
+        if spawn_log_path:
+            cmd = (
+                f"(sleep {delay}; {zenity_cmd} >/dev/null 2>&1 & "
+                f"zpid=$!; sleep 0.15; "
+                f"if kill -0 $zpid 2>/dev/null; then echo \"$zpid\" >> '{spawn_log_path}'; fi; "
+                "wait $zpid) >/dev/null 2>&1 &"
+            )
+        else:
+            cmd = f"sleep {delay} && {zenity_cmd} >/dev/null 2>&1 &"
         os.system(cmd)
 

@@ -1,0 +1,23 @@
+{
+  "run_id": "run_20261209_063534_a_hostile",
+  "agent": "A",
+  "perturb": "hostile",
+  "tasks": [
+    "edit_001",
+    "edit_002",
+    "files_001"
+  ],
+  "base_seeds": [
+    42,
+    101,
+    2024
+  ],
+  "repeats_per_seed": 5,
+  "expected_rows": 45,
+  "actual_rows": 45,
+  "commit": "fff3f8b",
+  "start_time": "2026-12-09T06:35:34.292316+00:00",
+  "end_time": "2026-12-09T06:50:59.176707+00:00",
+  "csv_file": "raw_a_hostile.csv",
+  "experiment": "verify_hostile_logged"
+}

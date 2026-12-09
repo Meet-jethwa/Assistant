@@ -271,14 +271,120 @@ def audit_historical_traces(results_dir: Path = REPO_ROOT / "results", root_dir:
     return {"timestamp": datetime.now(timezone.utc).isoformat(), "agents": per_agent}
 
 
+def _to_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val or "").strip().lower() in ("true", "1", "yes")
+
+
+def audit_logged_batch(
+    batch_dir: Path = REPO_ROOT / "results" / "verify_hostile_logged",
+    root_dir: Path = REPO_ROOT,
+) -> Dict[str, Any]:
+    """Audits per-run perturbation CSV + trace JSON logs for a batch directory."""
+    per_agent: Dict[str, Any] = {}
+    csv_files = sorted(batch_dir.glob("**/raw_*.csv"))
+
+    grouped: Dict[str, List[Dict[str, str]]] = {}
+    for cp in csv_files:
+        for row in csv.DictReader(cp.read_text(encoding="utf-8", errors="replace").splitlines()):
+            ag = str(row.get("agent", "")).strip().upper() or cp.stem.split("_")[1].upper()
+            grouped.setdefault(ag, []).append(row)
+
+    for ag, rows in sorted(grouped.items()):
+        n = len(rows)
+        passed = sum(1 for r in rows if _to_bool(r.get("success")))
+        win_moved = 0
+        delay_applied = 0
+        pop_seeded = 0
+        pop_spawned = 0
+        pop_dismissed = 0
+        pop_events = 0
+        theme_logged = 0
+        font_logged = 0
+        suffix_logged = 0
+        seeded_delays: List[float] = []
+        measured_waits: List[float] = []
+
+        for r in rows:
+            audit_data: Dict[str, Any] = {}
+            t_rel = str(r.get("trace_dir", "")).strip()
+            if t_rel and t_rel != "none":
+                aj = root_dir / t_rel / "perturbation_audit.json"
+                if aj.exists():
+                    try:
+                        audit_data = json.loads(aj.read_text(encoding="utf-8"))
+                    except Exception:
+                        audit_data = {}
+
+            moved = _to_bool(r.get("window_moved")) or bool(audit_data.get("window_moved"))
+            if moved:
+                win_moved += 1
+
+            s_del = float(r.get("seeded_startup_delay") or audit_data.get("seeded_startup_delay") or 0.0)
+            m_wait = float(r.get("measured_launch_wait") or audit_data.get("measured_launch_wait") or 0.0)
+            seeded_delays.append(s_del)
+            measured_waits.append(m_wait)
+            if m_wait > 0.0:
+                delay_applied += 1
+
+            if _to_bool(r.get("popup_seeded")) or bool(audit_data.get("popup_seeded")):
+                pop_seeded += 1
+            if _to_bool(r.get("popup_spawned")) or bool(audit_data.get("popup_spawned")):
+                pop_spawned += 1
+
+            ev = int(float(r.get("popup_dismissed_count") or audit_data.get("popup_dismissed_count") or 0))
+            pop_events += ev
+            if ev > 0:
+                pop_dismissed += 1
+
+            if (r.get("theme") or audit_data.get("theme")):
+                theme_logged += 1
+            if (r.get("font") or audit_data.get("font")):
+                font_logged += 1
+            if (r.get("file_suffix") or audit_data.get("file_suffix")):
+                suffix_logged += 1
+
+        per_agent[ag] = {
+            "total_runs": n,
+            "passed": passed,
+            "pass_rate_pct": round(passed / n * 100.0, 1) if n else 0.0,
+            "window_moved_runs": win_moved,
+            "window_moved_pct": round(win_moved / n * 100.0, 1) if n else 0.0,
+            "delay_applied_runs": delay_applied,
+            "delay_applied_pct": round(delay_applied / n * 100.0, 1) if n else 0.0,
+            "mean_seeded_delay_s": round(sum(seeded_delays) / n, 2) if n else 0.0,
+            "mean_measured_launch_wait_s": round(sum(measured_waits) / n, 2) if n else 0.0,
+            "popup_seeded_runs": pop_seeded,
+            "popup_seeded_pct": round(pop_seeded / n * 100.0, 1) if n else 0.0,
+            "popup_spawned_runs": pop_spawned,
+            "popup_spawned_pct": round(pop_spawned / n * 100.0, 1) if n else 0.0,
+            "popup_spawned_of_seeded_pct": round(pop_spawned / pop_seeded * 100.0, 1) if pop_seeded else 0.0,
+            "popup_dismissed_runs": pop_dismissed,
+            "popup_dismissed_pct": round(pop_dismissed / n * 100.0, 1) if n else 0.0,
+            "popup_dismissed_of_spawned_pct": round(pop_dismissed / pop_spawned * 100.0, 1) if pop_spawned else 0.0,
+            "popup_dismissed_events": pop_events,
+            "theme_logged_runs": theme_logged,
+            "font_logged_runs": font_logged,
+            "file_suffix_runs": suffix_logged,
+        }
+
+    return {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "batch_dir": str(batch_dir),
+        "agents": per_agent,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit hostile perturbation effects live and across matrix traces.")
     parser.add_argument("--live", action="store_true", help="Run live 10-seed X11 audit (requires DISPLAY=:1 inside Docker)")
     parser.add_argument("--traces", action="store_true", help="Scan results/raw_*_hostile.csv and traces/ folders")
+    parser.add_argument("--logged-dir", type=str, default="", help="Audit a logged batch directory (e.g. results/verify_hostile_logged)")
     parser.add_argument("--num-seeds", type=int, default=10)
     args = parser.parse_args()
 
-    if not args.live and not args.traces:
+    if not args.live and not args.traces and not args.logged_dir:
         args.traces = True
 
     results_dir = REPO_ROOT / "results"
@@ -295,6 +401,15 @@ def main() -> int:
         out_tr = results_dir / "perturbation_trace_audit.json"
         out_tr.write_text(json.dumps(tr, indent=2), encoding="utf-8")
         print("[Trace Audit Summary]", json.dumps(tr["agents"], indent=2))
+
+    if args.logged_dir:
+        bdir = Path(args.logged_dir)
+        if not bdir.is_absolute():
+            bdir = REPO_ROOT / bdir
+        lg = audit_logged_batch(batch_dir=bdir, root_dir=REPO_ROOT)
+        out_lg = bdir / "audit_summary.json"
+        out_lg.write_text(json.dumps(lg, indent=2), encoding="utf-8")
+        print("[Logged Batch Audit Summary]", json.dumps(lg["agents"], indent=2))
 
     return 0
 

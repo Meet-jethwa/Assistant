@@ -40,6 +40,8 @@ def find_canonical_result_csvs(results_dir: Path) -> Dict[Tuple[str, str], Path]
     for mf in sorted(results_dir.glob("*/manifest.json")):
         try:
             manifest = json.loads(mf.read_text(encoding="utf-8"))
+            if manifest.get("experiment"):
+                continue
             actual = int(manifest.get("actual_rows", -1))
             expected = int(manifest.get("expected_rows", -2))
             if actual != expected or actual <= 0:

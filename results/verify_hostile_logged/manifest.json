@@ -1,0 +1,17 @@
+{
+  "experiment": "verify_hostile_logged",
+  "perturb": "hostile",
+  "agents": ["A", "B", "C"],
+  "tasks": ["edit_001", "edit_002", "files_001"],
+  "base_seeds": [42, 101, 2024],
+  "repeats_per_seed": 5,
+  "runs_per_agent": 45,
+  "total_runs": 135,
+  "commit": "fff3f8b",
+  "manifests": [
+    "a_hostile/manifest.json",
+    "b_hostile/manifest.json",
+    "c_hostile/manifest.json"
+  ],
+  "audit_summary": "audit_summary.json"
+}

@@ -58,6 +58,8 @@ def collect_expected_run_commits(target_results: Path) -> List[str]:
     for mf in sorted(target_results.glob("*/manifest.json")):
         try:
             manifest = json.loads(mf.read_text(encoding="utf-8"))
+            if manifest.get("experiment"):
+                continue
             actual = int(manifest.get("actual_rows", -1))
             expected = int(manifest.get("expected_rows", -2))
             if actual != expected or actual <= 0:

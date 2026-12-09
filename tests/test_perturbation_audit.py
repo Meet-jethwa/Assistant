@@ -96,3 +96,91 @@ def test_severe_perturbation_spec_and_dual_popups():
     with patch("evals.perturb.os.system", side_effect=spawned.append):
         maybe_spawn_popup(ctx)
     assert len(spawned) == 2
+
+
+def test_per_run_perturbation_logging_and_batch_audit(tmp_path):
+    """Task 1: every run logs full perturbation telemetry and audit_logged_batch summarizes rates."""
+    from evals.perturb import generate_perturbation
+    from evals.run_suite import RUN_CSV_FIELDNAMES, run_single_eval_run
+    from scripts.audit_perturbation import audit_logged_batch
+    import types
+
+    expected_cols = {
+        "seeded_startup_delay",
+        "measured_launch_wait",
+        "target_window_geom",
+        "actual_window_geom",
+        "window_moved",
+        "popup_seeded",
+        "popup_spawned",
+        "popup_dismissed_count",
+        "theme",
+        "font",
+        "file_suffix",
+    }
+    assert expected_cols.issubset(set(RUN_CSV_FIELDNAMES))
+
+    fake_task = types.SimpleNamespace(
+        id="edit_001",
+        app="text_editor",
+        gui=True,
+        prompt="Open editor",
+        setup=lambda ctx=None: None,
+        check=lambda ctx=None: True,
+    )
+    fake_loop = types.SimpleNamespace(
+        steps=4,
+        seconds=3.2,
+        stopped_reason=None,
+        run_id="run_test_1",
+        perturbation_audit={
+            "seeded_startup_delay": 1.4,
+            "measured_launch_wait": 1.41,
+            "target_window_geom": "200,100,700,500",
+            "actual_window_geom": "200,100,700,500",
+            "window_moved": True,
+            "popup_seeded": True,
+            "popup_spawned": True,
+            "popup_dismissed_count": 2,
+            "theme": "Adwaita",
+            "font": "Sans 11",
+            "file_suffix": "_059",
+        },
+    )
+    ctx = generate_perturbation("hostile", 59)
+
+    with (
+        patch("evals.run_suite.reset_fake_computer_state"),
+        patch("evals.run_suite.generate_perturbation", return_value=ctx),
+        patch("evals.run_suite.apply_pre_run_environment"),
+        patch("evals.run_suite.maybe_spawn_popup"),
+        patch("evals.run_suite.get_agent_instance", return_value=object()),
+        patch("evals.run_suite.run_agent_loop", return_value=fake_loop),
+        patch("evals.run_suite.get_git_commit_hash", return_value="fff3f8b"),
+    ):
+        row = run_single_eval_run(fake_task, agent_name="B", perturb_level="hostile", seed=42, repeat_idx=1)
+
+    for col in expected_cols:
+        assert col in row
+    assert row["window_moved"] is True
+    assert row["popup_spawned"] is True
+    assert row["measured_launch_wait"] == 1.41
+
+    batch_dir = tmp_path / "verify_hostile_logged"
+    sub = batch_dir / "b_hostile"
+    sub.mkdir(parents=True)
+    csv_path = sub / "raw_b_hostile.csv"
+    import csv as _csv
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        w = _csv.DictWriter(f, fieldnames=RUN_CSV_FIELDNAMES)
+        w.writeheader()
+        w.writerow(row)
+
+    audit = audit_logged_batch(batch_dir=batch_dir, root_dir=tmp_path)
+    assert "B" in audit["agents"]
+    b_stats = audit["agents"]["B"]
+    assert b_stats["total_runs"] == 1
+    assert b_stats["window_moved_pct"] == 100.0
+    assert b_stats["delay_applied_pct"] == 100.0
+    assert b_stats["popup_spawned_pct"] == 100.0
+    assert b_stats["popup_dismissed_pct"] == 100.0
