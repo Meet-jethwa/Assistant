@@ -1,7 +1,7 @@
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Runs executed at: `1698880` | Report generated at: `2a442e9` | Timestamp: `2026-12-09 10:50:19 UTC`
+> Runs executed at: `1698880` | Report generated at: `3e17100` | Timestamp: `2026-12-09 10:52:54 UTC`
 
 ## 1. GUI-Only Hostile & Comparative Desktop Benchmark
 
