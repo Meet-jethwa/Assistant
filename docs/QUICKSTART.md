@@ -20,7 +20,7 @@ pytest tests/ -q
 python scripts/verify_no_fabrication.py
 ```
 Expected result:
-- `172 passed` (no GUI display needed; OS/display calls are cleanly unit-mocked).
+- Unit test suite passes cleanly (`@pytest.mark.e2e` tests auto-skip when `DISPLAY` is absent; OS/display calls in unit tests are mocked).
 - `[PASS] All rates, confidence intervals, task counts, and document blocks strictly verified.`
 
 ---
@@ -36,26 +36,28 @@ docker exec -e DISPLAY=:1 computer-agent xdpyinfo >/dev/null && echo "Desktop :1
 ```
 Watch live via browser at: `http://localhost:6080/vnc.html`
 
+### Run Real End-to-End Tests (`@pytest.mark.e2e`) Inside Docker (~1 min)
+Runs 3 live GUI tasks (`Mousepad` create/save, `Mousepad` Save As under `hostile`, `Thunar` create folder under `hostile`) on virtual display `:1`:
+```bash
+docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent pytest /app/tests/test_e2e.py -v
+```
+
 > **WSL2 Note on Line Endings:** If editing shell scripts (`scripts/demo.sh`, `docker/start.sh`) on Windows, keep LF line endings (or run inside WSL2) so `bash scripts/demo.sh` executes cleanly.
 
 ---
 
 ## 3. Run Common Targets (`Makefile` or Direct `docker exec`)
-Inside **WSL2 / Git Bash / Linux** (`make` targets):
+Inside **WSL2 / Git Bash / Linux** (`make` targets — see [`docs/REPRODUCE.md`](REPRODUCE.md) for pinned image digests & package versions):
 - `make test` — Run `pytest tests/ -v` + `scripts/verify_no_fabrication.py`
 - `make demo` — Run `bash scripts/demo.sh` (Baseline A `hostile` vs Agent B `hostile` on `edit_001`)
 - `make report` — Regenerate `results/summary.md`, `README.md`, `results/learning_curve.png`, `results/gui_success_chart.png`, and verify integrity
-- `make eval` — Run the full sequential `810`-run matrix + learning + safety suite inside Docker (`~3–4` hours sequentially under `eval_lock`)
+- `make eval` — Run the full sequential `810`-run matrix + learning + safety suite inside Docker (`~4 hours` sequentially under `eval_lock`)
 
 In **Windows PowerShell** (without `make`):
 ```powershell
-# Side-by-side live demo (A vs B on hostile edit_001):
-docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent `
-  python3 /app/run_demo.py --task edit_001 --perturb hostile --seed 101 --agent2 B
-
-# Quick single-task diagnostic run (does not touch results/raw_*.csv):
-docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent `
-  python3 /app/evals/run_suite.py --agent B --perturb hostile --tasks edit_001 --seeds 42 --repeats 3 --output /tmp/diag.csv
+# Smoke test in under 10 minutes (1 task x 3 repeats, does not overwrite canonical results/):
+docker exec -e DISPLAY=:1 -e PYTHONPATH=/app -e GIT_COMMIT=$(git rev-parse --short HEAD) computer-agent `
+  python3 /app/evals/run_suite.py --agent B --perturb hostile --tasks edit_001 --seeds 42 --repeats 3 --output /tmp/smoke/raw_b_hostile.csv
 
 # Regenerate report + GUI chart + verify integrity:
 docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent python3 /app/evals/make_report.py
