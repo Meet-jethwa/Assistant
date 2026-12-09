@@ -1,4 +1,5 @@
 # Computer Agent Git Ignore
+.env
 traces/
 results/*.tmp
 __pycache__/

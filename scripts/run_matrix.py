@@ -127,19 +127,21 @@ def main():
     cmd_ver = [sys.executable, "scripts/verify_no_fabrication.py"]
     run_cmd(cmd_ver, "Strict Anti-Fabrication Verification")
 
-    # 5. Sync to Desktop Assistant if mirrored
-    desktop_results = Path(r"C:\Users\meetj\Desktop\Assistant\results")
-    if desktop_results.exists() and desktop_results != results_dir:
-        import shutil
-        for p in results_dir.glob("*.csv"):
-            try: shutil.copy2(p, desktop_results / p.name)
-            except Exception: pass
-        for p in results_dir.glob("*.md"):
-            try: shutil.copy2(p, desktop_results / p.name)
-            except Exception: pass
-        for p in results_dir.glob("*.png"):
-            try: shutil.copy2(p, desktop_results / p.name)
-            except Exception: pass
+    # 5. Optional sync if caller explicitly sets DESKTOP_MIRROR_RESULTS
+    mirror_dir = os.environ.get("DESKTOP_MIRROR_RESULTS", "").strip()
+    if mirror_dir:
+        mirror_results = Path(mirror_dir)
+        if mirror_results.exists() and mirror_results != results_dir:
+            import shutil
+            for p in results_dir.glob("*.csv"):
+                try: shutil.copy2(p, mirror_results / p.name)
+                except Exception: pass
+            for p in results_dir.glob("*.md"):
+                try: shutil.copy2(p, mirror_results / p.name)
+                except Exception: pass
+            for p in results_dir.glob("*.png"):
+                try: shutil.copy2(p, mirror_results / p.name)
+                except Exception: pass
 
     print("\n" + "=" * 70)
     print("  [SUCCESS] All evaluation suites executed cleanly and verified!")

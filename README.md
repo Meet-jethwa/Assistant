@@ -2,7 +2,7 @@
 
 > **An offline-oriented Linux desktop automation prototype combining accessibility-based perception, classical computer vision, structured skills, and bounded recovery.**
 
-[![Tests](https://img.shields.io/badge/pytest-190%20unit%20%2B%203%20e2e-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-193%20unit%20%2B%203%20e2e-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](README.md)
 [![Version](https://img.shields.io/badge/release-v0.4.0-informational)](docs/HYPOTHESES.md)
@@ -130,7 +130,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 
 - **Current release:** **`v0.4.0`** (benchmark matrix runs executed at commit `1698880`) running offline inside Ubuntu 24.04 Docker (`Xvfb` + `XFCE4` + `AT-SPI` + `xdotool` + `noVNC`). Later commits add report provenance tracking, runner label fixes, perturbation audits, documentation, and repo cleanup without changing evaluated agent behavior — so we kept the verified `1698880` matrix runs rather than re-running the 4-hour suite, and stamp both `Runs executed at:` (from manifests/CSVs) and `Report generated at:` in the report header below.
 - **Narrow evidence claim:** On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not. (`105/105` for Agents **B** and **C** under `hostile` vs `0/105` for deliberate fixed-pixel floor **Baseline A** across `7` authored GTK tasks; standalone policy assertions **`16/16`**).
-- **Testing reality check:** The `190` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs inside Ubuntu 24.04 Docker (plus `3` skipped-by-default [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests).
+- **Testing reality check:** The `193` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs inside Ubuntu 24.04 Docker (plus `3` skipped-by-default [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests).
 - **Unproven / Null result:** In the `200`-run 5-round learning experiment (`results/by_round.csv` vs. `results/control_by_round.csv`), Agent C showed **no measurable learning effect** against hypotheses committed to git before the runs (self-committed, not independently timestamped) (`+0.0` pts accuracy gain; `+7.46%` Rounds 4–5 mean speedup vs. `>= 15.0%` required).
 - **Archived out of core:** Voice, conversation, and LLM modules were removed from core or moved into [`future/voice/`](future/voice/) with zero core/eval imports.
 
@@ -158,7 +158,7 @@ Every task runs inside a bounded `MAX_STEPS_DEFAULT = 25` (`StepCap(25)`), `Time
 > - **Canonical Matrix (`810` runs):** `9` canonical tasks (**`7` real GUI** `edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008` + **`2` Non-GUI** `browser_001`, `files_003`) $\times$ `3` base seeds (`42, 101, 2024`) $\times$ `5` repeats = **`135` runs per configuration** (`105` GUI + `30` Non-GUI) across `6` sequential configurations (`A/B/C` $\times$ `none/hostile`).
 > - **Headline Lead & Ablations:** The tables below lead with **GUI-only hostile** results, followed by **fair-baseline ablations (`A-rel` / `A-rel+`)** and the exploratory **`severe_n45`** stress batch (`p = 0.4944`, not significant). Non-GUI tasks (`180` runs) and standalone policy unit tests (`16` assertions in [`evals/run_safety_suite.py`](evals/run_safety_suite.py)) are separated.
 > - **Learning Experiment (`200` runs):** `5` GUI tasks (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_008`) $\times$ `4` repeats = `20` runs/round $\times$ `5` rounds $\times$ `2` paired modes (`100` Learning ON vs. `100` Control OFF). Verdict: **no measurable learning effect under hypotheses committed to git before the runs (self-committed, not independently timestamped)** (`+0.0` pts accuracy gain in Rounds 4–5; `+7.46%` mean runtime speedup < `15.0%` threshold).
-> - **Sequential Display Lock & Audit:** All runs execute one at a time under `eval_lock` ([`evals/lock.py`](evals/lock.py)); tables below are compiled verbatim from raw CSVs by `evals/make_report.py` and verified by `scripts/verify_no_fabrication.py`. Note: the `190` unit tests in `tests/` mock OS/display calls (`3` `@pytest.mark.e2e` tests run inside Docker); the real empirical evidence comes from the container benchmark runs.
+> - **Sequential Display Lock & Audit:** All runs execute one at a time under `eval_lock` ([`evals/lock.py`](evals/lock.py)); tables below are compiled verbatim from raw CSVs by `evals/make_report.py` and verified by `scripts/verify_no_fabrication.py`. Note: the `193` unit tests in `tests/` mock OS/display calls (`3` `@pytest.mark.e2e` tests run inside Docker); the real empirical evidence comes from the container benchmark runs.
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | [`docs/EVALUATION.md`](docs/EVALUATION.md) | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | [`docs/ONE_PAGE.md`](docs/ONE_PAGE.md) | [`docs/DEMO.md`](docs/DEMO.md) | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | [`docs/FAQ.md`](docs/FAQ.md) | [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
 
@@ -535,6 +535,13 @@ The **canonical benchmark matrix** (`scripts/run_matrix.py`) evaluates **9 tasks
 
 ---
 
+## Security
+
+- **Container-only design:** This agent runs inside a Docker container (`Xvfb` + `XFCE4`). **Do not run it against a real host desktop** — mouse/keyboard injectors (`xdotool`) and shell launch actions operate without OS user-isolation on whatever display is attached.
+- **Policy limits:** The regex policy gate (`agent/safety/policy.py`) is **not** a security boundary (`regex policy is not a security boundary`); see [`docs/SAFETY.md`](docs/SAFETY.md) and [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
+
+---
+
 ## Safety Policy & Guard Enforcement
 
 Every action passes through a deterministic policy evaluator (`agent/safety/policy.py`) and execution guard layer (`agent/safety/guards.py`) before OS dispatch:
@@ -630,7 +637,7 @@ computer-agent/
 ├── future/           # Experimental modules outside core scope (host voice prototype notes/code)
 ├── results/          # Versioned v0.4.0 run directories, canonical raw CSVs, charts, summary.md
 ├── scripts/          # Matrix runner, perturbation audit, live demo, anti-fabrication verifier
-├── tests/            # Automated pytest unit test suite (190 mocked unit + 3 @pytest.mark.e2e)
+├── tests/            # Automated pytest unit test suite (193 mocked unit + 3 @pytest.mark.e2e)
 ├── traces/           # Step-by-step screenshots, actions, and offline HTML viewer
 └── run_demo.py       # Comparative demonstration runner (Agent A vs Agent B / Agent C)
 ```
