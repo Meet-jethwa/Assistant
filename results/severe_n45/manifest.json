@@ -1,0 +1,18 @@
+{
+  "experiment": "severe_n45",
+  "perturb": "severe",
+  "agents": ["A", "B", "C"],
+  "tasks": ["edit_001", "edit_002", "files_001"],
+  "base_seeds": [42, 101, 2024],
+  "repeats_per_seed": 5,
+  "runs_per_agent": 45,
+  "total_runs": 135,
+  "commit": "3010f5b",
+  "fisher_exact_two_sided_b_vs_c_p": 0.4944,
+  "manifests": [
+    "a_severe/manifest.json",
+    "b_severe/manifest.json",
+    "c_severe/manifest.json"
+  ],
+  "audit_summary": "audit_summary.json"
+}

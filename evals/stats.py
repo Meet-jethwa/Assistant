@@ -86,6 +86,31 @@ def compute_wilson_score_interval(successes: int, total: int, confidence: float 
     return (round(lower * 100, 2), round(upper * 100, 2))
 
 
+def compute_fisher_exact_p(
+    succ_a: int,
+    tot_a: int,
+    succ_b: int,
+    tot_b: int,
+) -> float:
+    """Computes two-sided Fisher's exact test p-value for two binomial counts."""
+    if tot_a <= 0 or tot_b <= 0:
+        return 1.0
+    col1 = succ_a + succ_b
+    n_total = tot_a + tot_b
+    lo = max(0, col1 - tot_b)
+    hi = min(tot_a, col1)
+    denom = math.comb(n_total, col1)
+    if denom == 0:
+        return 1.0
+    obs_num = math.comb(tot_a, succ_a) * math.comb(tot_b, col1 - succ_a)
+    tail_num = 0
+    for x in range(lo, hi + 1):
+        num = math.comb(tot_a, x) * math.comb(tot_b, col1 - x)
+        if num <= obs_num:
+            tail_num += num
+    return min(1.0, tail_num / denom)
+
+
 def compute_mean_and_std(values: List[float]) -> Tuple[float, float]:
     """Returns (mean, sample_std) for numeric list."""
     if not values:

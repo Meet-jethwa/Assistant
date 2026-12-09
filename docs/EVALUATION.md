@@ -103,11 +103,13 @@ Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agen
 
 ---
 
-## 5. Separate Hard-Condition Experiment: `severe` (`N = 15` per Agent)
+## 5. Separate Hard-Condition Experiment: `severe` (Exploratory, Not Significant)
 
-> Isolated post-fix stress test (`results/severe_{a,b,c}/raw_*_severe.csv`, excluded from main `v0.4.0` matrix and headline rates).
+> Isolated post-fix stress tests (`results/severe_{a,b,c}/` at `N = 15` and `results/severe_n45/` at `N = 45`, excluded from main `v0.4.0` matrix and headline rates). Both comparisons (`p = 0.4828` at `N = 15` and `p = 0.4944` at `N = 45`, two-sided Fisher's exact test for B vs. C) are **exploratory, not significant (`p > 0.05`)**.
 
-- **Conditions:** `3` GUI tasks (`edit_001`, `edit_002`, `files_001`) $\times$ `5` repeats (base seed `42`, `N = 15` runs per agent = `45` total runs) under **`severe`** perturbation (`3.0–5.0s` startup delay, **`100%` popup probability with `2` staggered Zenity popups**, small off-center window `500–600 x 360–440` at `(300..480, 150..260)`, `HighContrast`/`Greybird-dark`, font `Sans 9/12`).
+- **Perturbation spec (`severe`):** `3` GUI tasks (`edit_001`, `edit_002`, `files_001`), `3.0–5.0s` startup delay, **`100%` popup probability with `2` staggered Zenity popups**, small off-center window `500–600 x 360–440` at `(300..480, 150..260)`, `HighContrast`/`Greybird-dark`, font `Sans 9/12`.
+
+### 5a. Initial Exploratory Slice (`N = 15` per Agent, Seed `42`, `results/severe_{a,b,c}/`)
 
 | Agent (`N = 15` each) | Tasks (`3` $\times$ `5`) | Successes | Success Rate | 95% Wilson CI | Mean Steps | Mean Time (s) | Logged Window Moves | Logged Popups Dismissed | Mean Startup Delay |
 |---|---|---|---|---|---|---|---|---|---|
@@ -115,7 +117,18 @@ Pre-registered Hypothesis 1 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) tested Agen
 | **Agent B (Semantic Locators)** | `edit_001, edit_002, files_001` | `13/15` | **86.7%** | `[62.1%, 96.3%]` | `11.8` | `45.98` | `15/15` | `41` events | `4.22s` |
 | **Agent C (Adaptive Learning)** | `edit_001, edit_002, files_001` | `15/15` | **100.0%** | `[79.6%, 100.0%]` | `11.7` | `47.11` | `15/15` | `41` events | `4.22s` |
 
-- **What `severe` exposed (`B` vs `C`, `N=15`):** On `Agent B`, `edit_001` scored `4/5` and `edit_002` scored `4/5` (`files_001` `5/5`) when dual staggered popups plus a small off-center Mousepad window overlapped with `1.2s` default launch wait, causing a text-area AT-SPI miss before saving. `Agent C` scored `15/15` (`edit_001` `5/5`, `edit_002` `5/5`, `files_001` `5/5`) at slightly higher latency (`47.11s` vs `45.98s`), benefiting on `N=15` from `TimingCalibrator`'s longer post-launch waits (`~2.4s`). Notice small sample CIs (`[62.1%, 96.3%]` vs `[79.6%, 100.0%]`) overlap heavily.
+- **B vs. C Fisher exact (two-sided, `13/15` vs `15/15`):** **`p = 0.4828`** (`p > 0.05`, not significant).
+
+### 5b. Scaled `severe_n45` Experiment (`N = 45` per Agent, Seeds `42, 101, 2024`, `results/severe_n45/`)
+
+| Agent (`N = 45` each) | Tasks (`3` $\times$ `3` seeds $\times$ `5`) | Successes | Success Rate | 95% Wilson CI | Mean Steps (`±std`) | Mean Time (s, `±std`) | Window Moved | Popups Spawned / Dismissed | Mean Seeded & Measured Delay |
+|---|---|---|---|---|---|---|---|---|---|
+| **Agent A (Scripted Replay)** | `edit_001, edit_002, files_001` | `0/45` | **0.0%** | `[0.0%, 7.9%]` | `16.0 ± 1.0` | `21.32 ± 2.30` | `28/45 (62.2%)` | `45/45` spawned / `0/45 (0`) | `4.23s` / `4.23s` |
+| **Agent B (Semantic Locators)** | `edit_001, edit_002, files_001` | `45/45` | **100.0%** | `[92.1%, 100.0%]` | `11.7 ± 0.7` | `47.77 ± 4.02` | `45/45 (100.0%)` | `45/45` spawned / `45/45` (`122` events) | `4.23s` / `4.23s` |
+| **Agent C (Adaptive Learning)** | `edit_001, edit_002, files_001` | `43/45` | **95.6%** | `[85.2%, 98.8%]` | `10.8 ± 2.0` | `49.66 ± 10.34` | `45/45 (100.0%)` | `45/45` spawned / `45/45` (`95` events) | `4.23s` / `4.23s` |
+
+- **B vs. C Fisher exact (two-sided, `45/45` vs `43/45`):** **`p = 0.4944`** (`p > 0.05` — **exploratory, not significant**).
+- **Honest interpretation:** At `N = 15`, Agent B missed `2` runs (`13/15`, `p = 0.4828`). When scaled to `N = 45` per agent across 3 seeds, **Agent B achieved `45/45 (100.0%)`** (`edit_001: 15/15`, `edit_002: 15/15`, `files_001: 15/15`) while **Agent C scored `43/45 (95.6%)`** (`files_001` hit `step_timeout` (`> 15s` step latency) twice during overlapped popup + AT-SPI Thunar scans at seeds `127` and `2109`, and remained slightly slower on average at `49.66s` vs `47.77s`). Neither dataset supports claiming Agent C outperforms Agent B (`p < 0.05` threshold not met).
 
 ---
 

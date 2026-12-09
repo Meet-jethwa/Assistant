@@ -1,0 +1,23 @@
+{
+  "run_id": "run_20261209_092926_c_severe",
+  "agent": "C",
+  "perturb": "severe",
+  "tasks": [
+    "edit_001",
+    "edit_002",
+    "files_001"
+  ],
+  "base_seeds": [
+    42,
+    101,
+    2024
+  ],
+  "repeats_per_seed": 5,
+  "expected_rows": 45,
+  "actual_rows": 45,
+  "commit": "3010f5b",
+  "start_time": "2026-12-09T09:29:26.456218+00:00",
+  "end_time": "2026-12-09T10:09:01.269045+00:00",
+  "csv_file": "raw_c_severe.csv",
+  "experiment": "severe_n45"
+}
