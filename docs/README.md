@@ -6,6 +6,7 @@ All technical, evaluation, reproducibility, and walkthrough documentation for `c
 
 ## Executive & Reviewer Guides
 - [`ONE_PAGE.md`](ONE_PAGE.md) — Single-page executive summary, agent tiers, chart, and honest limits
+- [`AUTHOR_NOTES_GUIDE.md`](AUTHOR_NOTES_GUIDE.md) — Plain-English template & checklist for filling your personal `README.md` author placeholders
 - [`WALKTHROUGH_5MIN.md`](WALKTHROUGH_5MIN.md) — 5-minute spoken walkthrough script + 10 hardest reviewer questions answered honestly
 - [`EXPLAIN.md`](EXPLAIN.md) — Architecture & methodology walkthrough (look -> guard -> think -> policy gate -> act -> record)
 - [`FAQ.md`](FAQ.md) — Concise reviewer FAQ (timings, null learning result, safety limits)
