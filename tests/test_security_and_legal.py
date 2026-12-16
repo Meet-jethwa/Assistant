@@ -34,6 +34,7 @@ def test_readme_has_security_note_and_gitignore_ignores_env():
     assert "docker container" in low
     assert "do not run it against a real host desktop" in low
     assert "regex policy is not a security boundary" in low
+    assert "docker limits the damage to the container and the mounted project folder" in low
 
     gi = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".env" in [line.strip() for line in gi]

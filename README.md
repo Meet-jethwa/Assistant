@@ -334,7 +334,7 @@ bash scripts/demo.sh
 
 ## Security
 
-- **Docker container only — do not run it against a real host desktop:** Input injectors (`xdotool`), window control (`wmctrl`), and `subprocess` launches operate without OS user-isolation on whatever X11 display is attached. Keep execution inside the Docker container (`Xvfb` + `XFCE4`).
+- **Docker container only — do not run it against a real host desktop:** Input injectors (`xdotool`), window control (`wmctrl`), and shell launches operate without user isolation on whichever X11 display is attached. Because `docker-compose.yml` mounts `.:/app` read-write so traces and CSVs are saved cleanly, **Docker limits the damage to the container and the mounted project folder** (not the rest of your computer, though mounted project files can still be modified).
 - **Regex policy is not a security boundary:** `agent/safety/policy.py` catches matching command/payload substrings (`16/16` unit suite) but cannot stop Python file calls (`shutil.rmtree`), shell obfuscation, or GUI file deletion (`Shift+Delete` in Thunar). See [`docs/SAFETY.md`](docs/SAFETY.md).
 
 ---
@@ -352,15 +352,16 @@ bash scripts/demo.sh
 ## How this was built (AI-assisted)
 
 - **What I designed:**
-  - **Zero-LLM scope & container isolation:** Specified no OpenAI/Anthropic/Ollama LLMs in the core project and isolated desktop execution inside a Linux Docker container (`Xvfb` + `XFCE4` + `AT-SPI` + `OpenCV` + `Tesseract OCR`) rather than running against a real Windows host desktop.
-  - **Benchmark scope, floor baseline & ablations:** Scoped the real GUI tasks to `7` authored workflows on `Mousepad` and `Thunar` (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008`), separated Non-GUI (`urllib`, `cp`) tasks and policy unit tests from GUI rates, kept `Baseline A` as a rigid fixed-pixel floor alongside fairer ablations (`A+`, `A-rel`, `A-rel+`), and required honest reporting of negative findings (`Agent C` null learning effect, `severe_n45` Fisher `p = 0.4944`).
-  - **Safety & verification rules:** Kept a 3-way regex policy gate (`ALLOW` / `CONFIRM` / `BLOCK`) while explicitly documenting Docker isolation — not regex — as the safety boundary, and required `scripts/verify_no_fabrication.py` to block unverified numbers.
+  - **No LLMs in the core agent:** Keep every step offline and rule/vision-based rather than calling cloud or local language models.
+  - **Virtual desktop inside Docker:** Test inside an isolated Linux desktop container instead of letting the agent click or modify files on my main desktop (noting that the project folder itself is mounted read-write).
+  - **Baseline vs semantic agents on desktop disruptions:** Compare a fixed-pixel baseline against accessibility-aware agents across 7 simple text-editor and file-manager tasks when windows move, startup stalls, or popups appear.
+  - **Honest results:** Publish negative findings directly (learning showed no measurable gain) and generate README numbers strictly from raw CSVs.
 - **What an AI coding assistant wrote:**
-  - Python scaffolding and module implementations (`agent/core/`, `agent/learning/`, `agent/safety/`, `evals/`), harness plumbing, mocked unit test suites (`tests/`), perturbation audit/ablation scripts (`scripts/`), and markdown documentation drafts under author direction.
+  - Python module code (`agent/core/`, `agent/learning/`, `agent/safety/`, `evals/`), harness plumbing, mocked unit tests (`tests/`), audit scripts (`scripts/`), and markdown drafts under author direction.
 - **What was verified live and with automated checks:**
-  - **Live `noVNC` demo run (`http://localhost:6080/vnc.html`, `edit_001` `hostile` `seed=101`):** Ran side-by-side comparison locally — `Agent A` finished fast and failed (`18` steps, `16.87s`, `completed`, `traces/run_20261216_070414_eba1b9`, `0` popups dismissed, window never opened), while `Agent B` adapted and passed (`14` steps, `43.88s`, `completed`, `traces/run_20261216_070432_57d7d6`, moved `HighContrast` Mousepad window `(312, 208, 696, 519)`, `5` Zenity popup dismissals).
-  - **Container E2E & smoke verification:** Verified `tests/test_e2e.py` (`3 passed in 91.69s` on real `Mousepad` and `Thunar` windows) and the `3`-repeat `edit_001` hostile smoke test (`3/3 [PASS]`, `10.0 ± 1.7` steps, `36.08s` mean) inside Docker.
-  - **Host test & integrity gates:** Verified `pytest -q` (`202 passed, 3 skipped` on Windows) and `python scripts/verify_no_fabrication.py` (`[PASS]`).
+  - **Live noVNC side-by-side demo (`edit_001` hostile, seed 101):** Baseline A finished fast and failed (18 steps, 16.87s, window never opened, `traces/run_20261216_070414_eba1b9`), while Agent B passed (14 steps, 43.88s, dismissed popups 5 times and saved the file, `traces/run_20261216_070432_57d7d6`).
+  - **Live Docker checks:** `tests/test_e2e.py` passed all 3 real Mousepad/Thunar GUI tests (`91.69s`), and the 3-repeat `edit_001` hostile smoke test passed `3/3` (`36.08s` mean).
+  - **Host checks:** `pytest -q` (`202 passed, 3 skipped` on Windows) and `python scripts/verify_no_fabrication.py` (`[PASS]`).
 
 ---
 

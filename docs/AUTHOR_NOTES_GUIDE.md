@@ -36,11 +36,11 @@ An interviewer knows AI tools can generate Python files fast. What they want to 
 > **EXAMPLE ONLY — do NOT copy verbatim; keep only bullets you truly believe and can explain:**
 >
 > - **EXAMPLE ONLY:** I set the strict zero-LLM constraint because I wanted to see how far deterministic accessibility trees (`AT-SPI`), OCR, and OpenCV could handle shifting desktop UIs without network API cost or non-deterministic text generation.
-> - **EXAMPLE ONLY:** I chose to run everything inside a Docker container with a virtual screen (`Xvfb`) so desktop experiments stayed reproducible and could never click or delete files on my personal Windows machine.
+> - **EXAMPLE ONLY:** I chose to run inside a Linux Docker container with a virtual screen (`Xvfb`) so runs stay repeatable and cannot click outside onto my real Windows desktop (knowing Docker limits the damage to the container and the mounted project folder).
 > - **EXAMPLE ONLY:** I selected 7 concrete tasks across `Mousepad` and `Thunar` (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008`) to cover typing, file dialogs, folder creation, cut-and-paste, renaming, and menu clicks—and split out Non-GUI `urllib`/`cp` tasks so they could not inflate GUI scores.
 > - **EXAMPLE ONLY:** I designed the 5 hostile perturbations (moved windows, launch delays, modal Zenity popups, theme/font changes, and random filename suffixes) to mimic real desktop instability that breaks blind pixel coordinates.
 > - **EXAMPLE ONLY:** I built `Baseline A` as a rigid fixed-pixel floor on purpose to measure the gap against semantic UI locators, and later requested `A+`, `A-rel`, and `A-rel+` ablations when I realized a reviewer would ask for a fairer comparison.
-> - **EXAMPLE ONLY:** For safety, I chose an explicit three-way regex policy (`ALLOW` / `CONFIRM` / `BLOCK`) for fast command checking, while clearly documenting that Docker isolation—not regex—is the real protection.
+> - **EXAMPLE ONLY:** For safety, I chose a simple three-way regex check (`ALLOW` / `CONFIRM` / `BLOCK`) for fast command screening, while making clear it is not a security boundary and Docker only limits damage to the container and the mounted project folder (`.:/app` is mounted read-write).
 > - **EXAMPLE ONLY:** Whenever tests showed Agent C learning had no measurable effect (`+7.46%` vs `15%` goal) or `severe` runs were not statistically significant (`p = 0.4944`), I decided to report the negative findings plainly rather than tune metrics to look better.
 
 ---
