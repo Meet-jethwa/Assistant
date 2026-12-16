@@ -20,7 +20,8 @@ All technical, evaluation, reproducibility, and walkthrough documentation for `c
 - [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) — Historical Phase 2 trace root-cause analyses and runtime caveats (browser snap stub, timeouts)
 
 ## Setup, Architecture & Compliance
-- [`QUICKSTART.md`](QUICKSTART.md) — Fresh-clone setup for Windows Docker Desktop + WSL2, `make` targets, E2E run command, and <10-minute smoke test
+- [`QUICKSTART.md`](QUICKSTART.md) — Fresh-clone 8-step setup for Windows 10/11 + Docker Desktop (WSL2), E2E run command, and common problems table
+- [`PUBLISH_CHECKLIST.md`](PUBLISH_CHECKLIST.md) — Step-by-step beginner guide to safely check secrets, commit author notes, push `main`, and tag `v0.4.1`
 - [`REPRODUCE.md`](REPRODUCE.md) — Pinned `ubuntu:24.04` SHA-256 digest, `apt` package snapshot, pinned `pip` packages, and expected runtimes
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — Subsystem internals (AT-SPI daemon filtering, layered 5-tier resolver, UCB1 bandit, `StuckDetector`)
 - [`SAFETY.md`](SAFETY.md) — Threat model, regex policy rules, and why the policy gate is not a hard security boundary

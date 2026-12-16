@@ -51,3 +51,28 @@ def test_quickstart_has_8_windows_steps_and_common_problems_table():
         "no matching manifest",
     ):
         assert token in low, f"QUICKSTART.md missing expected item: {token}"
+
+
+def test_publish_checklist_has_all_9_steps_and_safety_rules():
+    doc = REPO_ROOT / "docs" / "PUBLISH_CHECKLIST.md"
+    assert doc.exists(), "docs/PUBLISH_CHECKLIST.md missing"
+    txt = doc.read_text(encoding="utf-8")
+    low = txt.lower()
+    for token in (
+        "git status",
+        "git log --oneline -5",
+        "verify_no_fabrication.py",
+        "findstr",
+        "c:\\users",
+        "git add readme.md",
+        "git push origin main",
+        "v0.4.1",
+        "v0.4.0",
+        "1698880",
+        "desktop-automation",
+        "no-llm",
+        "git revert",
+        "feat/phase8-voice",
+        "feat/phase8-windows",
+    ):
+        assert token in low, f"PUBLISH_CHECKLIST.md missing expected item: {token}"
