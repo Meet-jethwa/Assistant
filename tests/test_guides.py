@@ -22,9 +22,11 @@ def test_author_notes_guide_has_both_placeholders_examples_and_checklist():
     assert "resolver.py" in txt
     assert "loop.py" in txt
     assert "novnc" in low
-    # README placeholders stay intact for the user to fill
+    # README author-notes section is present without unresolved placeholders
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert readme.count("[I will write:") >= 2
+    assert "**What I designed:**" in readme
+    assert "What was verified live" in readme or "**What I verified" in readme
+    assert "[I will write:" not in readme
 
 
 def test_quickstart_has_8_windows_steps_and_common_problems_table():

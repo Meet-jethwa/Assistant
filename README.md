@@ -352,11 +352,15 @@ bash scripts/demo.sh
 ## How this was built (AI-assisted)
 
 - **What I designed:**
-  - `[I will write: what I personally designed — problem scope, zero-LLM constraint, desktop task definitions, perturbation axes, and safety boundaries (see docs/AUTHOR_NOTES_GUIDE.md)]`
+  - **Zero-LLM scope & container isolation:** Specified no OpenAI/Anthropic/Ollama LLMs in the core project and isolated desktop execution inside a Linux Docker container (`Xvfb` + `XFCE4` + `AT-SPI` + `OpenCV` + `Tesseract OCR`) rather than running against a real Windows host desktop.
+  - **Benchmark scope, floor baseline & ablations:** Scoped the real GUI tasks to `7` authored workflows on `Mousepad` and `Thunar` (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008`), separated Non-GUI (`urllib`, `cp`) tasks and policy unit tests from GUI rates, kept `Baseline A` as a rigid fixed-pixel floor alongside fairer ablations (`A+`, `A-rel`, `A-rel+`), and required honest reporting of negative findings (`Agent C` null learning effect, `severe_n45` Fisher `p = 0.4944`).
+  - **Safety & verification rules:** Kept a 3-way regex policy gate (`ALLOW` / `CONFIRM` / `BLOCK`) while explicitly documenting Docker isolation — not regex — as the safety boundary, and required `scripts/verify_no_fabrication.py` to block unverified numbers.
 - **What an AI coding assistant wrote:**
-  - Python scaffolding and module implementations (`agent/core/`, `agent/learning/`, `agent/safety/`, `evals/`), harness plumbing, mocked unit test suites (`tests/`), perturbation audit/ablation scripts (`scripts/`), and markdown documentation drafts under my direction.
-- **What I verified myself and how:**
-  - `[I will write: which tests I ran myself (pytest -q, verify_no_fabrication.py), what I watched live in noVNC, which traces/ screenshots I opened, and which core files I read — see docs/AUTHOR_NOTES_GUIDE.md]`
+  - Python scaffolding and module implementations (`agent/core/`, `agent/learning/`, `agent/safety/`, `evals/`), harness plumbing, mocked unit test suites (`tests/`), perturbation audit/ablation scripts (`scripts/`), and markdown documentation drafts under author direction.
+- **What was verified live and with automated checks:**
+  - **Live `noVNC` demo run (`http://localhost:6080/vnc.html`, `edit_001` `hostile` `seed=101`):** Ran side-by-side comparison locally — `Agent A` finished fast and failed (`18` steps, `16.87s`, `completed`, `traces/run_20261216_070414_eba1b9`, `0` popups dismissed, window never opened), while `Agent B` adapted and passed (`14` steps, `43.88s`, `completed`, `traces/run_20261216_070432_57d7d6`, moved `HighContrast` Mousepad window `(312, 208, 696, 519)`, `5` Zenity popup dismissals).
+  - **Container E2E & smoke verification:** Verified `tests/test_e2e.py` (`3 passed in 91.69s` on real `Mousepad` and `Thunar` windows) and the `3`-repeat `edit_001` hostile smoke test (`3/3 [PASS]`, `10.0 ± 1.7` steps, `36.08s` mean) inside Docker.
+  - **Host test & integrity gates:** Verified `pytest -q` (`202 passed, 3 skipped` on Windows) and `python scripts/verify_no_fabrication.py` (`[PASS]`).
 
 ---
 

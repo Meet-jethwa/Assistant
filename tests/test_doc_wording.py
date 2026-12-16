@@ -36,7 +36,9 @@ def test_readme_and_summary_narrow_claim_ai_section_and_headline_order():
     assert author_note in summary
     assert narrow_claim in readme
     assert "## How this was built (AI-assisted)" in readme
-    assert "[I will write:" in readme
+    assert "**What I designed:**" in readme
+    assert "**What I verified" in readme or "What was verified live" in readme
+    assert "[I will write:" not in readme
     assert "mock OS/display calls" in readme
     assert "container benchmark runs" in readme
 
