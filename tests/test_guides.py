@@ -25,3 +25,29 @@ def test_author_notes_guide_has_both_placeholders_examples_and_checklist():
     # README placeholders stay intact for the user to fill
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.count("[I will write:") >= 2
+
+
+def test_quickstart_has_8_windows_steps_and_common_problems_table():
+    qtxt = (REPO_ROOT / "docs" / "QUICKSTART.md").read_text(encoding="utf-8")
+    low = qtxt.lower()
+    for token in (
+        "docker --version",
+        "git --version",
+        "python --version",
+        "pytest -q",
+        "verify_no_fabrication.py",
+        "docker compose build",
+        "docker compose up -d",
+        "docker ps",
+        "xdpyinfo",
+        "6080/vnc.html",
+        "run_demo.py",
+        "test_e2e.py",
+        "--repeats 3",
+        "docker compose down",
+        "common problems",
+        "line endings",
+        "playwright",
+        "no matching manifest",
+    ):
+        assert token in low, f"QUICKSTART.md missing expected item: {token}"

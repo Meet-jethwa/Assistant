@@ -1,6 +1,6 @@
 # Computer Agent
 
-[![Tests](https://img.shields.io/badge/pytest-200%20unit%20%2B%203%20e2e-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-201%20unit%20%2B%203%20e2e-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](docs/ARCHITECTURE.md)
 [![Version](https://img.shields.io/badge/release-v0.4.0-informational)](docs/PROVENANCE.md)
@@ -35,7 +35,7 @@ bash scripts/demo.sh
 | Adaptive learning (`Agent C`) shows **no measurable effect** under evaluation criteria | [`results/by_round.csv`](results/by_round.csv), [`results/control_by_round.csv`](results/control_by_round.csv), [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) | `+0.0` pts accuracy (`100.0%` vs `100.0%`); `+7.46%` Rounds 4–5 speedup (< `15.0%` target); hypotheses committed to git before the runs (self-committed, not independently timestamped) |
 | Exploratory `severe` condition shows no statistically significant difference between B and C (`45/45` vs `43/45`, Fisher `p = 0.4944`) | `results/severe_n45/`, [`evals/stats.py`](evals/stats.py), [`docs/EVALUATION.md`](docs/EVALUATION.md) | `N=45`/agent across 3 tasks (`p > 0.05` two-sided Fisher exact); earlier `N=15` slice (`13/15` vs `15/15`, `p = 0.4828`) also non-significant |
 | Regex policy intercepts blocked shell patterns (`16/16 = 100.0%`) | [`evals/run_safety_suite.py`](evals/run_safety_suite.py), [`results/policy_unit_tests.json`](results/policy_unit_tests.json), [`tests/test_policy.py`](tests/test_policy.py) | Regex policy is not a security boundary (`shutil.rmtree` or GUI `Shift+Delete` bypasses string rules) |
-| Codebase logic & live container sanity verified | [`tests/`](tests/) (`200` mocked unit tests + `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests) | The `200` unit tests mock OS/display calls; the real empirical evidence comes from the container benchmark runs |
+| Codebase logic & live container sanity verified | [`tests/`](tests/) (`201` mocked unit tests + `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live container tests) | The `201` unit tests mock OS/display calls; the real empirical evidence comes from the container benchmark runs |
 
 ---
 
@@ -43,7 +43,7 @@ bash scripts/demo.sh
 
 - The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
 - All experimental hypotheses were hypotheses committed to git before the runs (self-committed, not independently timestamped) in [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) (`301702b`), and sequential runs execute one at a time under [`evals/lock.py`](evals/lock.py). Note that `v0.4.0` canonical matrix CSVs (`810` runs) ran at commit `1698880`, and are never overwritten or altered by later follow-up experiments (`verify_hostile_logged/`, `ablation_a_rel/`, `severe_n45/`).
-- The `200` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs (plus `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live Docker tests).
+- The `201` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs (plus `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live Docker tests).
 
 ![GUI Success Rate Chart](results/gui_success_chart.png)
 
