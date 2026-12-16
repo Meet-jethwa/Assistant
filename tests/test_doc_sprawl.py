@@ -26,6 +26,7 @@ def test_docs_index_lists_supporting_docs():
         "PROVENANCE.md",
         "REPRODUCE.md",
         "THIRD_PARTY.md",
+        "AUTHOR_NOTES_GUIDE.md",
     ):
         assert doc_name in txt, f"{doc_name} missing from docs/README.md"
 
@@ -41,4 +42,26 @@ def test_readme_entry_point_top_links_demo_and_claim_table():
     low = readme.lower()
     assert "claim-to-evidence" in low or "claim to evidence" in low
     assert "where to read more" in low
-    assert "60–90" in low or "60-90" in low
+    assert "## try it live" in low
+    assert "docker compose up -d" in low
+    assert "scripts/demo.sh" in low
+    assert "6080/vnc.html" in low
+    # No video/GIF placeholder left behind
+    assert "watch 60" not in low
+    assert "demo (60" not in low
+    assert "screen recording here" not in low
+
+
+def test_no_broken_relative_markdown_links():
+    md_files = [REPO_ROOT / "README.md"] + sorted((REPO_ROOT / "docs").glob("*.md"))
+    broken = []
+    for mf in md_files:
+        txt = mf.read_text(encoding="utf-8")
+        for m in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", txt):
+            raw_target = m.group(1).strip().split("#", 1)[0]
+            if not raw_target or raw_target.startswith(("http://", "https://", "mailto:")):
+                continue
+            resolved = (mf.parent / raw_target).resolve()
+            if not resolved.exists():
+                broken.append(f"{mf.relative_to(REPO_ROOT)} -> {raw_target}")
+    assert not broken, f"Broken markdown links found: {broken}"

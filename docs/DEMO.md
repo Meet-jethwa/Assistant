@@ -39,6 +39,8 @@ docker exec -e DISPLAY=:1 -e PYTHONPATH=/app computer-agent `
 > A finished fast but wrong (it reported `completed` yet the check failed). B is slower because it re-reads the screen each step and waits out popups.
 >
 > Stop reason `'completed'` means the loop ended, not that the task succeeded; success comes from the objective check on OS state.
+>
+> A recorded clip or screen recording can be added later; for now, live `noVNC` streaming or the local slideshow fallback covers every step.
 
 ## Step 4 — Inspect the Recorded Audit Trace or Fallback Slideshow (~30s)
 Look at the `Trace Folder` paths printed at the bottom of the demo table (for example, `traces/run_20261209_...`):
