@@ -410,7 +410,7 @@ def generate_summary_markdown() -> str:
     # Section 1: GUI-Only Desktop Automation Benchmark (Leads with GUI-Only Hostile)
     md.append("## 1. GUI-Only Hostile & Comparative Desktop Benchmark\n")
     md.append(
-        "> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not."
+        "> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not."
     )
     md.append(
         "> The hostile perturbation, tasks and checks were written by the author and tuned during development. "

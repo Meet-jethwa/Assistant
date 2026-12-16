@@ -3,10 +3,10 @@
 [![Tests](https://img.shields.io/badge/pytest-202%20unit%20%2B%203%20e2e-brightgreen)](tests/)
 [![Docker](https://img.shields.io/badge/docker-offline--oriented%20sandbox-blue)](docker/)
 [![Model](https://img.shields.io/badge/GUI%20Reasoning-No%20LLM%2FVLM-lightgrey)](docs/ARCHITECTURE.md)
-[![Version](https://img.shields.io/badge/release-v0.4.0-informational)](docs/PROVENANCE.md)
+[![Version](https://img.shields.io/badge/release-v0.4.1-informational)](docs/PROVENANCE.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-`computer-agent` is a zero-LLM Docker Linux desktop automation prototype (`Xvfb` + `XFCE4` + `AT-SPI` + `OpenCV` + `Tesseract OCR` + `xdotool`) that executes structured per-task skills inside a bounded safety and recovery loop. Inside an Ubuntu 24.04 container, we compared blind fixed-pixel baselines (`A`, `A+`, `A-rel`, `A-rel+`), semantic-locator `Agent B`, and adaptive `Agent C` across clean (`none`), `hostile`, and exploratory `severe` UI perturbations (`810` canonical runs + `200` learning runs + `405` follow-up audit/ablation/severe runs). **On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.**
+`computer-agent` is a zero-LLM Docker Linux desktop automation prototype (`Xvfb` + `XFCE4` + `AT-SPI` + `OpenCV` + `Tesseract OCR` + `xdotool`) that executes structured per-task skills inside a bounded safety and recovery loop. Inside an Ubuntu 24.04 container, we compared blind fixed-pixel baselines (`A`, `A+`, `A-rel`, `A-rel+`), semantic-locator `Agent B`, and adaptive `Agent C` across clean (`none`), `hostile`, and exploratory `severe` UI perturbations (`810` canonical runs + `200` learning runs + `405` follow-up audit/ablation/severe runs). **On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not.**
 
 > [One-Page Summary](docs/ONE_PAGE.md) · [Quickstart & Docker](docs/QUICKSTART.md) · [All Docs Index](docs/README.md)
 
@@ -42,7 +42,8 @@ bash scripts/demo.sh
 ## Results
 
 - The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
-- All experimental hypotheses were hypotheses committed to git before the runs (self-committed, not independently timestamped) in [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) (`301702b`), and sequential runs execute one at a time under [`evals/lock.py`](evals/lock.py). Note that `v0.4.0` canonical matrix CSVs (`810` runs) ran at commit `1698880`, and are never overwritten or altered by later follow-up experiments (`verify_hostile_logged/`, `ablation_a_rel/`, `severe_n45/`).
+- Baseline A also fails to open the app in some hostile runs (A-rel+ launched the app in 21/45 runs), so part of its 0% is a launch failure.
+- All experimental hypotheses were committed to git before the runs (self-committed, not independently timestamped) in [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md) (`301702b`), and sequential runs execute one at a time under [`evals/lock.py`](evals/lock.py). Note that `v0.4.0` canonical matrix CSVs (`810` runs) ran at commit `1698880`, and are never overwritten or altered by later follow-up experiments (`verify_hostile_logged/`, `ablation_a_rel/`, `severe_n45/`).
 - The `202` unit tests in [`tests/`](tests/) mock OS/display calls; the real empirical evidence comes from the container benchmark runs (plus `3` [`@pytest.mark.e2e`](tests/test_e2e.py) live Docker tests).
 
 ![GUI Success Rate Chart](results/gui_success_chart.png)
@@ -52,11 +53,11 @@ bash scripts/demo.sh
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Runs executed at: `1698880` | Report generated at: `3e17100` | Timestamp: `2026-12-09 10:52:54 UTC`
+> Runs executed at: `1698880` | Report generated at: `bb69683` | Timestamp: `2026-12-16 07:54:09 UTC`
 
 ## 1. GUI-Only Hostile & Comparative Desktop Benchmark
 
-> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.
+> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not.
 > The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
 
 ### 1a. GUI-Only Hostile Headline (`N = 105` per Agent across `7` Authored GTK Tasks)

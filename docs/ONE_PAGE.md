@@ -7,7 +7,7 @@
 ## 1. Problem & Approach
 - **Problem:** Scripted pixel-coordinate GUI automation breaks immediately when windows move, dark/high-contrast themes load, startup latency spikes, or modal dialogs appear—while per-step cloud LLM/VLM calls add API cost, latency, and privacy risk.
 - **Approach:** Replace fixed coordinates with a deterministic closed loop (`look -> guard -> think -> policy gate -> act -> record`) combining Linux **AT-SPI** accessibility inspection, **Tesseract OCR**, **OpenCV** multi-scale templates/Canny SoM, normalized `[0, 1000]` `xdotool` input, bounded 3-tier recovery (`StuckDetector`), and word-boundary safety rules inside an isolated Docker `Xvfb` + `XFCE4` container.
-- **Scope Claim:** On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.
+- **Scope Claim:** On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not.
 
 ## 2. Three Agents Compared
 | Variant | Grounding & Control Mechanism | Hostile Adaptation |
@@ -17,7 +17,7 @@
 | **Agent C** (`SemanticSkillAgent`, `use_learning=True`) | Extends Agent B with persistent `KnowledgeStore`, UCB1 `StrategyBandit`, `LocatorMemory`, and p90 `TimingCalibrator` | Records & reuses winning arms/timings across runs |
 
 ## 3. Verified GUI Results (`v0.4.0`, Commit `1698880`)
-- **Methodology & Authorship Note:** All evaluation hypotheses were hypotheses committed to git before the runs (self-committed, not independently timestamped). The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
+- **Methodology & Authorship Note:** All evaluation hypotheses were committed to git before the runs (self-committed, not independently timestamped). The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
 - Evaluated sequentially under `eval_lock` across **`7` real GUI tasks** (`edit_001`, `edit_002`, `edit_007`, `files_001`, `files_002`, `files_007`, `files_008`; `N = 105` GUI runs per configuration = **`630` GUI runs** total; Non-GUI & Policy Unit Tests reported separately):
 
 - **GUI-Only Hostile Leaders:** **Agent B** = **`100.0%`** (`105/105`, CI `[96.5%, 100.0%]`, `33.35s`; `none` = `100.0%`, `18.48s`); **Agent C** = **`100.0%`** (`105/105`, CI `[96.5%, 100.0%]`, `38.29s`; `none` = `100.0%`, `19.07s`).

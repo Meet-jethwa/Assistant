@@ -12,12 +12,14 @@ if str(REPO_ROOT) not in sys.path:
 
 
 def test_no_preregistered_overclaim_and_uses_self_committed_wording():
-    for rel in ("README.md", "docs/ONE_PAGE.md", "docs/EXPLAIN.md", "docs/FAQ.md"):
+    for rel in ("README.md", "docs/ONE_PAGE.md", "docs/EXPLAIN.md", "docs/FAQ.md", "docs/PROVENANCE.md"):
         txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert not re.search(r"pre-?registered", txt, re.IGNORECASE), f"{rel} still uses 'pre-registered'"
-        assert "self-committed, not independently timestamped" in txt, (
-            f"{rel} missing self-committed disclaimer"
-        )
+        assert "were hypotheses committed" not in txt.lower(), f"{rel} still has doubled 'were hypotheses committed'"
+        if rel != "docs/PROVENANCE.md":
+            assert "self-committed, not independently timestamped" in txt, (
+                f"{rel} missing self-committed disclaimer"
+            )
 
 
 def test_readme_and_summary_narrow_claim_ai_section_and_headline_order():
@@ -30,11 +32,14 @@ def test_readme_and_summary_narrow_claim_ai_section_and_headline_order():
     )
     narrow_claim = (
         "On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, "
-        "launch delays and popups on 7 authored tasks where a fixed-pixel replay does not."
+        "launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not."
     )
     assert author_note in readme
     assert author_note in summary
     assert narrow_claim in readme
+    assert narrow_claim in summary
+    assert "A-rel+ launched the app in 21/45 runs" in readme
+    assert "release-v0.4.1" in readme
     assert "## How this was built (AI-assisted)" in readme
     assert "**What I designed:**" in readme
     assert "**What I verified" in readme or "What was verified live" in readme

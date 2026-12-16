@@ -34,7 +34,7 @@
 
 ### 5. Since B and C use pre-authored skills (`agent/skills/`), aren't they just scripted scripts too?
 - Task *decomposition* (knowing that saving in Mousepad requires typing content then invoking Save As) is pre-authored per domain skill—Agents B and C execute pre-authored per-task skills and do **not** synthesize open-ended plans from scratch on unknown apps. The hostile perturbation, tasks and checks were written by the author and tuned during development.
-- What is dynamically resolved at runtime is **UI grounding and interruption handling**: on two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not (`A hostile = 0.0%` vs `B`/`C` `100.0%`), keeping in mind Baseline A is a deliberate rigid floor.
+- What is dynamically resolved at runtime is **UI grounding and interruption handling**: on two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not (`A hostile = 0.0%` vs `B`/`C` `100.0%`), keeping in mind Baseline A is a deliberate rigid floor.
 
 ---
 

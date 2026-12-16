@@ -1,11 +1,11 @@
 # Verified Evaluation Report
 
 > Generated automatically by `evals/make_report.py` directly from raw execution CSVs.
-> Runs executed at: `1698880` | Report generated at: `3e17100` | Timestamp: `2026-12-09 10:52:54 UTC`
+> Runs executed at: `1698880` | Report generated at: `bb69683` | Timestamp: `2026-12-16 07:54:09 UTC`
 
 ## 1. GUI-Only Hostile & Comparative Desktop Benchmark
 
-> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays and popups on 7 authored tasks where a fixed-pixel replay does not.
+> On two GTK apps (Mousepad, Thunar), semantic-locator agents survive window displacement, launch delays, popups and changed filenames on 7 authored tasks where a fixed-pixel replay does not.
 > The hostile perturbation, tasks and checks were written by the author and tuned during development. B/C execute pre-authored per-task skills; they are not open-ended planners.
 
 ### 1a. GUI-Only Hostile Headline (`N = 105` per Agent across `7` Authored GTK Tasks)

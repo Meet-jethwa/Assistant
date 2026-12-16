@@ -23,6 +23,7 @@
 - **Hypothesis 1 & Hypothesis 2 in [`docs/HYPOTHESES.md`](HYPOTHESES.md) (`301702b`, `2026-11-30T21:06:06Z`) were committed BEFORE both the Phase 4 learning runs (`2026-12-01T05:56:48Z` on commit `b8a86c6`) and the Phase 5 matrix runs (`2026-12-01T07:57:03Z` on tag `v0.4.0` / commit `1698880`).**
 - All 6 main matrix manifests (`results/run_20261201_*/manifest.json`) and all 810 CSV rows record the uniform run commit **`1698880`** (`v0.4.0`), matching the header `Runs executed at: 1698880` audited by `scripts/verify_no_fabrication.py`.
 - Subsequent commits after `be0bd05` (`89c67d5` packaging, provenance header/verifier fixes, label fixes, perturbation audit/severe/ablation follow-ups) did not modify `results/run_20261201_*` or `by_round.csv`; isolated post-`v0.4.0` side experiments (`results/severe_*`, `results/ablation_a_plus`) sit in separate directories outside the main headline tables.
+- `v0.4.1` = docs, ablations, e2e tests and audits added after the canonical matrix; the 810 matrix runs still come from `v0.4.0` (commit `1698880`), unchanged.
 
 ## 3. Reproducible Verification Commands
 

@@ -111,7 +111,7 @@ Open your repository page (`https://github.com/Meet-jethwa/Assistant`) in your b
 
 On GitHub -> **Releases** -> **Draft a new release** -> choose tag **`v0.4.1`**, title `v0.4.1 — Credibility Audit, Ablations & Publish Packaging`, and paste an honest summary:
 - **What it is:** Zero-LLM Linux desktop agent prototype inside Docker (`Xvfb` + `XFCE4` + `AT-SPI` + `OpenCV` + `Tesseract OCR`).
-- **What it proves:** On two GTK apps (`Mousepad`, `Thunar`), semantic-locator agents survive window displacement, launch delays, and modal popups across `7` authored tasks (`105/105`) where fixed-pixel replay (`Baseline A`: `0/105`, deliberate floor) does not. Includes per-run perturbation telemetry (`N=45`/agent), `A-rel`/`A-rel+` ablations, and `3` live X11 `@pytest.mark.e2e` tests.
+- **What it proves:** On two GTK apps (`Mousepad`, `Thunar`), semantic-locator agents survive window displacement, launch delays, modal popups, and changed filenames across `7` authored tasks (`105/105`) where fixed-pixel replay (`Baseline A`: `0/105`, deliberate floor) does not. Includes per-run perturbation telemetry (`N=45`/agent), `A-rel`/`A-rel+` ablations, and `3` live X11 `@pytest.mark.e2e` tests.
 - **What it does NOT prove:** Adaptive learning (`Agent C`) had **no measurable effect** overall (`N=200`, `+7.46%` speedup < `15%` threshold); exploratory `severe_n45` difference between B (`45/45`) and C (`43/45`) was not statistically significant (`p = 0.4944`); regex safety policy is not a hard security boundary.
 
 ---
