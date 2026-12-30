@@ -72,8 +72,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         help=f"SQLite FTS5 doc search DB path (default: {DEFAULT_DOCS_DB_PATH}).",
     )
     parser.add_argument("--speak", action="store_true", help="Speak assistant answers offline via Windows SAPI5 / pyttsx3.")
-    parser.add_argument("--voice", action="store_true", help="Full voice-first mode: listen on mic and speak answers (no terminal wall).")
-    parser.add_argument("--show-text", action="store_true", help="Also echo spoken prompts/transcripts in terminal during --voice mode.")
+    parser.add_argument("--voice", action="store_true", help="Full voice-first mode: listen on mic, speak answers, and echo commands/replies in terminal.")
+    parser.add_argument("--show-text", action="store_true", help="Echo spoken prompts/transcripts in terminal during --voice mode (now on by default).")
+    parser.add_argument("--quiet-terminal", action="store_true", help="Hide terminal echo during --voice mode.")
     parser.add_argument("--wav", type=Path, default=None, help="Transcribe a 16kHz mono WAV file offline via Vosk and run it.")
     parser.add_argument("--vosk-model", type=Path, default=None, help="Path to local Vosk acoustic model directory.")
     args = parser.parse_args(argv)
@@ -85,7 +86,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return voice_layer.run_voice_loop(
             handler_fn=handle_command,
             dry_run=args.dry_run,
-            show_text=args.show_text,
+            show_text=(not args.quiet_terminal) or args.show_text,
+            vosk_model_dir=args.vosk_model,
             log_path=args.log_path,
             classifier=classifier,
             model_path=args.model_path,

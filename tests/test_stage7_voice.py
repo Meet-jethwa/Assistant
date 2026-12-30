@@ -48,6 +48,7 @@ def test_format_for_speech_and_windows_sapi_stdin():
 def test_listen_from_mic_windows_sapi_parses_transcript():
     fake_run = MagicMock(return_value=MagicMock(returncode=0, stdout="  open notepad \n", stderr=""))
     with (
+        patch("agent.windows_assistant.voice_layer.find_vosk_model_dir", return_value=None),
         patch("agent.windows_assistant.voice_layer.os.name", "nt"),
         patch("agent.windows_assistant.voice_layer.subprocess.run", fake_run),
     ):
@@ -65,12 +66,71 @@ def test_listen_from_mic_windows_sapi_parses_transcript():
         )
     )
     with (
+        patch("agent.windows_assistant.voice_layer.find_vosk_model_dir", return_value=None),
         patch("agent.windows_assistant.voice_layer.os.name", "nt"),
         patch("agent.windows_assistant.voice_layer.subprocess.run", json_run),
     ):
         txt2, err2 = listen_from_mic(timeout_s=5.0)
     assert err2 is None
     assert txt2 == "open calculator"
+
+
+def test_vosk_model_discovery_and_priority(tmp_path):
+    import json
+    from agent.windows_assistant import voice_layer
+
+    mdl = tmp_path / "vosk-model-small-en-us-0.15"
+    (mdl / "am").mkdir(parents=True)
+    (mdl / "conf").mkdir(parents=True)
+
+    assert voice_layer.find_vosk_model_dir(mdl) == mdl
+    with (
+        patch.object(voice_layer, "HAS_VOSK", True),
+        patch.object(voice_layer, "HAS_SOUNDDEVICE", True),
+        patch.object(voice_layer, "find_vosk_model_dir", return_value=mdl),
+        patch.object(voice_layer, "listen_from_mic_vosk", return_value={"text": "open calculator", "error": None}) as m_vosk,
+    ):
+        info = voice_layer.listen_from_mic_detailed(timeout_s=5.0, choices_only=True)
+    assert info["text"] == "open calculator"
+    m_vosk.assert_called_once()
+    assert m_vosk.call_args.kwargs["choices_only"] is True
+
+    class _FakeStream:
+        def __init__(self, *, callback, **_kw):
+            self._cb = callback
+
+        def __enter__(self):
+            self._cb(b"\x00\x00" * 4, 4, None, None)
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+    fake_rec = MagicMock()
+    fake_rec.AcceptWaveform.return_value = True
+    fake_rec.Result.return_value = '{"text": "open notepad [unk]"}'
+    fake_vosk = MagicMock()
+    fake_vosk.KaldiRecognizer.return_value = fake_rec
+    fake_sd = MagicMock()
+    fake_sd.RawInputStream = _FakeStream
+
+    with (
+        patch.object(voice_layer, "HAS_VOSK", True),
+        patch.object(voice_layer, "HAS_SOUNDDEVICE", True),
+        patch.object(voice_layer, "vosk", fake_vosk),
+        patch.object(voice_layer, "sd", fake_sd),
+        patch.object(voice_layer, "_get_vosk_model", return_value=MagicMock()),
+        patch.object(voice_layer.time, "sleep") as m_sleep,
+    ):
+        res_cmd = voice_layer.listen_from_mic_vosk(model_path=mdl, choices=("open notepad",), choices_only=True, beep=False)
+        res_open = voice_layer.listen_from_mic_vosk(model_path=mdl, choices=("open notepad",), choices_only=False, beep=True)
+
+    assert res_cmd["text"] == "open notepad"
+    assert res_cmd["grammar"] == "vosk_cmd"
+    assert json.loads(fake_vosk.KaldiRecognizer.call_args_list[0].args[2]) == ["open notepad", "[unk]"]
+    assert res_open["grammar"] == "vosk"
+    assert len(fake_vosk.KaldiRecognizer.call_args_list[1].args) == 2
+    m_sleep.assert_called_once_with(0.25)
 
 
 def test_run_voice_loop_asks_what_to_do_confirms_aloud_and_avoids_terminal_output(tmp_path, capsys):
@@ -113,9 +173,12 @@ def test_run_voice_loop_asks_what_to_do_confirms_aloud_and_avoids_terminal_outpu
     # Terminal stays clean when show_text=False
     assert capsys.readouterr().out == ""
     assert any("What should I do?" in s for s in spoken)
-    assert any("calc.exe" in s for s in spoken)
-    assert any("Confirmation required." in s and "Say yes to confirm" in s for s in spoken)
-    assert any("Blocked unsafe shell syntax" in s for s in spoken)
+    assert any("Notepad is open." in s for s in spoken)
+    assert any("Calculator is open." in s for s in spoken)
+    assert any("Command Prompt is open." in s for s in spoken)
+    assert any("Opening Command Prompt needs confirmation." in s and "Say yes or no" in s for s in spoken)
+    assert any("blocked for safety" in s for s in spoken)
+    assert all("\\bcmd" not in s and "intent=" not in s and "pid=" not in s for s in spoken)
     assert spoken[-1] == "Goodbye."
 
 
@@ -144,7 +207,7 @@ def test_voice_silence_timeout_and_spoken_denial(tmp_path):
 
     assert rc == 0
     mpopen.assert_not_called()
-    assert any("User denied launch of cmd.exe" in s for s in spoken)
+    assert any("Okay, cancelled." in s for s in spoken)
     assert any("Going to sleep" in s for s in spoken)
 
 
@@ -166,6 +229,24 @@ def test_voice_transcript_and_cli_voice_flag(tmp_path, capsys):
         ])
 
     assert rc == 0
-    assert capsys.readouterr().out == ""
+    out_default = capsys.readouterr().out
+    assert "[Voice You>]: exit" in out_default
+    assert "[Assistant]:" in out_default
     assert any("What should I do?" in m for m in spoken)
     assert spoken[-1] == "Goodbye."
+
+    # --quiet-terminal keeps terminal completely silent
+    spoken_q = []
+    with (
+        patch("agent.windows_assistant.voice_layer.listen_from_mic_detailed", return_value={"text": "exit", "error": None}),
+        patch("agent.windows_assistant.voice_layer.speak_text", side_effect=lambda m: spoken_q.append(m) or {"ok": True}),
+    ):
+        rc_q = win_assistant.main([
+            "--voice",
+            "--quiet-terminal",
+            "--model-path", str(tmp_path / "absent.joblib"),
+            "--log-path", str(unknown_log),
+            "--memory-path", str(tmp_path / "mem.db"),
+        ])
+    assert rc_q == 0
+    assert capsys.readouterr().out == ""
