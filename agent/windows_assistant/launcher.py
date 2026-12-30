@@ -20,6 +20,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 from agent.platform.windows_uia import WindowsUIABackend
 from agent.safety import policy
+from agent.windows_assistant.calc_task import run_calculator_expression
 from agent.windows_assistant.doc_search import (
     DEFAULT_DOCS_DB_PATH,
     DEFAULT_DOCS_WORKSPACE,
@@ -31,6 +32,7 @@ from agent.windows_assistant.intent_model import (
     load_optional_classifier,
 )
 from agent.windows_assistant.memory import DEFAULT_MEMORY_DB_PATH, MemoryStore, redact_secrets
+from agent.windows_assistant.planner import build_task_plan
 from agent.windows_assistant.ui_actions import (
     draft_note_in_notepad,
     focus_allowed_window,
@@ -530,6 +532,53 @@ def handle_command(
         if memory_path is not None and not dry_run:
             MemoryStore(memory_path).record_history(stripped, ui_outcome.intent, ui_outcome.status, ui_outcome.verification_status)
         return ui_outcome
+
+    # Optional Stage 9 compound calculator flow: "open calculator and do <expr>"
+    plan = build_task_plan(
+        stripped,
+        danger_check_fn=check_dangerous_input,
+        match_launch_fn=lambda c: (match_command(c).intent if match_command(c) is not None else None),
+    )
+    if plan.ok and len(plan.steps) == 2 and plan.steps[0].kind == "launch" and plan.steps[0].target == "open_calculator" and plan.steps[1].kind == "calc_eval":
+        expr_text = plan.steps[1].target
+        if dry_run:
+            return CommandOutcome(
+                ok=True,
+                status="dry_run",
+                intent="calc_eval",
+                executable="calc.exe",
+                decision="ALLOW",
+                route_source="planner",
+                message=f"[DRY-RUN] Would open calc.exe and evaluate {expr_text!r} via UIA.",
+            )
+
+        def _ensure_calc() -> Tuple[bool, str]:
+            launch_res = handle_command(
+                "open calculator",
+                dry_run=False,
+                interactive=interactive,
+                confirm_fn=confirm_fn,
+                backend=backend,
+                log_path=log_path,
+                outcome_log_path=outcome_log_path,
+                probe_fn=probe_fn,
+                model_path=None,
+            )
+            return launch_res.ok, launch_res.message
+
+        c_res = run_calculator_expression(expr_text, ensure_calc_open_fn=_ensure_calc)
+        if memory_path is not None:
+            MemoryStore(memory_path).record_history(stripped, "calc_eval", "calc" if c_res.ok else "error", c_res.status)
+        return CommandOutcome(
+            ok=c_res.ok,
+            status="calc" if c_res.ok else "error",
+            intent="calc_eval",
+            executable="calc.exe",
+            decision="ALLOW",
+            route_source="planner",
+            verification_status=c_res.status,
+            message=c_res.message,
+        )
 
     # 2. Exact rule matching first, then optional offline scikit-learn classifier fallback.
     spec, route_source, confidence, unknown_reason = _resolve_intent_with_fallback(

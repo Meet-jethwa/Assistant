@@ -18,6 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from agent.windows_assistant.intent_model import (
     DEFAULT_DATASET_PATH,
     DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MIN_MARGIN,
     DEFAULT_MODEL_PATH,
     dataset_label_counts,
     format_train_report,
@@ -30,6 +31,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--dataset-path", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--model-path", type=Path, default=DEFAULT_MODEL_PATH)
     parser.add_argument("--threshold", type=float, default=DEFAULT_MIN_CONFIDENCE)
+    parser.add_argument("--margin", type=float, default=DEFAULT_MIN_MARGIN)
     parser.add_argument("--test-size", type=float, default=0.25)
     args = parser.parse_args(argv)
 
@@ -42,6 +44,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             model_path=args.model_path,
             test_size=args.test_size,
             min_confidence=args.threshold,
+            min_margin=args.margin,
         )
     except ValueError as e:
         print(f"[TRAIN FAILED] {e}")

@@ -68,7 +68,7 @@ def test_a02_json_only_intent_model_rejects_binary_pickle(tmp_path):
     train_intent_classifier(dataset_path=dataset, model_path=model_path)
     raw = model_path.read_text(encoding="utf-8")
     data = json.loads(raw)
-    assert data["format"] == "win-intent-json-v1"
+    assert data["format"] in ("win-intent-json-v1", "win-intent-json-v2")
 
     clf = OfflineIntentClassifier.load(model_path)
     pred = clf.predict("jot down a quick note", min_confidence=0.3)
