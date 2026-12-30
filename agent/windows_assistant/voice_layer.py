@@ -72,34 +72,79 @@ _LISTEN_PS_SCRIPT = """
 $cfg = [Console]::In.ReadToEnd() | ConvertFrom-Json
 Add-Type -AssemblyName System.Speech
 $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+$state = [hashtable]::Synchronized(@{
+    maxLevel = 0
+    speechDetected = $false
+    rejectedText = ''
+    rejectedConf = 0.0
+})
 try {
     $choices = New-Object System.Speech.Recognition.Choices ([string[]]$cfg.choices)
     $gb = New-Object System.Speech.Recognition.GrammarBuilder $choices
     $gCmd = New-Object System.Speech.Recognition.Grammar $gb
     $gCmd.Name = 'commands'
     $gCmd.Priority = 1
-    $gCmd.Weight = 0.85
+    $gCmd.Weight = 1.0
     $rec.LoadGrammar($gCmd)
     if (-not $cfg.choices_only) {
         $gDict = New-Object System.Speech.Recognition.DictationGrammar
         $gDict.Name = 'dictation'
         $gDict.Priority = 0
-        $gDict.Weight = 0.15
+        $gDict.Weight = 0.10
         $rec.LoadGrammar($gDict)
     }
     $rec.InitialSilenceTimeout = [TimeSpan]::FromSeconds([double]$cfg.timeout_s)
-    $rec.BabbleTimeout = [TimeSpan]::FromSeconds(4.0)
-    $rec.EndSilenceTimeout = [TimeSpan]::FromSeconds(0.6)
-    $rec.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromSeconds(0.8)
+    $rec.BabbleTimeout = [TimeSpan]::FromSeconds(5.0)
+    $rec.EndSilenceTimeout = [TimeSpan]::FromSeconds(0.7)
+    $rec.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromSeconds(0.9)
     $rec.SetInputToDefaultAudioDevice()
+    Register-ObjectEvent -InputObject $rec -EventName AudioLevelUpdated -MessageData $state -Action {
+        if ($EventArgs.AudioLevel -gt $Event.MessageData.maxLevel) {
+            $Event.MessageData.maxLevel = $EventArgs.AudioLevel
+        }
+    } | Out-Null
+    Register-ObjectEvent -InputObject $rec -EventName SpeechDetected -MessageData $state -Action {
+        $Event.MessageData.speechDetected = $true
+    } | Out-Null
+    Register-ObjectEvent -InputObject $rec -EventName SpeechRecognitionRejected -MessageData $state -Action {
+        if ($EventArgs.Result -and $EventArgs.Result.Text) {
+            $Event.MessageData.rejectedText = $EventArgs.Result.Text.Trim()
+            $Event.MessageData.rejectedConf = [double]$EventArgs.Result.Confidence
+        }
+    } | Out-Null
+    if ($cfg.beep) {
+        try { [Console]::Beep(880, 80) } catch {}
+    }
     $res = $rec.Recognize([TimeSpan]::FromSeconds([double]$cfg.timeout_s + 2.0))
+    $text = ''
+    $conf = 0.0
+    $gram = ''
+    $accepted = $false
     if ($null -ne $res -and $res.Text) {
-        $minConf = if ($res.Grammar -and $res.Grammar.Name -eq 'commands') { 0.12 } else { 0.25 }
-        if ($res.Confidence -ge $minConf) {
-            Write-Output $res.Text.Trim()
+        $text = $res.Text.Trim()
+        $conf = [double]$res.Confidence
+        $gram = if ($res.Grammar -and $res.Grammar.Name) { $res.Grammar.Name } else { '' }
+        # Strict threshold on yes/no confirmation; relaxed on safe command grammar (cmd.exe still asks yes/no).
+        $minConf = if ($cfg.is_confirm) { 0.25 } elseif ($gram -eq 'commands') { 0.05 } else { 0.25 }
+        if ($conf -ge $minConf) {
+            $accepted = $true
+        } else {
+            $state.rejectedText = $text
+            $state.rejectedConf = $conf
+            $text = ''
         }
     }
+    @{
+        text = if ($accepted) { $text } else { '' }
+        confidence = [math]::Round($conf, 3)
+        grammar = $gram
+        max_level = $state.maxLevel
+        speech_detected = $state.speechDetected
+        rejected_text = $state.rejectedText
+        rejected_conf = [math]::Round($state.rejectedConf, 3)
+    } | ConvertTo-Json -Compress
 } finally {
+    Get-EventSubscriber | Unregister-Event -ErrorAction SilentlyContinue
     $rec.Dispose()
 }
 """.strip()
@@ -162,20 +207,24 @@ def speak_text(
     return {"ok": False, "backend": "none", "error": "No offline TTS backend available", "spoken": spoken}
 
 
-def listen_from_mic(
+def listen_from_mic_detailed(
     *,
     timeout_s: float = 10.0,
     choices: Sequence[str] = DEFAULT_VOICE_PHRASES,
-    choices_only: bool = False,
-) -> Tuple[Optional[str], Optional[str]]:
-    """Listens once on the Windows microphone using built-in offline SAPI5 recognizer."""
+    choices_only: bool = True,
+    is_confirm: bool = False,
+    beep: bool = True,
+) -> Dict[str, Any]:
+    """Listens once on the Windows mic and returns transcript + audio/confidence diagnostics."""
     if os.name != "nt":
-        return None, "Built-in SAPI5 microphone listening is only available on Windows."
+        return {"text": None, "error": "Built-in SAPI5 microphone listening is only available on Windows."}
 
     cfg = json.dumps({
         "timeout_s": max(1.0, float(timeout_s)),
         "choices": list(choices),
         "choices_only": bool(choices_only),
+        "is_confirm": bool(is_confirm),
+        "beep": bool(beep),
     })
     try:
         res = subprocess.run(
@@ -183,17 +232,41 @@ def listen_from_mic(
             input=cfg,
             text=True,
             capture_output=True,
-            timeout=float(timeout_s) + 8.0,
+            timeout=float(timeout_s) + 10.0,
             shell=False,
             check=False,
         )
         if res.returncode != 0:
             err = res.stderr.strip() or f"Speech recognizer failed (exit={res.returncode})"
-            return None, err
-        transcript = " ".join((res.stdout or "").strip().split())
-        return (transcript or None), None
+            return {"text": None, "error": err}
+        raw = (res.stdout or "").strip()
+        if raw.startswith("{"):
+            data = json.loads(raw)
+            txt = " ".join(str(data.get("text", "") or "").strip().split())
+            data["text"] = txt or None
+            data["error"] = None
+            return data
+        txt = " ".join(raw.split())
+        return {"text": txt or None, "error": None}
     except Exception as e:
-        return None, f"Microphone listener failed: {e}"
+        return {"text": None, "error": f"Microphone listener failed: {e}"}
+
+
+def listen_from_mic(
+    *,
+    timeout_s: float = 10.0,
+    choices: Sequence[str] = DEFAULT_VOICE_PHRASES,
+    choices_only: bool = False,
+    beep: bool = True,
+) -> Tuple[Optional[str], Optional[str]]:
+    """Listens once on the Windows microphone using built-in offline SAPI5 recognizer."""
+    info = listen_from_mic_detailed(
+        timeout_s=timeout_s,
+        choices=choices,
+        choices_only=choices_only,
+        beep=beep,
+    )
+    return info.get("text"), info.get("error")
 
 
 def transcribe_wav_offline(wav_path: str | Path, vosk_model_dir: Optional[str | Path] = None) -> Tuple[Optional[str], Optional[str]]:
@@ -289,9 +362,34 @@ def run_voice_loop(
             print(f"[Assistant]: {msg}")
         speak_impl(msg)
 
+    def _listen_turn(*, timeout: float, choices: Sequence[str], choices_only: bool, is_confirm: bool = False) -> Tuple[Optional[str], Optional[str]]:
+        if listen_fn is not None:
+            return listen_fn(timeout_s=timeout, choices=choices, choices_only=choices_only)
+        info = listen_from_mic_detailed(
+            timeout_s=timeout,
+            choices=choices,
+            choices_only=choices_only,
+            is_confirm=is_confirm,
+            beep=True,
+        )
+        if show_text:
+            if info.get("text"):
+                print(
+                    f"[Mic] heard={info['text']!r} conf={info.get('confidence')} "
+                    f"grammar={info.get('grammar')} level={info.get('max_level')}"
+                )
+            elif info.get("rejected_text"):
+                print(
+                    f"[Mic] rejected={info['rejected_text']!r} conf={info.get('rejected_conf')} "
+                    f"level={info.get('max_level')} speech={info.get('speech_detected')}"
+                )
+            elif not info.get("error"):
+                print(f"[Mic] no match (level={info.get('max_level')}, speech={info.get('speech_detected')})")
+        return info.get("text"), info.get("error")
+
     def _voice_confirm(_target: Any, reason: str) -> bool:
         _say(f"Confirmation required. {reason}. Say yes to confirm, or no to cancel.")
-        reply, err = listen_impl(timeout_s=6.0, choices=YES_NO_PHRASES, choices_only=True)
+        reply, err = _listen_turn(timeout=6.0, choices=YES_NO_PHRASES, choices_only=True, is_confirm=True)
         if show_text and reply:
             print(f"[Voice Confirm]: {reply}")
         if err or not reply:
@@ -299,11 +397,12 @@ def run_voice_loop(
         words = set(reply.strip().lower().split())
         return bool(words.intersection(AFFIRMATIVE_WORDS))
 
-    _say("Windows assistant is ready. What should I do?")
+    _say("Windows assistant is ready. Speak right after the beep. What should I do?")
     empty_streak = 0
 
     while True:
-        transcript, mic_err = listen_impl(timeout_s=timeout_s, choices=DEFAULT_VOICE_PHRASES, choices_only=False)
+        # Command-grammar-only avoids DictationGrammar turning room noise into low-conf junk.
+        transcript, mic_err = _listen_turn(timeout=timeout_s, choices=DEFAULT_VOICE_PHRASES, choices_only=True, is_confirm=False)
         if mic_err:
             _say(f"Microphone error: {mic_err}")
             return 1

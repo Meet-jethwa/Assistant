@@ -56,6 +56,22 @@ def test_listen_from_mic_windows_sapi_parses_transcript():
     assert txt == "open notepad"
     assert fake_run.call_args.kwargs["shell"] is False
 
+    # JSON diagnostic payload parsing
+    json_run = MagicMock(
+        return_value=MagicMock(
+            returncode=0,
+            stdout='{"text":"open calculator","confidence":0.42,"grammar":"commands","max_level":28,"speech_detected":true,"rejected_text":"","rejected_conf":0}',
+            stderr="",
+        )
+    )
+    with (
+        patch("agent.windows_assistant.voice_layer.os.name", "nt"),
+        patch("agent.windows_assistant.voice_layer.subprocess.run", json_run),
+    ):
+        txt2, err2 = listen_from_mic(timeout_s=5.0)
+    assert err2 is None
+    assert txt2 == "open calculator"
+
 
 def test_run_voice_loop_asks_what_to_do_confirms_aloud_and_avoids_terminal_output(tmp_path, capsys):
     unknown_log = tmp_path / "unknown.jsonl"
@@ -139,7 +155,7 @@ def test_voice_transcript_and_cli_voice_flag(tmp_path, capsys):
 
     spoken = []
     with (
-        patch("agent.windows_assistant.voice_layer.listen_from_mic", return_value=("exit", None)),
+        patch("agent.windows_assistant.voice_layer.listen_from_mic_detailed", return_value={"text": "exit", "error": None}),
         patch("agent.windows_assistant.voice_layer.speak_text", side_effect=lambda m: spoken.append(m) or {"ok": True}),
     ):
         rc = win_assistant.main([
