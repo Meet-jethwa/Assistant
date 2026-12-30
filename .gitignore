@@ -16,3 +16,7 @@ data/*.jsonl
 models/
 *.joblib
 *.pkl
+# Stage 4-5 private SQLite memory, search indexes, and user docs workspace
+data/*.db
+*.db
+workspace_docs/

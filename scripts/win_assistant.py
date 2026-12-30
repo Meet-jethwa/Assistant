@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from agent.windows_assistant import (
+    DEFAULT_MEMORY_DB_PATH,
     DEFAULT_MIN_CONFIDENCE,
     DEFAULT_MODEL_PATH,
     DEFAULT_UNKNOWN_LOG_PATH,
@@ -49,6 +50,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=DEFAULT_MIN_CONFIDENCE,
         help=f"Minimum model confidence threshold (default: {DEFAULT_MIN_CONFIDENCE}).",
     )
+    parser.add_argument(
+        "--memory-path",
+        type=Path,
+        default=DEFAULT_MEMORY_DB_PATH,
+        help=f"SQLite memory DB path (default: {DEFAULT_MEMORY_DB_PATH}).",
+    )
     args = parser.parse_args(argv)
 
     interactive = not args.non_interactive
@@ -63,6 +70,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             classifier=classifier,
             model_path=args.model_path,
             min_confidence=args.threshold,
+            memory_path=args.memory_path,
         )
         if outcome.message:
             print(outcome.message)
@@ -89,6 +97,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             classifier=classifier,
             model_path=args.model_path,
             min_confidence=args.threshold,
+            memory_path=args.memory_path,
         )
         if outcome.message:
             print(outcome.message)

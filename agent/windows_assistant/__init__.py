@@ -16,6 +16,11 @@ from agent.windows_assistant.intent_model import (
     load_optional_classifier,
     train_intent_classifier,
 )
+from agent.windows_assistant.memory import (
+    DEFAULT_MEMORY_DB_PATH,
+    MemoryStore,
+    validate_memory_entry,
+)
 from agent.windows_assistant.launcher import (
     COMMAND_SPECS,
     DEFAULT_UNKNOWN_LOG_PATH,
@@ -45,6 +50,7 @@ __all__ = [
     "CommandOutcome",
     "CommandSpec",
     "DEFAULT_DATASET_PATH",
+    "DEFAULT_MEMORY_DB_PATH",
     "DEFAULT_MIN_CONFIDENCE",
     "DEFAULT_MODEL_PATH",
     "DEFAULT_OUTCOMES_LOG_PATH",
@@ -52,6 +58,7 @@ __all__ = [
     "FAILED",
     "LAUNCHED_UNVERIFIED",
     "LAUNCHED_VERIFIED",
+    "MemoryStore",
     "ModelPrediction",
     "OfflineIntentClassifier",
     "TrainMetrics",
@@ -68,5 +75,6 @@ __all__ = [
     "log_unknown_command",
     "match_command",
     "train_intent_classifier",
+    "validate_memory_entry",
     "verify_launch",
 ]

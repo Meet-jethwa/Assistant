@@ -25,6 +25,7 @@ from agent.windows_assistant.intent_model import (
     DEFAULT_MODEL_PATH,
     load_optional_classifier,
 )
+from agent.windows_assistant.memory import DEFAULT_MEMORY_DB_PATH, MemoryStore
 from agent.windows_assistant.verifier import (
     DEFAULT_OUTCOMES_LOG_PATH,
     FAILED,
@@ -39,7 +40,7 @@ DEFAULT_UNKNOWN_LOG_PATH = REPO_ROOT / "data" / "unknown_commands.jsonl"
 _DANGEROUS_SYNTAX_RE = re.compile(r"([&|;><`$%]|\.\.|/(?:c|k)\b)", re.IGNORECASE)
 _POLITE_PREFIXES = ("please ", "can you ", "could you ", "would you ")
 _HELP_PHRASES = {"help", "commands", "status", "what can you do", "?"}
-_EXIT_PHRASES = {"exit", "quit", "bye"}
+_EXIT_PHRASES = {"exit", "quit", "bye", "q"}
 
 
 @dataclass(frozen=True)
@@ -210,9 +211,85 @@ def format_help_text() -> str:
     for spec in COMMAND_SPECS.values():
         confirm_tag = " [requires confirmation]" if spec.requires_confirm else ""
         lines.append(f"  - {spec.aliases[0]:<18} -> {spec.executable}{confirm_tag}")
+    lines.append("  - remember k = v     -> save a local non-secret fact in SQLite")
+    lines.append("  - recall k / memory list / forget k / memory clear / history")
     lines.append("  - help / status      -> show this command list")
-    lines.append("  - exit / quit        -> close the assistant CLI")
+    lines.append("  - exit / quit / q    -> close the assistant CLI")
     return "\n".join(lines)
+
+
+def _try_memory_command(
+    stripped: str,
+    *,
+    memory_path: Optional[Path],
+    dry_run: bool,
+) -> Optional[CommandOutcome]:
+    lower = stripped.lower()
+    if not (
+        lower.startswith("remember ")
+        or lower.startswith("recall ")
+        or lower.startswith("forget ")
+        or lower in {"memory list", "memory clear", "history"}
+        or lower.startswith("history ")
+    ):
+        return None
+
+    db_target = memory_path or DEFAULT_MEMORY_DB_PATH
+    if dry_run:
+        return CommandOutcome(
+            ok=True,
+            status="dry_run",
+            intent="memory",
+            decision="ALLOW",
+            route_source="builtin",
+            message=f"[DRY-RUN] Would run memory command {stripped!r} against {db_target}.",
+        )
+
+    store = MemoryStore(db_target)
+    if lower.startswith("remember "):
+        rest = stripped[len("remember "):].strip()
+        if "=" not in rest:
+            return CommandOutcome(ok=False, status="memory", intent="memory", route_source="builtin", message="Usage: remember <key> = <value>")
+        k, v = rest.split("=", 1)
+        ok, msg = store.remember(k, v)
+        return CommandOutcome(ok=ok, status="memory", intent="memory_remember", decision="ALLOW" if ok else "BLOCK", route_source="builtin", message=msg)
+
+    if lower.startswith("recall "):
+        k = stripped[len("recall "):].strip()
+        val = store.recall(k)
+        msg = f"{k} = {val}" if val is not None else f"No memory stored for '{k}'."
+        return CommandOutcome(ok=val is not None, status="memory", intent="memory_recall", decision="ALLOW", route_source="builtin", message=msg)
+
+    if lower == "memory list":
+        facts = store.list_facts()
+        if not facts:
+            return CommandOutcome(ok=True, status="memory", intent="memory_list", decision="ALLOW", route_source="builtin", message="Memory is empty.")
+        lines = ["Stored memory facts:"] + [f"  - {k} = {v}" for k, v, _ in facts]
+        return CommandOutcome(ok=True, status="memory", intent="memory_list", decision="ALLOW", route_source="builtin", message="\n".join(lines))
+
+    if lower == "memory clear":
+        fn, hn = store.clear_all()
+        return CommandOutcome(ok=True, status="memory", intent="memory_clear", decision="ALLOW", route_source="builtin", message=f"Cleared {fn} fact(s) and {hn} history item(s).")
+
+    if lower.startswith("forget "):
+        k = stripped[len("forget "):].strip()
+        removed = store.forget(k)
+        msg = f"Forgot '{k}'." if removed else f"No memory stored for '{k}'."
+        return CommandOutcome(ok=removed, status="memory", intent="memory_forget", decision="ALLOW", route_source="builtin", message=msg)
+
+    limit = 10
+    if lower.startswith("history "):
+        arg = stripped[len("history "):].strip()
+        if arg.isdigit():
+            limit = max(1, min(100, int(arg)))
+    rows = store.recent_history(limit=limit)
+    if not rows:
+        return CommandOutcome(ok=True, status="memory", intent="history", decision="ALLOW", route_source="builtin", message="No command history recorded yet.")
+    lines = [f"Recent command history (last {len(rows)}):"]
+    for r in rows:
+        ver = f" [{r['verification_status']}]" if r.get("verification_status") else ""
+        lines.append(f"  - {r['timestamp'][:19]} | {r['status']}{ver} | {r['raw_text']}")
+    return CommandOutcome(ok=True, status="memory", intent="history", decision="ALLOW", route_source="builtin", message="\n".join(lines))
 
 
 def _resolve_intent_with_fallback(
@@ -252,6 +329,7 @@ def handle_command(
     min_confidence: Optional[float] = DEFAULT_MIN_CONFIDENCE,
     outcome_log_path: Optional[Path] = DEFAULT_OUTCOMES_LOG_PATH,
     probe_fn: Optional[Callable[[], Dict[int, str]]] = None,
+    memory_path: Optional[Path] = None,
 ) -> CommandOutcome:
     """Validates, routes (rule -> optional ML fallback), safety-checks, and executes one command."""
     stripped = (raw_text or "").strip()
@@ -277,6 +355,8 @@ def handle_command(
         msg = f"[BLOCKED] {block_reason}"
         if dry_run:
             msg += f" | input={stripped!r} | safety=BLOCK | route=blocked | decision=BLOCK"
+        if memory_path is not None and not dry_run:
+            MemoryStore(memory_path).record_history(stripped, None, "blocked", "BLOCK")
         return CommandOutcome(
             ok=False,
             status="blocked",
@@ -284,6 +364,10 @@ def handle_command(
             route_source="blocked",
             message=msg,
         )
+
+    mem_outcome = _try_memory_command(stripped, memory_path=memory_path, dry_run=dry_run)
+    if mem_outcome is not None:
+        return mem_outcome
 
     # 2. Exact rule matching first, then optional offline scikit-learn classifier fallback.
     spec, route_source, confidence, unknown_reason = _resolve_intent_with_fallback(
@@ -299,6 +383,8 @@ def handle_command(
         if dry_run:
             conf_str = f", conf={confidence:.2f}" if confidence is not None else ""
             msg += f" | input={stripped!r} | safety=ALLOW | route=unknown({detail}{conf_str}) | decision=UNKNOWN"
+        if memory_path is not None and not dry_run:
+            MemoryStore(memory_path).record_history(stripped, "unknown", "unknown")
         return CommandOutcome(
             ok=False,
             status="unknown",
@@ -333,6 +419,8 @@ def handle_command(
         else:
             approved = policy.request_human_confirmation(action, reason, interactive=interactive)
         if not approved:
+            if memory_path is not None and not dry_run:
+                MemoryStore(memory_path).record_history(stripped, spec.intent, "cancelled", "CONFIRM")
             return CommandOutcome(
                 ok=False,
                 status="cancelled",
@@ -405,6 +493,14 @@ def handle_command(
             pid=ver.pid,
             reason=ver.reason,
             log_path=outcome_log_path,
+        )
+
+    if memory_path is not None:
+        MemoryStore(memory_path).record_history(
+            stripped,
+            spec.intent,
+            "error" if ver.status == FAILED else "launched",
+            ver.status,
         )
 
     if ver.status == FAILED:
