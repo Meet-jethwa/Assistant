@@ -11,16 +11,38 @@ agent/windows_assistant/voice_layer.py — Offline Windows voice input + voice a
 """
 
 import array
+from collections import deque
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import queue
 import re
 import subprocess
 import time
-from typing import Any, Callable, Dict, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import wave
+
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except ImportError:
+    np = None
+    HAS_NUMPY = False
+
+try:
+    from faster_whisper import WhisperModel
+    HAS_FASTER_WHISPER = True
+except ImportError:
+    WhisperModel = None
+    HAS_FASTER_WHISPER = False
+
+try:
+    import silero_vad  # noqa: F401
+    HAS_SILERO_VAD = True
+except ImportError:
+    HAS_SILERO_VAD = False
 
 try:
     import pyttsx3
@@ -45,6 +67,16 @@ except ImportError:
 
 DEFAULT_VOSK_MODELS_DIR = Path(__file__).resolve().parents[2] / "models" / "vosk"
 _VOSK_MODEL_CACHE: Dict[str, Any] = {}
+_WHISPER_MODEL_CACHE: Dict[Tuple[str, str], Any] = {}
+
+_PHANTOM_SILENCE_PHRASES = (
+    "thank you for watching",
+    "thanks for watching",
+    "please subscribe",
+    "subtitles by",
+    "translated by",
+    "amara.org",
+)
 
 
 _PATH_IN_MSG_RE = re.compile(r"[A-Za-z]:\\[^\s\)]+")
@@ -368,6 +400,294 @@ def listen_from_mic_vosk(
     }
 
 
+def pcm16_rms_and_peak(chunk: bytes) -> Tuple[float, int, float]:
+    """Computes (ac_rms, peak_abs, dc_mean) for 16-bit mono PCM bytes strictly in RAM."""
+    if not chunk or len(chunk) < 2:
+        return 0.0, 0, 0.0
+    usable = chunk[: len(chunk) - (len(chunk) % 2)]
+    samples = array.array("h")
+    samples.frombytes(usable)
+    n = len(samples)
+    if n == 0:
+        return 0.0, 0, 0.0
+    mean = sum(samples) / float(n)
+    ac_sq = sum((s - mean) ** 2 for s in samples) / float(n)
+    peak = max(abs(s) for s in samples)
+    return math.sqrt(ac_sq), int(peak), mean
+
+
+def estimate_speech_prob(chunk: bytes, noise_floor: float = 250.0) -> float:
+    """Maps AC RMS energy above noise floor to [0.0, 1.0] (pure DC offset -> 0.0)."""
+    ac_rms, _peak, _mean = pcm16_rms_and_peak(chunk)
+    floor = max(50.0, float(noise_floor))
+    if ac_rms <= floor:
+        return 0.0
+    # Smoothly saturate around ~6x noise floor without letting hum exceed tau_start.
+    return min(1.0, (ac_rms - floor) / (floor * 5.0))
+
+
+class HysteresisVAD:
+    """Dual-threshold hysteresis VAD with pre-roll ring buffer (~250ms at 64ms chunks)."""
+
+    def __init__(
+        self,
+        *,
+        tau_start: float = 0.55,
+        tau_end: float = 0.35,
+        end_silent_chunks: int = 4,
+        pre_roll_chunks: int = 4,
+    ):
+        if tau_start <= tau_end:
+            raise ValueError("HysteresisVAD requires tau_start > tau_end.")
+        self.tau_start = float(tau_start)
+        self.tau_end = float(tau_end)
+        self.end_silent_chunks = max(1, int(end_silent_chunks))
+        self.pre_roll: "deque[bytes]" = deque(maxlen=max(1, int(pre_roll_chunks)))
+        self.in_speech = False
+        self.silent_streak = 0
+
+    def feed(self, chunk: bytes, prob: float) -> Tuple[bool, List[bytes], bool]:
+        """Returns (in_speech_after, emitted_chunks, utterance_ended)."""
+        p = max(0.0, min(1.0, float(prob)))
+        if not self.in_speech:
+            self.pre_roll.append(chunk)
+            if p >= self.tau_start:
+                self.in_speech = True
+                self.silent_streak = 0
+                emitted = list(self.pre_roll)
+                self.pre_roll.clear()
+                return True, emitted, False
+            return False, [], False
+
+        if p <= self.tau_end:
+            self.silent_streak += 1
+            if self.silent_streak >= self.end_silent_chunks:
+                self.in_speech = False
+                self.silent_streak = 0
+                return False, [chunk], True
+        else:
+            self.silent_streak = 0
+        return True, [chunk], False
+
+
+def _has_excessive_repetition(text: str) -> bool:
+    words = text.lower().split()
+    if len(words) >= 4:
+        run = 1
+        for i in range(1, len(words)):
+            run = run + 1 if words[i] == words[i - 1] else 1
+            if run >= 4:
+                return True
+    for n in (2, 3):
+        if len(words) >= n * 3:
+            for i in range(0, len(words) - n * 3 + 1):
+                unit = words[i:i + n]
+                if words[i + n:i + 2 * n] == unit and words[i + 2 * n:i + 3 * n] == unit:
+                    return True
+    return False
+
+
+def filter_whisper_segments(segments: Sequence[Any]) -> str:
+    """Drops high no-speech, low log-prob, phantom silence, and repetitive Whisper segments."""
+    kept: List[str] = []
+    for seg in segments:
+        txt = " ".join(str(getattr(seg, "text", "") or "").strip().split())
+        if not txt:
+            continue
+        no_speech = float(getattr(seg, "no_speech_prob", 0.0) or 0.0)
+        avg_lp = float(getattr(seg, "avg_logprob", 0.0) or 0.0)
+        lower = txt.lower().strip(".,!? ")
+        if no_speech > 0.65 and avg_lp < -1.0:
+            continue
+        if any(p in lower for p in _PHANTOM_SILENCE_PHRASES):
+            continue
+        if lower in {"you", "thank you", "bye"} and no_speech > 0.45:
+            continue
+        if _has_excessive_repetition(txt):
+            continue
+        kept.append(txt)
+    return " ".join(kept).strip()
+
+
+def _get_whisper_model(model_name: str = "base", compute_type: str = "int8") -> Any:
+    key = (str(model_name), str(compute_type))
+    if key not in _WHISPER_MODEL_CACHE:
+        _WHISPER_MODEL_CACHE[key] = WhisperModel(model_name, device="cpu", compute_type=compute_type)
+    return _WHISPER_MODEL_CACHE[key]
+
+
+def transcribe_pcm_whisper(
+    pcm_bytes: bytes,
+    *,
+    model_name: str = "base",
+    compute_type: str = "int8",
+    language: str = "en",
+) -> Dict[str, Any]:
+    """Transcribes 16kHz mono int16 PCM strictly from RAM using offline faster-whisper (int8)."""
+    if not HAS_FASTER_WHISPER or WhisperModel is None:
+        return {"text": None, "error": "faster-whisper is not installed."}
+    if not pcm_bytes or len(pcm_bytes) < 2:
+        return {"text": None, "error": None, "confidence": 0.0}
+
+    usable = pcm_bytes[: len(pcm_bytes) - (len(pcm_bytes) % 2)]
+    try:
+        model = _get_whisper_model(model_name=model_name, compute_type=compute_type)
+        if HAS_NUMPY and np is not None:
+            audio = np.frombuffer(usable, dtype=np.int16).astype(np.float32) / 32768.0
+        else:
+            samples = array.array("h")
+            samples.frombytes(usable)
+            audio = [s / 32768.0 for s in samples]
+        segments, _info = model.transcribe(
+            audio,
+            language=language,
+            beam_size=1,
+            temperature=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
+            vad_filter=False,
+            condition_on_previous_text=False,
+        )
+        text = filter_whisper_segments(list(segments))
+        return {"text": text or None, "confidence": 1.0 if text else 0.0, "error": None}
+    except Exception as e:
+        return {"text": None, "error": f"Whisper transcription failed: {e}"}
+
+
+def capture_pcm_ram(
+    *,
+    timeout_s: float = 10.0,
+    confirm_duration_s: float = 2.0,
+    is_confirm: bool = False,
+    ptt: bool = False,
+    beep: bool = True,
+    samplerate: int = 16000,
+    blocksize: int = 1024,
+    vad: Optional[HysteresisVAD] = None,
+    prob_fn: Optional[Callable[[bytes], float]] = None,
+) -> Tuple[bytes, int, bool, Optional[str]]:
+    """Captures 16kHz mono int16 PCM strictly in RAM (bypasses VAD for short confirmations)."""
+    if not HAS_SOUNDDEVICE or sd is None:
+        return b"", 0, False, "sounddevice is not installed."
+
+    audio_q: "queue.Queue[bytes]" = queue.Queue()
+
+    def _cb(indata, _frames, _time_info, _status) -> None:
+        audio_q.put(bytes(indata))
+
+    if beep:
+        time.sleep(0.25)
+
+    frames: List[bytes] = []
+    max_level = 0
+    speech_detected = False
+    active_vad = None if (is_confirm or ptt) else (vad or HysteresisVAD())
+    score_fn = prob_fn or estimate_speech_prob
+    start = time.monotonic()
+    deadline = start + (max(0.5, float(confirm_duration_s)) if is_confirm else max(1.0, float(timeout_s)))
+    max_utterance_s = max(1.0, float(timeout_s)) + 6.0
+
+    try:
+        with sd.RawInputStream(
+            samplerate=samplerate,
+            blocksize=blocksize,
+            dtype="int16",
+            channels=1,
+            callback=_cb,
+        ):
+            if beep and os.name == "nt":
+                try:
+                    import winsound
+                    winsound.Beep(880, 70)
+                except Exception:
+                    pass
+            while True:
+                now = time.monotonic()
+                if is_confirm:
+                    if now >= deadline:
+                        break
+                elif ptt:
+                    if now >= deadline:
+                        break
+                else:
+                    if not speech_detected and now >= deadline:
+                        break
+                    if speech_detected and now >= start + max_utterance_s:
+                        break
+                try:
+                    chunk = audio_q.get(timeout=0.25)
+                except queue.Empty:
+                    continue
+
+                ac_rms, peak, _ = pcm16_rms_and_peak(chunk)
+                if peak > max_level:
+                    max_level = peak
+
+                if is_confirm or ptt:
+                    frames.append(chunk)
+                    if ac_rms > 250.0:
+                        speech_detected = True
+                    continue
+
+                assert active_vad is not None
+                in_sp, emitted, ended = active_vad.feed(chunk, score_fn(chunk))
+                if emitted:
+                    frames.extend(emitted)
+                if in_sp or emitted:
+                    speech_detected = True
+                if ended:
+                    break
+    except Exception as e:
+        return b"", max_level, speech_detected, f"Microphone capture error: {e}"
+
+    return b"".join(frames), max_level, speech_detected, None
+
+
+def listen_from_mic_whisper(
+    *,
+    timeout_s: float = 10.0,
+    is_confirm: bool = False,
+    ptt: bool = False,
+    beep: bool = True,
+    whisper_model: str = "base",
+) -> Dict[str, Any]:
+    """Listens strictly in RAM and transcribes offline with faster-whisper (int8)."""
+    if not HAS_FASTER_WHISPER or WhisperModel is None:
+        return {"text": None, "error": "faster-whisper is not installed."}
+    if not HAS_SOUNDDEVICE or sd is None:
+        return {"text": None, "error": "sounddevice is not installed."}
+
+    pcm, max_level, speech_detected, cap_err = capture_pcm_ram(
+        timeout_s=timeout_s,
+        is_confirm=is_confirm,
+        ptt=ptt,
+        beep=beep,
+    )
+    if cap_err:
+        return {"text": None, "error": cap_err, "max_level": max_level, "speech_detected": speech_detected}
+    if not speech_detected and not is_confirm:
+        return {
+            "text": None,
+            "confidence": 0.0,
+            "grammar": "whisper_vad",
+            "max_level": max_level,
+            "speech_detected": False,
+            "rejected_text": "",
+            "rejected_conf": 0.0,
+            "error": None,
+        }
+
+    res = transcribe_pcm_whisper(pcm, model_name=whisper_model, compute_type="int8")
+    return {
+        "text": res.get("text"),
+        "confidence": float(res.get("confidence", 0.0) or 0.0),
+        "grammar": "whisper_confirm" if is_confirm else ("whisper_ptt" if ptt else "whisper_vad"),
+        "max_level": max_level,
+        "speech_detected": speech_detected,
+        "rejected_text": "",
+        "rejected_conf": 0.0,
+        "error": res.get("error"),
+    }
+
+
 def listen_from_mic_detailed(
     *,
     timeout_s: float = 10.0,
@@ -376,9 +696,22 @@ def listen_from_mic_detailed(
     is_confirm: bool = False,
     beep: bool = True,
     vosk_model_dir: Optional[str | Path] = None,
+    stt: str = "auto",
+    whisper_model: str = "base",
+    ptt: bool = False,
 ) -> Dict[str, Any]:
-    """Listens once on mic via offline Vosk (when installed + model found), else Windows SAPI5."""
-    if HAS_VOSK and HAS_SOUNDDEVICE:
+    """Listens once on mic via faster-whisper (when requested/installed), Vosk, or Windows SAPI5."""
+    mode = (stt or "auto").strip().lower()
+    if mode == "whisper" or (mode == "auto" and HAS_FASTER_WHISPER and HAS_SOUNDDEVICE):
+        return listen_from_mic_whisper(
+            timeout_s=timeout_s,
+            is_confirm=is_confirm,
+            ptt=ptt,
+            beep=beep,
+            whisper_model=whisper_model,
+        )
+
+    if mode in ("auto", "vosk") and HAS_VOSK and HAS_SOUNDDEVICE:
         model_path = find_vosk_model_dir(vosk_model_dir)
         if model_path is not None:
             return listen_from_mic_vosk(
@@ -389,6 +722,10 @@ def listen_from_mic_detailed(
                 is_confirm=is_confirm,
                 beep=beep,
             )
+        if mode == "vosk":
+            return {"text": None, "error": "No local Vosk model directory configured."}
+    elif mode == "vosk":
+        return {"text": None, "error": "vosk and/or sounddevice are not installed."}
 
     if os.name != "nt":
         return {"text": None, "error": "Built-in SAPI5 microphone listening is only available on Windows."}
@@ -538,6 +875,9 @@ def run_voice_loop(
     max_empty_turns: int = 3,
     show_text: bool = False,
     vosk_model_dir: Optional[str | Path] = None,
+    stt: str = "auto",
+    whisper_model: str = "base",
+    ptt: bool = False,
     **handler_kwargs: Any,
 ) -> int:
     """Conversational voice loop: asks what to do, confirms risky actions aloud, and speaks answers."""
@@ -558,6 +898,9 @@ def run_voice_loop(
             is_confirm=is_confirm,
             beep=True,
             vosk_model_dir=vosk_model_dir,
+            stt=stt,
+            whisper_model=whisper_model,
+            ptt=ptt,
         )
         if show_text:
             if info.get("text"):

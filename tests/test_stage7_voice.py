@@ -48,6 +48,7 @@ def test_format_for_speech_and_windows_sapi_stdin():
 def test_listen_from_mic_windows_sapi_parses_transcript():
     fake_run = MagicMock(return_value=MagicMock(returncode=0, stdout="  open notepad \n", stderr=""))
     with (
+        patch("agent.windows_assistant.voice_layer.HAS_FASTER_WHISPER", False),
         patch("agent.windows_assistant.voice_layer.find_vosk_model_dir", return_value=None),
         patch("agent.windows_assistant.voice_layer.os.name", "nt"),
         patch("agent.windows_assistant.voice_layer.subprocess.run", fake_run),
@@ -66,6 +67,7 @@ def test_listen_from_mic_windows_sapi_parses_transcript():
         )
     )
     with (
+        patch("agent.windows_assistant.voice_layer.HAS_FASTER_WHISPER", False),
         patch("agent.windows_assistant.voice_layer.find_vosk_model_dir", return_value=None),
         patch("agent.windows_assistant.voice_layer.os.name", "nt"),
         patch("agent.windows_assistant.voice_layer.subprocess.run", json_run),
@@ -85,6 +87,7 @@ def test_vosk_model_discovery_and_priority(tmp_path):
 
     assert voice_layer.find_vosk_model_dir(mdl) == mdl
     with (
+        patch.object(voice_layer, "HAS_FASTER_WHISPER", False),
         patch.object(voice_layer, "HAS_VOSK", True),
         patch.object(voice_layer, "HAS_SOUNDDEVICE", True),
         patch.object(voice_layer, "find_vosk_model_dir", return_value=mdl),
@@ -115,6 +118,7 @@ def test_vosk_model_discovery_and_priority(tmp_path):
     fake_sd.RawInputStream = _FakeStream
 
     with (
+        patch.object(voice_layer, "HAS_FASTER_WHISPER", False),
         patch.object(voice_layer, "HAS_VOSK", True),
         patch.object(voice_layer, "HAS_SOUNDDEVICE", True),
         patch.object(voice_layer, "vosk", fake_vosk),

@@ -77,6 +77,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--quiet-terminal", action="store_true", help="Hide terminal echo during --voice mode.")
     parser.add_argument("--wav", type=Path, default=None, help="Transcribe a 16kHz mono WAV file offline via Vosk and run it.")
     parser.add_argument("--vosk-model", type=Path, default=None, help="Path to local Vosk acoustic model directory.")
+    parser.add_argument("--stt", choices=("auto", "whisper", "vosk"), default="auto", help="Offline STT engine (default: auto).")
+    parser.add_argument("--whisper-model", choices=("base", "small"), default="base", help="faster-whisper model size (default: base).")
+    parser.add_argument("--ptt", action="store_true", help="Fixed push-to-talk capture window without VAD.")
     args = parser.parse_args(argv)
 
     interactive = not args.non_interactive
@@ -88,6 +91,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             dry_run=args.dry_run,
             show_text=(not args.quiet_terminal) or args.show_text,
             vosk_model_dir=args.vosk_model,
+            stt=args.stt,
+            whisper_model=args.whisper_model,
+            ptt=args.ptt,
             log_path=args.log_path,
             classifier=classifier,
             model_path=args.model_path,
