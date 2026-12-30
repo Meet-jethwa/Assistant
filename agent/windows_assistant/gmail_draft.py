@@ -179,9 +179,10 @@ def compose_gmail_draft(
 def open_gmail_draft(
     draft: GmailDraftResult,
     *,
-    open_url_fn: Callable[[str, int], bool] = webbrowser.open,
+    open_url_fn: Optional[Callable[[str, int], bool]] = None,
 ) -> bool:
     """Opens a verified draft-only Gmail compose URL in the default browser (never sends)."""
     if not draft.ok or not draft.url.startswith(GMAIL_COMPOSE_BASE + "?view=cm"):
         return False
-    return bool(open_url_fn(draft.url, 2))
+    opener = open_url_fn or webbrowser.open
+    return bool(opener(draft.url, 2))
