@@ -22,3 +22,6 @@ models/
 data/*.db
 *.db
 workspace_docs/
+# Local security audit and autonomous build progress (never commit)
+AGENT_AUDIT.md
+BUILD_PROGRESS.md

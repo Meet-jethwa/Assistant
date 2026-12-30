@@ -15,6 +15,8 @@ from pathlib import Path
 import time
 from typing import Any, Callable, Dict, Optional, Set, Tuple
 
+from agent.windows_assistant.memory import redact_secrets
+
 # shortcut: uses Win32 CreateToolhelp32Snapshot + Popen polling (stdlib); swap in psutil later if cross-OS metrics are needed.
 
 LAUNCHED_VERIFIED = "LAUNCHED_VERIFIED"
@@ -218,7 +220,7 @@ def log_action_outcome(
     path.parent.mkdir(parents=True, exist_ok=True)
     row = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "input": raw_text.strip(),
+        "input": redact_secrets(raw_text.strip()),
         "intent": intent,
         "executable": executable,
         "decision": decision,

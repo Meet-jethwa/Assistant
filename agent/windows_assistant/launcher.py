@@ -30,7 +30,7 @@ from agent.windows_assistant.intent_model import (
     DEFAULT_MODEL_PATH,
     load_optional_classifier,
 )
-from agent.windows_assistant.memory import DEFAULT_MEMORY_DB_PATH, MemoryStore
+from agent.windows_assistant.memory import DEFAULT_MEMORY_DB_PATH, MemoryStore, redact_secrets
 from agent.windows_assistant.ui_actions import (
     draft_note_in_notepad,
     focus_allowed_window,
@@ -208,7 +208,7 @@ def log_unknown_command(
     path.parent.mkdir(parents=True, exist_ok=True)
     row = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "text": raw_text.strip(),
+        "text": redact_secrets(raw_text.strip()),
         "label": "",
     }
     with open(path, "a", encoding="utf-8") as f:
@@ -625,12 +625,16 @@ def handle_command(
     probe = probe_fn or list_running_processes
     try:
         pre_pids = set(probe().keys())
-        res = launcher.launch_process(spec.executable)
     except PermissionError as e:
-        res = {"ok": False, "error": f"permission denied probing process list: {e}"}
         pre_pids = set()
+        res = {"ok": False, "error": f"permission denied probing process list: {e}"}
     except Exception:
         pre_pids = set()
+        res = None
+    else:
+        res = None
+
+    if res is None:
         res = launcher.launch_process(spec.executable)
 
     ver = verify_launch(

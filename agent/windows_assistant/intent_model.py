@@ -12,12 +12,17 @@ import inspect
 import json
 import math
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_UNKNOWN_LOG_PATH = REPO_ROOT / "data" / "unknown_commands.jsonl"
 DEFAULT_DATASET_PATH = REPO_ROOT / "data" / "intent_dataset.jsonl"
-DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "win_intent_model.joblib"
+DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "win_intent_model.json"
+MODEL_FORMAT_VERSION = "win-intent-json-v1"
+MAX_MODEL_FILE_BYTES = 10 * 1024 * 1024
+MAX_PREDICT_TEXT_LEN = 1000
+_SKLEARN_WORD_TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
 DEFAULT_MIN_CONFIDENCE = 0.60
 
 ALLOWED_INTENT_LABELS: Tuple[str, ...] = (
@@ -142,9 +147,143 @@ def _build_pipeline():
         clf_kwargs["C"] = 8.0
 
     return Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), lowercase=True, sublinear_tf=True)),
+        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), lowercase=True, sublinear_tf=True, smooth_idf=True, norm="l2")),
         ("clf", LogisticRegression(**clf_kwargs)),
     ])
+
+
+def _export_pipeline_json(
+    pipeline: Any,
+    *,
+    labels: List[str],
+    min_confidence: float,
+    sample_count: int,
+) -> Dict[str, Any]:
+    """Exports fitted TF-IDF + LogisticRegression as pure JSON (zero pickle/joblib)."""
+    vec = pipeline.named_steps["tfidf"]
+    clf = pipeline.named_steps["clf"]
+    vocab = {str(term): int(idx) for term, idx in vec.vocabulary_.items()}
+    idf = [float(x) for x in vec.idf_.tolist()]
+    classes = [str(c) for c in clf.classes_.tolist()]
+    intercept = [float(x) for x in clf.intercept_.tolist()]
+    coef_sparse: List[List[List[float]]] = []
+    for row in clf.coef_.tolist():
+        coef_sparse.append([[idx, float(val)] for idx, val in enumerate(row) if float(val) != 0.0])
+
+    return {
+        "format": MODEL_FORMAT_VERSION,
+        "labels": list(labels),
+        "classes": classes,
+        "ngram_range": [int(vec.ngram_range[0]), int(vec.ngram_range[1])],
+        "sublinear_tf": bool(vec.sublinear_tf),
+        "vocabulary": vocab,
+        "idf": idf,
+        "coef_sparse": coef_sparse,
+        "intercept": intercept,
+        "min_confidence": float(min_confidence),
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "sample_count": int(sample_count),
+    }
+
+
+def _validate_json_payload(payload: Any) -> Dict[str, Any]:
+    if not isinstance(payload, dict) or payload.get("format") != MODEL_FORMAT_VERSION:
+        raise ValueError(f"Unsupported intent model format (expected {MODEL_FORMAT_VERSION!r}).")
+    classes = payload.get("classes")
+    vocab = payload.get("vocabulary")
+    idf = payload.get("idf")
+    coef_sparse = payload.get("coef_sparse")
+    intercept = payload.get("intercept")
+    ngram_range = payload.get("ngram_range")
+    if (
+        not isinstance(classes, list) or len(classes) < 2
+        or not isinstance(vocab, dict) or not vocab
+        or not isinstance(idf, list) or len(idf) != len(vocab)
+        or not isinstance(ngram_range, list) or len(ngram_range) != 2
+        or not isinstance(coef_sparse, list) or not isinstance(intercept, list)
+    ):
+        raise ValueError("Invalid or incomplete JSON intent model schema.")
+    if not all(isinstance(c, str) and c in ALLOWED_INTENT_LABELS for c in classes):
+        raise ValueError("JSON intent model contains invalid class label.")
+    expected_rows = 1 if len(classes) == 2 else len(classes)
+    if len(coef_sparse) != expected_rows or len(intercept) != expected_rows:
+        raise ValueError("JSON intent model coefficient shape mismatch.")
+    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in idf):
+        raise ValueError("JSON intent model contains non-finite IDF weight.")
+    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in intercept):
+        raise ValueError("JSON intent model contains non-finite intercept.")
+    n_features = len(idf)
+    for k, v in vocab.items():
+        if not isinstance(k, str) or not isinstance(v, int) or not (0 <= v < n_features):
+            raise ValueError("JSON intent model vocabulary index out of bounds.")
+    for row in coef_sparse:
+        if not isinstance(row, list):
+            raise ValueError("JSON intent model coefficient row invalid.")
+        for pair in row:
+            if (
+                not isinstance(pair, list) or len(pair) != 2
+                or not isinstance(pair[0], int) or not (0 <= pair[0] < n_features)
+                or not isinstance(pair[1], (int, float)) or not math.isfinite(pair[1])
+            ):
+                raise ValueError("JSON intent model coefficient entry invalid.")
+    return payload
+
+
+def _compute_tfidf_vector(
+    text: str,
+    vocabulary: Dict[str, int],
+    idf: List[float],
+    ngram_range: Tuple[int, int],
+    sublinear_tf: bool,
+) -> Dict[int, float]:
+    tokens = _SKLEARN_WORD_TOKEN_RE.findall((text or "").lower())
+    min_n, max_n = ngram_range
+    counts: Dict[int, int] = {}
+    for n in range(min_n, max_n + 1):
+        for i in range(0, len(tokens) - n + 1):
+            term = tokens[i] if n == 1 else " ".join(tokens[i:i + n])
+            idx = vocabulary.get(term)
+            if idx is not None:
+                counts[idx] = counts.get(idx, 0) + 1
+    if not counts:
+        return {}
+    vec: Dict[int, float] = {}
+    sq_sum = 0.0
+    for idx, cnt in counts.items():
+        tf = (1.0 + math.log(cnt)) if sublinear_tf else float(cnt)
+        w = tf * idf[idx]
+        vec[idx] = w
+        sq_sum += w * w
+    norm = math.sqrt(sq_sum)
+    if norm > 0.0:
+        for idx in vec:
+            vec[idx] /= norm
+    return vec
+
+
+def _predict_probs_from_json(model: Dict[str, Any], text: str) -> Tuple[List[str], List[float]]:
+    vec = _compute_tfidf_vector(
+        text,
+        model["vocabulary"],
+        model["idf"],
+        (int(model["ngram_range"][0]), int(model["ngram_range"][1])),
+        bool(model.get("sublinear_tf", True)),
+    )
+    coef_sparse = model["coef_sparse"]
+    intercept = model["intercept"]
+    classes = list(model["classes"])
+    scores = [
+        float(intercept[r]) + sum(vec[idx] * float(val) for idx, val in coef_sparse[r] if idx in vec)
+        for r in range(len(coef_sparse))
+    ]
+    if len(classes) == 2:
+        z = max(-500.0, min(500.0, scores[0]))
+        p1 = 1.0 / (1.0 + math.exp(-z))
+        return classes, [1.0 - p1, p1]
+    max_s = max(scores)
+    exps = [math.exp(max(-500.0, min(500.0, s - max_s))) for s in scores]
+    total = sum(exps) or 1.0
+    return classes, [e / total for e in exps]
 
 
 def train_intent_classifier(
@@ -155,8 +294,7 @@ def train_intent_classifier(
     min_confidence: float = DEFAULT_MIN_CONFIDENCE,
     random_state: int = 42,
 ) -> TrainMetrics:
-    """Evaluates offline TF-IDF + LogisticRegression via stratified split/CV, then saves full-fit model."""
-    import joblib
+    """Evaluates offline TF-IDF + LogisticRegression via stratified split/CV, then saves safe JSON weights."""
     from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
     from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 
@@ -224,14 +362,15 @@ def train_intent_classifier(
 
     out_path = Path(model_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "pipeline": final_pipeline,
-        "labels": present_labels,
-        "min_confidence": float(min_confidence),
-        "trained_at": datetime.now(timezone.utc).isoformat(),
-        "sample_count": len(texts),
-    }
-    joblib.dump(payload, out_path)
+    payload = _export_pipeline_json(
+        final_pipeline,
+        labels=present_labels,
+        min_confidence=float(min_confidence),
+        sample_count=len(texts),
+    )
+    tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp_path.replace(out_path)
 
     return TrainMetrics(
         sample_count=len(texts),
@@ -274,20 +413,30 @@ def format_train_report(metrics: TrainMetrics) -> str:
 
 
 class OfflineIntentClassifier:
-    """Inference wrapper around the saved TF-IDF + LogisticRegression model."""
+    """Inference wrapper around safe JSON-serialized TF-IDF + LogisticRegression weights."""
 
-    def __init__(self, pipeline: Any, min_confidence: float = DEFAULT_MIN_CONFIDENCE):
-        self.pipeline = pipeline
+    def __init__(self, model_data: Dict[str, Any], min_confidence: float = DEFAULT_MIN_CONFIDENCE):
+        self.model_data = _validate_json_payload(model_data)
         self.min_confidence = float(min_confidence)
 
     @classmethod
     def load(cls, model_path: Path = DEFAULT_MODEL_PATH) -> "OfflineIntentClassifier":
-        import joblib
-
-        payload = joblib.load(Path(model_path))
+        p = Path(model_path)
+        size = p.stat().st_size
+        if size > MAX_MODEL_FILE_BYTES:
+            raise ValueError(f"Intent model file exceeds {MAX_MODEL_FILE_BYTES} bytes.")
+        raw_bytes = p.read_bytes()
+        try:
+            text = raw_bytes.decode("utf-8")
+            payload = json.loads(text)
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise ValueError(
+                f"Refusing to load non-JSON/binary model file '{p.name}' (retrain to save safe JSON format)."
+            ) from e
+        validated = _validate_json_payload(payload)
         return cls(
-            pipeline=payload["pipeline"],
-            min_confidence=float(payload.get("min_confidence", DEFAULT_MIN_CONFIDENCE)),
+            model_data=validated,
+            min_confidence=float(validated.get("min_confidence", DEFAULT_MIN_CONFIDENCE)),
         )
 
     def predict(
@@ -297,7 +446,7 @@ class OfflineIntentClassifier:
     ) -> ModelPrediction:
         """Predicts allowlisted intent or 'unknown' when confidence is below threshold."""
         threshold = self.min_confidence if min_confidence is None else float(min_confidence)
-        cleaned = (raw_text or "").strip()
+        cleaned = (raw_text or "").strip()[:MAX_PREDICT_TEXT_LEN]
         if not cleaned:
             return ModelPrediction(
                 intent="unknown",
@@ -307,8 +456,7 @@ class OfflineIntentClassifier:
                 rejected_reason="empty input",
             )
 
-        probs = self.pipeline.predict_proba([cleaned])[0]
-        classes = [str(c) for c in self.pipeline.classes_]
+        classes, probs = _predict_probs_from_json(self.model_data, cleaned)
         best_idx = max(range(len(probs)), key=lambda i: float(probs[i]))
         raw_intent = classes[best_idx]
         conf = round(float(probs[best_idx]), 4)

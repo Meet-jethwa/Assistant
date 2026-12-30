@@ -27,7 +27,17 @@ from agent.windows_assistant.intent_model import (
 from agent.windows_assistant.memory import (
     DEFAULT_MEMORY_DB_PATH,
     MemoryStore,
+    redact_secrets,
     validate_memory_entry,
+)
+from agent.windows_assistant.taint import (
+    Confidentiality,
+    Integrity,
+    TaintedValue,
+    join_taint,
+    require_trusted,
+    trusted_text,
+    untrusted_text,
 )
 from agent.windows_assistant.ui_actions import (
     FOCUS_ALLOWLIST,
@@ -122,6 +132,14 @@ __all__ = [
     "speak_text",
     "train_intent_classifier",
     "transcribe_wav_offline",
+    "Confidentiality",
+    "Integrity",
+    "TaintedValue",
+    "join_taint",
+    "redact_secrets",
+    "require_trusted",
+    "trusted_text",
+    "untrusted_text",
     "validate_memory_entry",
     "validate_workspace_dir",
     "verify_launch",

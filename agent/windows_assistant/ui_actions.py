@@ -246,15 +246,22 @@ def draft_note_in_notepad(
             )
             if not f_res.ok:
                 return f_res
-            # StuckDetector only checked when screenshots are explicitly supported/available cleanly
+            # StuckDetector only skipped when optional screenshot deps (Pillow/mss) are absent.
             try:
                 png, _ = be.take_screenshot()
-                if png:
+            except RuntimeError as e:
+                if "not installed" not in str(e).lower():
+                    return UIActionResult(ok=False, status="FAILED", message=f"[FAILED] Screenshot guard error: {e}")
+                png = None
+            except Exception as e:
+                return UIActionResult(ok=False, status="FAILED", message=f"[FAILED] Screenshot guard error: {e}")
+            if png:
+                try:
                     is_stuck, s_msg = stuck_det.check(png)
-                    if is_stuck:
-                        return UIActionResult(ok=False, status="FAILED", message=f"[FAILED] {s_msg}")
-            except Exception:
-                pass
+                except Exception as e:
+                    return UIActionResult(ok=False, status="FAILED", message=f"[FAILED] StuckDetector guard error: {e}")
+                if is_stuck:
+                    return UIActionResult(ok=False, status="FAILED", message=f"[FAILED] {s_msg}")
         elif cap_step == 1:
             nodes = be.get_ui_tree(target_app="notepad", max_nodes=40, time_budget=2.0)
             edit_node = next((n for n in nodes if n.get("role") == "text" and n.get("bbox")), None)

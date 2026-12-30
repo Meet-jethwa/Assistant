@@ -350,7 +350,10 @@ class WindowsUIABackend(DesktopBackend):
             args = shlex.split(command, posix=False)
             if not args:
                 return {"ok": False, "error": "empty launch command"}
-            exe = os.path.basename(args[0].strip("\"'")).lower()
+            raw_exe = args[0].strip("\"'")
+            if any(sep in raw_exe for sep in ("/", "\\", ":")):
+                return {"ok": False, "error": f"Executable paths are not permitted in Windows allowlist: '{raw_exe}'"}
+            exe = raw_exe.lower()
             if exe not in ALLOWED_WINDOWS_EXECUTABLES:
                 return {"ok": False, "error": f"Executable '{exe}' not in Windows allowlist {sorted(ALLOWED_WINDOWS_EXECUTABLES)}"}
             cleaned_args = [a.strip("\"'") for a in args]
