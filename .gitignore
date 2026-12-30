@@ -10,3 +10,9 @@ __pycache__/
 htmlcov/
 # Stage 1 local unknown command logs (never commit personal usage logs)
 data/unknown_commands.jsonl
+# Stage 2 private labeled datasets & offline trained intent models
+data/intent_dataset.jsonl
+data/*.jsonl
+models/
+*.joblib
+*.pkl

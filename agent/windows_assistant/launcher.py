@@ -1,12 +1,13 @@
 """
-agent/windows_assistant/launcher.py — Stage 1 allowlisted Windows launcher + unknown logger.
+agent/windows_assistant/launcher.py — Allowlisted Windows launcher + offline intent fallback.
 
-Standard-library-only Stage 1 pipeline:
-1. Block dangerous Windows syntax/keywords before matching.
-2. Match normalized text strictly against a fixed table of 4 allowlisted Windows apps + help/exit.
-3. Enforce policy.py ALLOW / CONFIRM / BLOCK gates (always confirming cmd.exe).
-4. Launch via WindowsUIABackend.launch_process(..., shell=False) with CREATE_NEW_CONSOLE for cmd.exe.
-5. Log unrecognized inputs cleanly as JSONL rows for future offline scikit-learn training.
+Pipeline:
+1. Built-in help/exit handling.
+2. Safety gate FIRST on raw text (blocks shell operators, flags, destructive keywords before matching/ML).
+3. Exact Stage 1 allowlist rule matching.
+4. Optional offline scikit-learn classifier fallback (only when trained model exists and confidence >= threshold).
+5. Unknown-command JSONL logger when neither rule nor confident ML model resolves an allowlisted intent.
+6. policy.py ALLOW / CONFIRM / BLOCK gate + WindowsUIABackend.launch_process(..., shell=False).
 """
 
 from dataclasses import dataclass
@@ -15,10 +16,15 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from typing import Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from agent.platform.windows_uia import WindowsUIABackend
 from agent.safety import policy
+from agent.windows_assistant.intent_model import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MODEL_PATH,
+    load_optional_classifier,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_UNKNOWN_LOG_PATH = REPO_ROOT / "data" / "unknown_commands.jsonl"
@@ -31,7 +37,7 @@ _EXIT_PHRASES = {"exit", "quit", "bye"}
 
 @dataclass(frozen=True)
 class CommandSpec:
-    """Allowlisted Stage 1 Windows launch target."""
+    """Allowlisted Stage 1/2 Windows launch target."""
 
     intent: str
     executable: str
@@ -51,6 +57,8 @@ class CommandOutcome:
     intent: Optional[str] = None
     executable: Optional[str] = None
     decision: Optional[str] = None
+    route_source: Optional[str] = None  # builtin, rule, model, blocked, unknown
+    confidence: Optional[float] = None
     logged_unknown: bool = False
     log_path: Optional[str] = None
 
@@ -162,7 +170,7 @@ def check_dangerous_input(raw_text: str) -> Optional[str]:
 
 
 def match_command(raw_text: str) -> Optional[CommandSpec]:
-    """Strictly matches normalized user text to an allowlisted Stage 1 CommandSpec."""
+    """Strictly matches normalized user text to an allowlisted CommandSpec."""
     normalized = _normalize_phrase(raw_text)
     intent = _ALIAS_TO_INTENT.get(normalized)
     if intent is None:
@@ -188,14 +196,38 @@ def log_unknown_command(
 
 
 def format_help_text() -> str:
-    """Formats the list of allowlisted Stage 1 commands."""
-    lines = ["Allowed Stage 1 Windows commands:"]
+    """Formats the list of allowlisted Windows commands."""
+    lines = ["Allowed Windows commands:"]
     for spec in COMMAND_SPECS.values():
         confirm_tag = " [requires confirmation]" if spec.requires_confirm else ""
         lines.append(f"  - {spec.aliases[0]:<18} -> {spec.executable}{confirm_tag}")
     lines.append("  - help / status      -> show this command list")
     lines.append("  - exit / quit        -> close the assistant CLI")
     return "\n".join(lines)
+
+
+def _resolve_intent_with_fallback(
+    stripped: str,
+    *,
+    classifier: Optional[Any],
+    model_path: Optional[Path],
+    min_confidence: Optional[float],
+) -> Tuple[Optional[CommandSpec], str, Optional[float], Optional[str]]:
+    """Resolves via exact rule match first, then optional offline ML model."""
+    spec = match_command(stripped)
+    if spec is not None:
+        return spec, "rule", 1.0, None
+
+    active_clf = classifier if classifier is not None else load_optional_classifier(model_path)
+    if active_clf is None:
+        return None, "unknown", None, "not in allowlist"
+
+    pred = active_clf.predict(stripped, min_confidence=min_confidence)
+    if pred.intent in COMMAND_SPECS:
+        return COMMAND_SPECS[pred.intent], "model", pred.confidence, None
+
+    reason = pred.rejected_reason or f"model predicted '{pred.raw_intent}' ({pred.confidence:.2f})"
+    return None, "unknown", pred.confidence, reason
 
 
 def handle_command(
@@ -206,39 +238,65 @@ def handle_command(
     confirm_fn: Optional[Callable[[CommandSpec, str], bool]] = None,
     backend: Optional[WindowsUIABackend] = None,
     log_path: Path = DEFAULT_UNKNOWN_LOG_PATH,
+    classifier: Optional[Any] = None,
+    model_path: Optional[Path] = DEFAULT_MODEL_PATH,
+    min_confidence: Optional[float] = DEFAULT_MIN_CONFIDENCE,
 ) -> CommandOutcome:
-    """Validates, routes, safety-checks, and executes (or dry-runs/logs) one user command."""
+    """Validates, routes (rule -> optional ML fallback), safety-checks, and executes one command."""
     stripped = (raw_text or "").strip()
     if not stripped:
         return CommandOutcome(ok=True, status="empty", message="")
 
     normalized = _normalize_phrase(stripped)
     if normalized in _EXIT_PHRASES or stripped.lower() in _EXIT_PHRASES:
-        return CommandOutcome(ok=True, status="exit", intent="exit", message="Goodbye.")
+        return CommandOutcome(ok=True, status="exit", intent="exit", route_source="builtin", message="Goodbye.")
     if normalized in _HELP_PHRASES or stripped.lower() in _HELP_PHRASES:
-        return CommandOutcome(ok=True, status="help", intent="help", decision="ALLOW", message=format_help_text())
+        return CommandOutcome(
+            ok=True,
+            status="help",
+            intent="help",
+            decision="ALLOW",
+            route_source="builtin",
+            message=format_help_text(),
+        )
 
-    # 1. Pre-match danger filter blocks shell operators & destructive keywords immediately.
+    # 1. Pre-match danger filter ALWAYS runs before rule matching or ML model inference.
     block_reason = check_dangerous_input(stripped)
     if block_reason:
+        msg = f"[BLOCKED] {block_reason}"
+        if dry_run:
+            msg += f" | input={stripped!r} | safety=BLOCK | route=blocked | decision=BLOCK"
         return CommandOutcome(
             ok=False,
             status="blocked",
             decision="BLOCK",
-            message=f"[BLOCKED] {block_reason}",
+            route_source="blocked",
+            message=msg,
         )
 
-    # 2. Strict allowlist routing; anything unrecognized is logged rather than guessed.
-    spec = match_command(stripped)
+    # 2. Exact rule matching first, then optional offline scikit-learn classifier fallback.
+    spec, route_source, confidence, unknown_reason = _resolve_intent_with_fallback(
+        stripped,
+        classifier=classifier,
+        model_path=model_path,
+        min_confidence=min_confidence,
+    )
     if spec is None:
         written_path = log_unknown_command(stripped, log_path=log_path)
+        detail = unknown_reason or "not in allowlist"
+        msg = f"[UNKNOWN] '{stripped}' is not in the Stage 1 allowlist ({detail}; nothing launched; logged to {written_path})."
+        if dry_run:
+            conf_str = f", conf={confidence:.2f}" if confidence is not None else ""
+            msg += f" | input={stripped!r} | safety=ALLOW | route=unknown({detail}{conf_str}) | decision=UNKNOWN"
         return CommandOutcome(
             ok=False,
             status="unknown",
             decision="UNKNOWN",
+            route_source="unknown",
+            confidence=confidence,
             logged_unknown=True,
             log_path=str(written_path),
-            message=f"[UNKNOWN] '{stripped}' is not in the Stage 1 allowlist (nothing launched; logged to {written_path}).",
+            message=msg,
         )
 
     # 3. Run policy gate against the resolved executable and app context.
@@ -251,6 +309,8 @@ def handle_command(
             intent=spec.intent,
             executable=spec.executable,
             decision="BLOCK",
+            route_source=route_source,
+            confidence=confidence,
             message=f"[BLOCKED] {p_reason}",
         )
 
@@ -268,10 +328,18 @@ def handle_command(
                 intent=spec.intent,
                 executable=spec.executable,
                 decision="CONFIRM",
+                route_source=route_source,
+                confidence=confidence,
                 message=f"[CANCELLED] User denied launch of {spec.executable}.",
             )
 
     decision_str = p_decision.value if p_decision != policy.PolicyDecision.ALLOW else ("CONFIRM" if needs_confirm else "ALLOW")
+    route_label = (
+        f"model({spec.intent}, conf={confidence:.2f})"
+        if route_source == "model" and confidence is not None
+        else f"rule({spec.intent})"
+    )
+
     if dry_run:
         console_note = (
             f" (creationflags={getattr(subprocess, 'CREATE_NEW_CONSOLE', 0)})"
@@ -284,7 +352,12 @@ def handle_command(
             intent=spec.intent,
             executable=spec.executable,
             decision=decision_str,
-            message=f"[DRY-RUN] Would launch {spec.executable}{console_note} [policy={decision_str}].",
+            route_source=route_source,
+            confidence=confidence,
+            message=(
+                f"[DRY-RUN] Would launch {spec.executable}{console_note} "
+                f"| input={stripped!r} | safety=ALLOW | route={route_label} | decision={decision_str}."
+            ),
         )
 
     launcher = backend or WindowsUIABackend()
@@ -296,6 +369,8 @@ def handle_command(
             intent=spec.intent,
             executable=spec.executable,
             decision=decision_str,
+            route_source=route_source,
+            confidence=confidence,
             message=f"[ERROR] Failed to launch {spec.executable}: {res.get('error', 'unknown error')}",
         )
 
@@ -305,5 +380,7 @@ def handle_command(
         intent=spec.intent,
         executable=spec.executable,
         decision=decision_str,
-        message=f"[LAUNCHED] {spec.executable} (intent={spec.intent}, policy={decision_str}).",
+        route_source=route_source,
+        confidence=confidence,
+        message=f"[LAUNCHED] {spec.executable} (intent={spec.intent}, source={route_label}, policy={decision_str}).",
     )

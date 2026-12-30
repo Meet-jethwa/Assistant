@@ -14,7 +14,12 @@ import subprocess
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from PIL import Image
+try:
+    from PIL import Image
+    HAS_PIL = True
+except ImportError:
+    Image = None
+    HAS_PIL = False
 
 from agent.platform.base import DesktopBackend
 
@@ -144,6 +149,8 @@ class WindowsUIABackend(DesktopBackend):
         raise RuntimeError("Neither mss nor pyautogui is available to determine screen geometry.")
 
     def take_screenshot(self) -> Tuple[bytes, str]:
+        if not HAS_PIL or Image is None:
+            raise RuntimeError("Pillow (PIL) is not installed for WindowsUIABackend screenshots.")
         if not HAS_MSS:
             raise RuntimeError("mss is not installed for WindowsUIABackend screenshots.")
         try:

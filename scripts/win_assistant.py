@@ -1,5 +1,5 @@
 """
-scripts/win_assistant.py — Stage 1 interactive Windows assistant CLI (no LLM, stdlib only).
+scripts/win_assistant.py — Local-first Windows assistant CLI (no LLM).
 
 Usage:
   python scripts/win_assistant.py
@@ -17,14 +17,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from agent.windows_assistant import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MODEL_PATH,
     DEFAULT_UNKNOWN_LOG_PATH,
     format_help_text,
     handle_command,
+    load_optional_classifier,
 )
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Stage 1 Windows allowlisted assistant CLI (no LLM)")
+    parser = argparse.ArgumentParser(description="Windows allowlisted assistant CLI (no LLM)")
     parser.add_argument("--once", type=str, default=None, help="Run a single command string and exit.")
     parser.add_argument("--dry-run", action="store_true", help="Check intent/safety/logging without launching apps.")
     parser.add_argument("--non-interactive", action="store_true", help="Auto-deny actions that require confirmation.")
@@ -34,9 +37,22 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=DEFAULT_UNKNOWN_LOG_PATH,
         help=f"JSONL path for unknown commands (default: {DEFAULT_UNKNOWN_LOG_PATH}).",
     )
+    parser.add_argument(
+        "--model-path",
+        type=Path,
+        default=DEFAULT_MODEL_PATH,
+        help=f"Optional trained offline joblib model path (default: {DEFAULT_MODEL_PATH}).",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=DEFAULT_MIN_CONFIDENCE,
+        help=f"Minimum model confidence threshold (default: {DEFAULT_MIN_CONFIDENCE}).",
+    )
     args = parser.parse_args(argv)
 
     interactive = not args.non_interactive
+    classifier = load_optional_classifier(args.model_path)
 
     if args.once is not None:
         outcome = handle_command(
@@ -44,13 +60,17 @@ def main(argv: Optional[list[str]] = None) -> int:
             dry_run=args.dry_run,
             interactive=interactive,
             log_path=args.log_path,
+            classifier=classifier,
+            model_path=args.model_path,
+            min_confidence=args.threshold,
         )
         if outcome.message:
             print(outcome.message)
         return 1 if outcome.status == "error" else 0
 
     mode_label = "DRY-RUN" if args.dry_run else "LIVE"
-    print(f"=== Windows Assistant (Stage 1 | {mode_label} | No-LLM Allowlist) ===")
+    ml_label = f"ML+Rule (threshold={args.threshold:.2f})" if classifier is not None else "Rule-Only (train model for ML fallback)"
+    print(f"=== Windows Assistant ({mode_label} | {ml_label} | No-LLM Allowlist) ===")
     print(format_help_text())
     print("-" * 60)
 
@@ -66,6 +86,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             dry_run=args.dry_run,
             interactive=interactive,
             log_path=args.log_path,
+            classifier=classifier,
+            model_path=args.model_path,
+            min_confidence=args.threshold,
         )
         if outcome.message:
             print(outcome.message)
