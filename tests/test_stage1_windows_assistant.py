@@ -129,8 +129,8 @@ def test_stage1_blocks_dangerous_inputs_before_launch(bad_input, tmp_path):
 def test_stage1_unknown_commands_log_clean_jsonl_and_never_launch(tmp_path):
     log_path = tmp_path / "data" / "unknown_commands.jsonl"
     with patch("agent.platform.windows_uia.subprocess.Popen") as mpopen:
-        out1 = handle_command("play music on spotify", log_path=log_path)
-        out2 = handle_command("open browser and search weather", log_path=log_path)
+        out1 = handle_command("play music on spotify", log_path=log_path, model_path=None)
+        out2 = handle_command("open browser and search weather", log_path=log_path, model_path=None)
 
     mpopen.assert_not_called()
     assert out1.ok is False
@@ -149,10 +149,11 @@ def test_stage1_unknown_commands_log_clean_jsonl_and_never_launch(tmp_path):
 
 def test_stage1_dry_run_cli_and_gitignore(tmp_path, capsys):
     log_path = tmp_path / "unknown.jsonl"
+    no_model = str(tmp_path / "absent.joblib")
     with patch("agent.platform.windows_uia.subprocess.Popen") as mpopen:
-        rc1 = win_assistant.main(["--once", "open notepad", "--dry-run", "--log-path", str(log_path)])
-        rc2 = win_assistant.main(["--once", "open cmd", "--dry-run", "--non-interactive", "--log-path", str(log_path)])
-        rc3 = win_assistant.main(["--once", "check disk space", "--dry-run", "--log-path", str(log_path)])
+        rc1 = win_assistant.main(["--once", "open notepad", "--dry-run", "--model-path", no_model, "--log-path", str(log_path)])
+        rc2 = win_assistant.main(["--once", "open cmd", "--dry-run", "--non-interactive", "--model-path", no_model, "--log-path", str(log_path)])
+        rc3 = win_assistant.main(["--once", "check disk space", "--dry-run", "--model-path", no_model, "--log-path", str(log_path)])
 
     mpopen.assert_not_called()
     assert rc1 == 0

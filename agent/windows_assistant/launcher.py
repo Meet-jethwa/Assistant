@@ -25,6 +25,13 @@ from agent.windows_assistant.intent_model import (
     DEFAULT_MODEL_PATH,
     load_optional_classifier,
 )
+from agent.windows_assistant.verifier import (
+    DEFAULT_OUTCOMES_LOG_PATH,
+    FAILED,
+    list_running_processes,
+    log_action_outcome,
+    verify_launch,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_UNKNOWN_LOG_PATH = REPO_ROOT / "data" / "unknown_commands.jsonl"
@@ -59,6 +66,8 @@ class CommandOutcome:
     decision: Optional[str] = None
     route_source: Optional[str] = None  # builtin, rule, model, blocked, unknown
     confidence: Optional[float] = None
+    verification_status: Optional[str] = None
+    pid: Optional[int] = None
     logged_unknown: bool = False
     log_path: Optional[str] = None
 
@@ -241,6 +250,8 @@ def handle_command(
     classifier: Optional[Any] = None,
     model_path: Optional[Path] = DEFAULT_MODEL_PATH,
     min_confidence: Optional[float] = DEFAULT_MIN_CONFIDENCE,
+    outcome_log_path: Optional[Path] = DEFAULT_OUTCOMES_LOG_PATH,
+    probe_fn: Optional[Callable[[], Dict[int, str]]] = None,
 ) -> CommandOutcome:
     """Validates, routes (rule -> optional ML fallback), safety-checks, and executes one command."""
     stripped = (raw_text or "").strip()
@@ -361,8 +372,42 @@ def handle_command(
         )
 
     launcher = backend or WindowsUIABackend()
-    res = launcher.launch_process(spec.executable)
-    if not res.get("ok"):
+    probe = probe_fn or list_running_processes
+    try:
+        pre_pids = set(probe().keys())
+        res = launcher.launch_process(spec.executable)
+    except PermissionError as e:
+        res = {"ok": False, "error": f"permission denied probing process list: {e}"}
+        pre_pids = set()
+    except Exception:
+        pre_pids = set()
+        res = launcher.launch_process(spec.executable)
+
+    ver = verify_launch(
+        spec.executable,
+        res,
+        process=getattr(launcher, "last_process", None),
+        pre_pids=pre_pids,
+        probe_fn=probe_fn,
+    )
+    should_log_outcome = outcome_log_path is not None and (
+        outcome_log_path != DEFAULT_OUTCOMES_LOG_PATH
+        or ver.pid is not None
+        or ver.status == FAILED
+    )
+    if should_log_outcome:
+        log_action_outcome(
+            raw_text=stripped,
+            intent=spec.intent,
+            executable=spec.executable,
+            decision=decision_str,
+            verification_status=ver.status,
+            pid=ver.pid,
+            reason=ver.reason,
+            log_path=outcome_log_path,
+        )
+
+    if ver.status == FAILED:
         return CommandOutcome(
             ok=False,
             status="error",
@@ -371,7 +416,9 @@ def handle_command(
             decision=decision_str,
             route_source=route_source,
             confidence=confidence,
-            message=f"[ERROR] Failed to launch {spec.executable}: {res.get('error', 'unknown error')}",
+            verification_status=ver.status,
+            pid=ver.pid,
+            message=f"[FAILED] {spec.executable}: {ver.reason}",
         )
 
     return CommandOutcome(
@@ -382,5 +429,7 @@ def handle_command(
         decision=decision_str,
         route_source=route_source,
         confidence=confidence,
-        message=f"[LAUNCHED] {spec.executable} (intent={spec.intent}, source={route_label}, policy={decision_str}).",
+        verification_status=ver.status,
+        pid=ver.pid,
+        message=f"[{ver.status}] {spec.executable} ({ver.reason}; intent={spec.intent}, source={route_label}, policy={decision_str}).",
     )

@@ -133,6 +133,7 @@ class WindowsUIABackend(DesktopBackend):
 
     def __init__(self, monitor_index: int = 1):
         self.monitor_index = monitor_index
+        self.last_process: Optional[subprocess.Popen] = None
 
     def get_screen_resolution(self) -> Tuple[int, int]:
         if HAS_MSS:
@@ -359,7 +360,12 @@ class WindowsUIABackend(DesktopBackend):
             if exe in _CONSOLE_WINDOWS_EXECUTABLES:
                 # Open cmd.exe in a separate console window so it does not take over the assistant CLI.
                 popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-            subprocess.Popen(cleaned_args, **popen_kwargs)
-            return {"ok": True, "command": cleaned_args, **({"creationflags": popen_kwargs["creationflags"]} if "creationflags" in popen_kwargs else {})}
+            proc = subprocess.Popen(cleaned_args, **popen_kwargs)
+            self.last_process = proc
+            pid = proc.pid if isinstance(getattr(proc, "pid", None), int) else None
+            out: Dict[str, Any] = {"ok": True, "command": cleaned_args, "pid": pid}
+            if "creationflags" in popen_kwargs:
+                out["creationflags"] = popen_kwargs["creationflags"]
+            return out
         except Exception as e:
             return {"ok": False, "error": str(e)}
