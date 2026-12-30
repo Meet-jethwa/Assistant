@@ -20,6 +20,11 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 from agent.platform.windows_uia import WindowsUIABackend
 from agent.safety import policy
+from agent.windows_assistant.doc_search import (
+    DEFAULT_DOCS_DB_PATH,
+    DEFAULT_DOCS_WORKSPACE,
+    DocSearchIndex,
+)
 from agent.windows_assistant.intent_model import (
     DEFAULT_MIN_CONFIDENCE,
     DEFAULT_MODEL_PATH,
@@ -213,9 +218,78 @@ def format_help_text() -> str:
         lines.append(f"  - {spec.aliases[0]:<18} -> {spec.executable}{confirm_tag}")
     lines.append("  - remember k = v     -> save a local non-secret fact in SQLite")
     lines.append("  - recall k / memory list / forget k / memory clear / history")
+    lines.append("  - index docs / search <query>  -> offline FTS5 workspace search")
     lines.append("  - help / status      -> show this command list")
     lines.append("  - exit / quit / q    -> close the assistant CLI")
     return "\n".join(lines)
+
+
+def _try_doc_command(
+    stripped: str,
+    *,
+    docs_dir: Optional[Path],
+    docs_db_path: Optional[Path],
+    dry_run: bool,
+) -> Optional[CommandOutcome]:
+    lower = stripped.lower()
+    if not (lower == "index docs" or lower.startswith("search ")):
+        return None
+
+    ws = docs_dir or DEFAULT_DOCS_WORKSPACE
+    db = docs_db_path or DEFAULT_DOCS_DB_PATH
+    if dry_run:
+        return CommandOutcome(
+            ok=True,
+            status="dry_run",
+            intent="doc_search",
+            decision="ALLOW",
+            route_source="builtin",
+            message=f"[DRY-RUN] Would run document command {stripped!r} in {ws} (index={db}).",
+        )
+
+    try:
+        idx = DocSearchIndex(workspace_dir=ws, db_path=db)
+    except ValueError as e:
+        return CommandOutcome(ok=False, status="blocked", intent="doc_search", decision="BLOCK", route_source="builtin", message=f"[BLOCKED] {e}")
+
+    if lower == "index docs":
+        s = idx.index_docs()
+        return CommandOutcome(
+            ok=True,
+            status="doc_search",
+            intent="index_docs",
+            decision="ALLOW",
+            route_source="builtin",
+            message=(
+                f"Indexed workspace {s.workspace}: new={s.indexed}, updated={s.updated}, "
+                f"unchanged={s.unchanged}, removed={s.removed}, total={s.total}."
+            ),
+        )
+
+    query = stripped[len("search "):].strip()
+    if lower.startswith("search docs "):
+        query = stripped[len("search docs "):].strip()
+    if not query:
+        return CommandOutcome(ok=False, status="doc_search", intent="doc_search", route_source="builtin", message="Usage: search <query>")
+
+    if idx.count_indexed() == 0:
+        return CommandOutcome(
+            ok=True,
+            status="doc_search",
+            intent="search_docs",
+            decision="ALLOW",
+            route_source="builtin",
+            message=f"No indexed documents yet. Add .txt/.md files in {ws} and run 'index docs'.",
+        )
+
+    hits = idx.search(query)
+    if not hits:
+        return CommandOutcome(ok=True, status="doc_search", intent="search_docs", decision="ALLOW", route_source="builtin", message=f"No matches found for {query!r}.")
+
+    lines = [f"Found {len(hits)} document match(es) for {query!r}:"]
+    for i, h in enumerate(hits, start=1):
+        lines.append(f"  {i}. {h.rel_path}: {h.snippet}")
+    return CommandOutcome(ok=True, status="doc_search", intent="search_docs", decision="ALLOW", route_source="builtin", message="\n".join(lines))
 
 
 def _try_memory_command(
@@ -330,6 +404,8 @@ def handle_command(
     outcome_log_path: Optional[Path] = DEFAULT_OUTCOMES_LOG_PATH,
     probe_fn: Optional[Callable[[], Dict[int, str]]] = None,
     memory_path: Optional[Path] = None,
+    docs_dir: Optional[Path] = None,
+    docs_db_path: Optional[Path] = None,
 ) -> CommandOutcome:
     """Validates, routes (rule -> optional ML fallback), safety-checks, and executes one command."""
     stripped = (raw_text or "").strip()
@@ -368,6 +444,12 @@ def handle_command(
     mem_outcome = _try_memory_command(stripped, memory_path=memory_path, dry_run=dry_run)
     if mem_outcome is not None:
         return mem_outcome
+
+    doc_outcome = _try_doc_command(stripped, docs_dir=docs_dir, docs_db_path=docs_db_path, dry_run=dry_run)
+    if doc_outcome is not None:
+        if memory_path is not None and not dry_run:
+            MemoryStore(memory_path).record_history(stripped, doc_outcome.intent, doc_outcome.status)
+        return doc_outcome
 
     # 2. Exact rule matching first, then optional offline scikit-learn classifier fallback.
     spec, route_source, confidence, unknown_reason = _resolve_intent_with_fallback(

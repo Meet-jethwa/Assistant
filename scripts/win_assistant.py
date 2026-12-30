@@ -17,6 +17,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from agent.windows_assistant import (
+    DEFAULT_DOCS_DB_PATH,
+    DEFAULT_DOCS_WORKSPACE,
     DEFAULT_MEMORY_DB_PATH,
     DEFAULT_MIN_CONFIDENCE,
     DEFAULT_MODEL_PATH,
@@ -56,6 +58,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=DEFAULT_MEMORY_DB_PATH,
         help=f"SQLite memory DB path (default: {DEFAULT_MEMORY_DB_PATH}).",
     )
+    parser.add_argument(
+        "--docs-dir",
+        type=Path,
+        default=DEFAULT_DOCS_WORKSPACE,
+        help=f"Workspace folder locked for local doc search (default: {DEFAULT_DOCS_WORKSPACE}).",
+    )
+    parser.add_argument(
+        "--docs-db",
+        type=Path,
+        default=DEFAULT_DOCS_DB_PATH,
+        help=f"SQLite FTS5 doc search DB path (default: {DEFAULT_DOCS_DB_PATH}).",
+    )
     args = parser.parse_args(argv)
 
     interactive = not args.non_interactive
@@ -71,6 +85,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             model_path=args.model_path,
             min_confidence=args.threshold,
             memory_path=args.memory_path,
+            docs_dir=args.docs_dir,
+            docs_db_path=args.docs_db,
         )
         if outcome.message:
             print(outcome.message)
@@ -98,6 +114,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             model_path=args.model_path,
             min_confidence=args.threshold,
             memory_path=args.memory_path,
+            docs_dir=args.docs_dir,
+            docs_db_path=args.docs_db,
         )
         if outcome.message:
             print(outcome.message)

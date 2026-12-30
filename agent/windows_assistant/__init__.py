@@ -2,6 +2,14 @@
 agent/windows_assistant — Stage 1-2 local-first Windows command launcher (no LLM).
 """
 
+from agent.windows_assistant.doc_search import (
+    DEFAULT_DOCS_DB_PATH,
+    DEFAULT_DOCS_WORKSPACE,
+    DocSearchIndex,
+    IndexSummary,
+    SearchHit,
+    validate_workspace_dir,
+)
 from agent.windows_assistant.intent_model import (
     ALLOWED_INTENT_LABELS,
     DEFAULT_DATASET_PATH,
@@ -50,17 +58,22 @@ __all__ = [
     "CommandOutcome",
     "CommandSpec",
     "DEFAULT_DATASET_PATH",
+    "DEFAULT_DOCS_DB_PATH",
+    "DEFAULT_DOCS_WORKSPACE",
     "DEFAULT_MEMORY_DB_PATH",
     "DEFAULT_MIN_CONFIDENCE",
     "DEFAULT_MODEL_PATH",
     "DEFAULT_OUTCOMES_LOG_PATH",
     "DEFAULT_UNKNOWN_LOG_PATH",
+    "DocSearchIndex",
     "FAILED",
+    "IndexSummary",
     "LAUNCHED_UNVERIFIED",
     "LAUNCHED_VERIFIED",
     "MemoryStore",
     "ModelPrediction",
     "OfflineIntentClassifier",
+    "SearchHit",
     "TrainMetrics",
     "VerificationResult",
     "append_dataset_row",
@@ -76,5 +89,6 @@ __all__ = [
     "match_command",
     "train_intent_classifier",
     "validate_memory_entry",
+    "validate_workspace_dir",
     "verify_launch",
 ]
