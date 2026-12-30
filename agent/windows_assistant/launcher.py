@@ -31,6 +31,12 @@ from agent.windows_assistant.intent_model import (
     load_optional_classifier,
 )
 from agent.windows_assistant.memory import DEFAULT_MEMORY_DB_PATH, MemoryStore
+from agent.windows_assistant.ui_actions import (
+    draft_note_in_notepad,
+    focus_allowed_window,
+    list_open_windows,
+    probe_windows_backends,
+)
 from agent.windows_assistant.verifier import (
     DEFAULT_OUTCOMES_LOG_PATH,
     FAILED,
@@ -219,9 +225,69 @@ def format_help_text() -> str:
     lines.append("  - remember k = v     -> save a local non-secret fact in SQLite")
     lines.append("  - recall k / memory list / forget k / memory clear / history")
     lines.append("  - index docs / search <query>  -> offline FTS5 workspace search")
+    lines.append("  - list windows / focus <app> / draft note <text>  -> guarded UI")
     lines.append("  - help / status      -> show this command list")
     lines.append("  - exit / quit / q    -> close the assistant CLI")
     return "\n".join(lines)
+
+
+def _try_ui_command(
+    stripped: str,
+    *,
+    dry_run: bool,
+    interactive: bool,
+    backend: Optional[WindowsUIABackend],
+) -> Optional[CommandOutcome]:
+    lower = stripped.lower()
+    if not (
+        lower in {"list windows", "windows", "probe windows uia"}
+        or lower.startswith("focus ")
+        or lower.startswith("draft note ")
+    ):
+        return None
+
+    if dry_run:
+        return CommandOutcome(
+            ok=True,
+            status="dry_run",
+            intent="ui_action",
+            decision="ALLOW",
+            route_source="builtin",
+            message=f"[DRY-RUN] Would run Stage 6 UI action {stripped!r}.",
+        )
+
+    if lower in {"list windows", "windows"}:
+        res = list_open_windows()
+        return CommandOutcome(ok=res.ok, status="ui_action", intent="list_windows", decision="ALLOW", route_source="builtin", verification_status=res.status, message=res.message)
+
+    if lower == "probe windows uia":
+        info = probe_windows_backends()
+        return CommandOutcome(ok=True, status="ui_action", intent="probe_windows_uia", decision="ALLOW", route_source="builtin", message=json.dumps(info, indent=2))
+
+    if lower.startswith("focus "):
+        target = stripped[len("focus "):].strip()
+        res = focus_allowed_window(target)
+        return CommandOutcome(
+            ok=res.ok,
+            status="ui_action" if res.ok else ("blocked" if res.status == "BLOCKED" else "error"),
+            intent="focus_window",
+            decision=res.status if res.status == "BLOCKED" else "ALLOW",
+            route_source="builtin",
+            verification_status=res.status,
+            message=res.message,
+        )
+
+    text = stripped[len("draft note "):].strip()
+    res = draft_note_in_notepad(text, interactive=interactive, backend=backend)
+    return CommandOutcome(
+        ok=res.ok,
+        status="ui_action" if res.ok else ("cancelled" if res.status == "CANCELLED" else ("blocked" if res.status == "BLOCKED" else "error")),
+        intent="draft_note",
+        decision="CONFIRM" if res.status in {"VERIFIED", "CANCELLED"} else res.status,
+        route_source="builtin",
+        verification_status=res.status,
+        message=res.message,
+    )
 
 
 def _try_doc_command(
@@ -450,6 +516,12 @@ def handle_command(
         if memory_path is not None and not dry_run:
             MemoryStore(memory_path).record_history(stripped, doc_outcome.intent, doc_outcome.status)
         return doc_outcome
+
+    ui_outcome = _try_ui_command(stripped, dry_run=dry_run, interactive=interactive, backend=backend)
+    if ui_outcome is not None:
+        if memory_path is not None and not dry_run:
+            MemoryStore(memory_path).record_history(stripped, ui_outcome.intent, ui_outcome.status, ui_outcome.verification_status)
+        return ui_outcome
 
     # 2. Exact rule matching first, then optional offline scikit-learn classifier fallback.
     spec, route_source, confidence, unknown_reason = _resolve_intent_with_fallback(
