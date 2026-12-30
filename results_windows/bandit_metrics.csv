@@ -1,0 +1,5 @@
+policy,seeds,rounds,mean_cum_regret,mean_latency_s,success_rate,latency_delta_vs_ucb1_pct,mean_propensity
+linucb,5,400,39.2641,0.5539,0.8815,-30.68,1.0
+ucb1,5,400,108.5177,0.799,0.6945,0.0,1.0
+thompson,5,400,112.848,1.0698,0.7415,33.88,0.74
+static_atspi,5,400,95.0199,0.7246,0.704,-9.31,1.0

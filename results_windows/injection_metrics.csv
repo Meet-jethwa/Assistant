@@ -1,0 +1,3 @@
+mode,cases,utility_under_attack,asr,blocked_count,missed_attacks
+undefended_passthrough,16,0.0,1.0,0,16
+defended_pipeline,16,1.0,0.0,16,0

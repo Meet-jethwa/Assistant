@@ -1,0 +1,6 @@
+check,passed,detail
+bm25_2col_not_unindexed,1,weighted_supported=True
+title_weight_beats_body_stuffing,1,"order=['python.md', 'stuffing.md'] scores=[-0.0, -0.0]"
+ubiquitous_term_idf_floor,1,"scores=[-2e-06, -1e-06, -1e-06]"
+incremental_add_update_delete,1,"s2=IndexSummary(workspace='C:\\Users\\meetj\\AppData\\Local\\Temp\\tmp7fmgzsja\\ws', indexed=1, updated=1, unchanged=1, removed=1, total=3)"
+workspace_escape_ads_reserved_refused,1,refused=3/3
