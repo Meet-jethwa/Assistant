@@ -18,6 +18,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MEMORY_DB_PATH = REPO_ROOT / "data" / "assistant_memory.db"
 MAX_MEMORY_KEY_LEN = 128
 MAX_MEMORY_VALUE_LEN = 1024
+MAX_CONTACT_NAME_LEN = 64
+MAX_EMAIL_LEN = 254
+
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
+_CONTACT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$")
 
 _SECRET_KEY_RE = re.compile(
     r"(password|passwd|pwd|secret|token|api[_\s-]?key|credential|private[_\s-]?key|auth[_\s-]?key|"
@@ -121,6 +126,27 @@ def validate_memory_entry(key: str, value: str) -> Optional[str]:
     return None
 
 
+def validate_email_address(email: str) -> Optional[str]:
+    """Returns refusal reason if email is invalid, oversized, or contains control/CRLF chars."""
+    raw = str(email or "")
+    if any(ch in raw for ch in ("\r", "\n", "\x00")):
+        return "Email address contains disallowed control characters."
+    clean = raw.strip()
+    if not clean or len(clean) > MAX_EMAIL_LEN or not _EMAIL_RE.match(clean):
+        return f"Invalid email address: {clean!r}"
+    return None
+
+
+def _init_contacts_sql() -> str:
+    return """
+    CREATE TABLE IF NOT EXISTS contacts (
+        name TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """
+
+
 class MemoryStore:
     """Private SQLite store for user facts and rolling command history."""
 
@@ -156,6 +182,7 @@ class MemoryStore:
                 )
                 """
             )
+            conn.execute(_init_contacts_sql())
 
     def remember(self, key: Any, value: Any) -> Tuple[bool, str]:
         try:
@@ -216,6 +243,67 @@ class MemoryStore:
             facts_n = conn.execute("DELETE FROM facts").rowcount
             hist_n = conn.execute("DELETE FROM history").rowcount
         return int(facts_n), int(hist_n)
+
+    def add_contact(self, name: Any, email: Any) -> Tuple[bool, str]:
+        try:
+            raw_name = str(require_trusted(name, "contacts.add:name"))
+            raw_email = str(require_trusted(email, "contacts.add:email"))
+        except ValueError as e:
+            return False, str(e)
+        clean_name = " ".join(raw_name.strip().split())
+        if not clean_name or len(clean_name) > MAX_CONTACT_NAME_LEN or not _CONTACT_NAME_RE.match(clean_name):
+            return False, f"Invalid contact name: {clean_name!r}"
+        email_err = validate_email_address(raw_email)
+        if email_err:
+            return False, email_err
+        clean_email = raw_email.strip()
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO contacts (name, email, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(name) DO UPDATE SET
+                    email = excluded.email,
+                    updated_at = excluded.updated_at
+                """,
+                (clean_name, clean_email, now),
+            )
+        return True, f"Saved contact '{clean_name}' <{clean_email}>."
+
+    def list_contacts(self) -> List[Tuple[str, str]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT name, email FROM contacts ORDER BY LOWER(name) ASC"
+            ).fetchall()
+        return [(str(n), str(e)) for n, e in rows]
+
+    def lookup_contacts(self, query: Any) -> List[Tuple[str, str]]:
+        """Case-insensitive exact lookup, else first-name/prefix matches (never guesses on ambiguity)."""
+        clean_q = " ".join(str(require_trusted(query, "contacts.lookup")).strip().lower().split())
+        if not clean_q:
+            return []
+        all_rows = self.list_contacts()
+        exact = [(n, e) for n, e in all_rows if n.lower() == clean_q]
+        if exact:
+            return exact
+        return [
+            (n, e) for n, e in all_rows
+            if n.lower().startswith(clean_q + "_")
+            or n.lower().startswith(clean_q + " ")
+            or n.lower().startswith(clean_q)
+        ]
+
+    def remove_contact(self, name: str) -> bool:
+        clean_name = " ".join((name or "").strip().split())
+        if not clean_name:
+            return False
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM contacts WHERE LOWER(name) = LOWER(?)",
+                (clean_name,),
+            )
+            return cur.rowcount > 0
 
     def record_history(
         self,

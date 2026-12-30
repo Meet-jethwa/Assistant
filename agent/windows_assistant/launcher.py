@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from agent.platform.windows_uia import WindowsUIABackend
 from agent.safety import policy
 from agent.windows_assistant.calc_task import run_calculator_expression
+from agent.windows_assistant.gmail_draft import compose_gmail_draft, open_gmail_draft
 from agent.windows_assistant.doc_search import (
     DEFAULT_DOCS_DB_PATH,
     DEFAULT_DOCS_WORKSPACE,
@@ -362,6 +363,81 @@ def _try_doc_command(
     return CommandOutcome(ok=True, status="doc_search", intent="search_docs", decision="ALLOW", route_source="builtin", message="\n".join(lines))
 
 
+_GMAIL_DRAFT_RE = re.compile(
+    r"^(?:open\s+gmail\s+and\s+)?(?:write|draft|compose)\s+(?:an?\s+)?(?:e?mail)\s+to\s+([A-Za-z0-9._-]+)(?:\s+(?:about|regarding|for)\s+(.+))?$",
+    re.IGNORECASE,
+)
+
+
+def _try_contact_or_gmail_command(
+    stripped: str,
+    *,
+    memory_path: Optional[Path],
+    dry_run: bool,
+) -> Optional[CommandOutcome]:
+    lower = stripped.lower()
+    db_target = memory_path or DEFAULT_MEMORY_DB_PATH
+
+    if lower.startswith("add contact "):
+        parts = stripped[len("add contact "):].strip().split()
+        if len(parts) != 2:
+            return CommandOutcome(ok=False, status="contacts", intent="add_contact", route_source="builtin", message="Usage: add contact <name> <email>")
+        name, email = parts
+        if dry_run:
+            return CommandOutcome(ok=True, status="dry_run", intent="add_contact", decision="ALLOW", route_source="builtin", message=f"[DRY-RUN] Would save contact '{name}' <{email}>.")
+        ok, msg = MemoryStore(db_target).add_contact(name, email)
+        return CommandOutcome(ok=ok, status="contacts", intent="add_contact", decision="ALLOW" if ok else "BLOCK", route_source="builtin", message=msg)
+
+    if lower == "contacts":
+        if dry_run:
+            return CommandOutcome(ok=True, status="dry_run", intent="contacts", decision="ALLOW", route_source="builtin", message="[DRY-RUN] Would list saved contacts.")
+        rows = MemoryStore(db_target).list_contacts()
+        if not rows:
+            return CommandOutcome(ok=True, status="contacts", intent="contacts", decision="ALLOW", route_source="builtin", message="No contacts saved yet. Use: add contact <name> <email>")
+        lines = ["Saved contacts:"] + [f"  - {n} <{e}>" for n, e in rows]
+        return CommandOutcome(ok=True, status="contacts", intent="contacts", decision="ALLOW", route_source="builtin", message="\n".join(lines))
+
+    if lower.startswith("remove contact "):
+        name = stripped[len("remove contact "):].strip()
+        if dry_run:
+            return CommandOutcome(ok=True, status="dry_run", intent="remove_contact", decision="ALLOW", route_source="builtin", message=f"[DRY-RUN] Would remove contact '{name}'.")
+        removed = MemoryStore(db_target).remove_contact(name)
+        return CommandOutcome(ok=removed, status="contacts", intent="remove_contact", decision="ALLOW", route_source="builtin", message=f"Removed contact '{name}'." if removed else f"No contact named '{name}'.")
+
+    m = _GMAIL_DRAFT_RE.match(stripped)
+    if not m:
+        return None
+
+    target_name = m.group(1).strip()
+    topic = (m.group(2) or "quick note").strip()
+    matches = MemoryStore(db_target).lookup_contacts(target_name)
+    if not matches:
+        return CommandOutcome(ok=False, status="contacts", intent="gmail_draft", route_source="builtin", message=f"No contact found for '{target_name}'. Add one with: add contact {target_name} <email>")
+    if len(matches) > 1:
+        names = ", ".join(n for n, _ in matches)
+        return CommandOutcome(ok=False, status="contacts", intent="gmail_draft", route_source="builtin", message=f"Ambiguous contact '{target_name}': {names}. Please use the exact contact name.")
+
+    rec_name, rec_email = matches[0]
+    draft = compose_gmail_draft(to_email=rec_email, recipient_name=rec_name, topic=topic)
+    if not draft.ok:
+        return CommandOutcome(ok=False, status="blocked", intent="gmail_draft", decision="BLOCK", route_source="builtin", message=f"[BLOCKED] {draft.error}")
+
+    if dry_run:
+        note = " (truncated to fit URL limit)" if draft.truncated else ""
+        return CommandOutcome(ok=True, status="dry_run", intent="gmail_draft", decision="ALLOW", route_source="builtin", message=f"[DRY-RUN] Would open Gmail DRAFT (never auto-sent) to {draft.to} | su={draft.subject!r}{note}")
+
+    opened = open_gmail_draft(draft)
+    note = " Body was truncated to fit URL length cap." if draft.truncated else ""
+    return CommandOutcome(
+        ok=opened,
+        status="gmail_draft" if opened else "error",
+        intent="gmail_draft",
+        decision="ALLOW",
+        route_source="builtin",
+        message=(f"Opened Gmail draft tab for {draft.to} (draft-only; review and send manually).{note}" if opened else "[FAILED] Could not open browser for Gmail draft."),
+    )
+
+
 def _try_memory_command(
     stripped: str,
     *,
@@ -510,6 +586,10 @@ def handle_command(
             route_source="blocked",
             message=msg,
         )
+
+    cg_outcome = _try_contact_or_gmail_command(stripped, memory_path=memory_path, dry_run=dry_run)
+    if cg_outcome is not None:
+        return cg_outcome
 
     mem_outcome = _try_memory_command(stripped, memory_path=memory_path, dry_run=dry_run)
     if mem_outcome is not None:

@@ -29,6 +29,7 @@ from agent.windows_assistant.memory import (
     DEFAULT_MEMORY_DB_PATH,
     MemoryStore,
     redact_secrets,
+    validate_email_address,
     validate_memory_entry,
 )
 from agent.windows_assistant.taint import (
@@ -142,6 +143,7 @@ __all__ = [
     "require_trusted",
     "trusted_text",
     "untrusted_text",
+    "validate_email_address",
     "validate_memory_entry",
     "validate_workspace_dir",
     "verify_launch",
