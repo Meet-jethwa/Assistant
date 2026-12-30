@@ -71,10 +71,10 @@ def test_verify_launch_win11_calc_child_handoff_and_explorer_handoff():
     assert calc_res.pid == 7777
     assert calc_res.matched_image == "calculatorapp.exe"
 
-    # 2. explorer.exe hands off to already-running shell PID and stub exits 0
+    # 2. explorer.exe hands off to already-running shell PID (Windows 11 returns rc=0 or rc=1)
     clock2, sleep2 = _fake_clock(0.25)
     stub_exp = MagicMock()
-    stub_exp.poll.return_value = 0
+    stub_exp.poll.return_value = 1
     exp_res = verify_launch(
         "explorer.exe",
         {"ok": True, "pid": 8888},
@@ -86,6 +86,20 @@ def test_verify_launch_win11_calc_child_handoff_and_explorer_handoff():
     )
     assert exp_res.status == LAUNCHED_VERIFIED
     assert exp_res.pid == 1000
+
+    # 3. explorer.exe rc=1 with no running explorer.exe still reports FAILED
+    clock3, sleep3 = _fake_clock(0.5)
+    exp_fail = verify_launch(
+        "explorer.exe",
+        {"ok": True, "pid": 8889},
+        process=stub_exp,
+        pre_pids=set(),
+        timeout_s=1.0,
+        probe_fn=lambda: {},
+        clock_fn=clock3,
+        sleep_fn=sleep3,
+    )
+    assert exp_fail.status == FAILED
 
 
 def test_verify_launch_immediate_crash_returns_failed():

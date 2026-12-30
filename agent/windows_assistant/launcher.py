@@ -236,6 +236,7 @@ def _try_ui_command(
     *,
     dry_run: bool,
     interactive: bool,
+    confirm_fn: Optional[Callable[[Any, str], bool]] = None,
     backend: Optional[WindowsUIABackend],
 ) -> Optional[CommandOutcome]:
     lower = stripped.lower()
@@ -278,7 +279,8 @@ def _try_ui_command(
         )
 
     text = stripped[len("draft note "):].strip()
-    res = draft_note_in_notepad(text, interactive=interactive, backend=backend)
+    ui_confirm = (lambda r: confirm_fn(text, r)) if confirm_fn is not None else None
+    res = draft_note_in_notepad(text, interactive=interactive, confirm_fn=ui_confirm, backend=backend)
     return CommandOutcome(
         ok=res.ok,
         status="ui_action" if res.ok else ("cancelled" if res.status == "CANCELLED" else ("blocked" if res.status == "BLOCKED" else "error")),
@@ -517,7 +519,13 @@ def handle_command(
             MemoryStore(memory_path).record_history(stripped, doc_outcome.intent, doc_outcome.status)
         return doc_outcome
 
-    ui_outcome = _try_ui_command(stripped, dry_run=dry_run, interactive=interactive, backend=backend)
+    ui_outcome = _try_ui_command(
+        stripped,
+        dry_run=dry_run,
+        interactive=interactive,
+        confirm_fn=confirm_fn,
+        backend=backend,
+    )
     if ui_outcome is not None:
         if memory_path is not None and not dry_run:
             MemoryStore(memory_path).record_history(stripped, ui_outcome.intent, ui_outcome.status, ui_outcome.verification_status)

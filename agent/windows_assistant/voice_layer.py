@@ -1,12 +1,13 @@
 """
-agent/windows_assistant/voice_layer.py — Optional offline Windows voice TTS/STT layer (Stage 7).
+agent/windows_assistant/voice_layer.py — Offline Windows voice input + voice answer loop (Stage 7).
 
-- Text-to-Speech (TTS): Uses pyttsx3 if installed, else built-in Windows SAPI5
-  System.Speech via stdin (zero shell injection, zero cloud APIs, zero LLMs).
-- Speech-to-Text (STT): Supports optional local Vosk / Faster-Whisper WAV transcription
-  when installed, returning clean status when absent.
-- Every transcribed voice command routes strictly through handle_command(), preserving
-  all safety blocks, allowlists, and explicit [y/N] confirmation gates.
+- Speech-to-Text (STT): Built-in Windows System.Speech.Recognition mic input (offline, zero extra deps)
+  with optional local Vosk WAV support.
+- Text-to-Speech (TTS): Built-in Windows SAPI5 System.Speech via stdin (zero shell injection, zero COM crashes)
+  with pyttsx3 fallback on non-Windows or opt-in.
+- Interactive Voice Loop (`--voice`): Asks "What should I do?", listens on mic, routes every command
+  strictly through handle_command(), confirms risky actions aloud via spoken yes/no, and speaks replies
+  without relying on terminal output.
 """
 
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 import wave
 
 try:
@@ -34,7 +35,74 @@ except ImportError:
 
 
 _PATH_IN_MSG_RE = re.compile(r"[A-Za-z]:\\[^\s\)]+")
-_TAG_PREFIX_RE = re.compile(r"^\[(LAUNCHED_VERIFIED|LAUNCHED_UNVERIFIED|DRY-RUN|VERIFIED|UNVERIFIED|BLOCKED|CANCELLED|UNKNOWN|FAILED)\]\s*")
+_TAG_PREFIX_RE = re.compile(
+    r"^\[(LAUNCHED_VERIFIED|LAUNCHED_UNVERIFIED|DRY-RUN|VERIFIED|UNVERIFIED|BLOCKED|CANCELLED|UNKNOWN|FAILED)\]\s*"
+)
+
+DEFAULT_VOICE_PHRASES: Tuple[str, ...] = (
+    "open notepad",
+    "open calculator",
+    "launch calculator",
+    "start calculator",
+    "open calc",
+    "calculator",
+    "open explorer",
+    "open file explorer",
+    "open cmd",
+    "open command prompt",
+    "list windows",
+    "focus notepad",
+    "focus calculator",
+    "focus explorer",
+    "index docs",
+    "memory list",
+    "history",
+    "help",
+    "what can you do",
+    "exit",
+    "quit",
+    "stop",
+    "goodbye",
+)
+YES_NO_PHRASES: Tuple[str, ...] = ("yes", "yeah", "yep", "confirm", "proceed", "no", "nope", "cancel", "stop")
+AFFIRMATIVE_WORDS = {"yes", "yeah", "yep", "confirm", "proceed", "sure"}
+VOICE_STOP_PHRASES = {"stop listening", "goodbye", "bye", "exit", "quit", "stop"}
+
+_LISTEN_PS_SCRIPT = """
+$cfg = [Console]::In.ReadToEnd() | ConvertFrom-Json
+Add-Type -AssemblyName System.Speech
+$rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+try {
+    $choices = New-Object System.Speech.Recognition.Choices ([string[]]$cfg.choices)
+    $gb = New-Object System.Speech.Recognition.GrammarBuilder $choices
+    $gCmd = New-Object System.Speech.Recognition.Grammar $gb
+    $gCmd.Name = 'commands'
+    $gCmd.Priority = 1
+    $gCmd.Weight = 0.85
+    $rec.LoadGrammar($gCmd)
+    if (-not $cfg.choices_only) {
+        $gDict = New-Object System.Speech.Recognition.DictationGrammar
+        $gDict.Name = 'dictation'
+        $gDict.Priority = 0
+        $gDict.Weight = 0.15
+        $rec.LoadGrammar($gDict)
+    }
+    $rec.InitialSilenceTimeout = [TimeSpan]::FromSeconds([double]$cfg.timeout_s)
+    $rec.BabbleTimeout = [TimeSpan]::FromSeconds(4.0)
+    $rec.EndSilenceTimeout = [TimeSpan]::FromSeconds(0.6)
+    $rec.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromSeconds(0.8)
+    $rec.SetInputToDefaultAudioDevice()
+    $res = $rec.Recognize([TimeSpan]::FromSeconds([double]$cfg.timeout_s + 2.0))
+    if ($null -ne $res -and $res.Text) {
+        $minConf = if ($res.Grammar -and $res.Grammar.Name -eq 'commands') { 0.12 } else { 0.25 }
+        if ($res.Confidence -ge $minConf) {
+            Write-Output $res.Text.Trim()
+        }
+    }
+} finally {
+    $rec.Dispose()
+}
+""".strip()
 
 
 def format_for_speech(message: str) -> str:
@@ -42,22 +110,23 @@ def format_for_speech(message: str) -> str:
     cleaned = _TAG_PREFIX_RE.sub("", (message or "").strip())
     cleaned = _PATH_IN_MSG_RE.sub("local log", cleaned)
     cleaned = cleaned.split("|")[0].strip()
-    if len(cleaned) > 240:
-        cleaned = cleaned[:237].rstrip() + "..."
+    cleaned = " ".join(cleaned.splitlines())
+    if len(cleaned) > 260:
+        cleaned = cleaned[:257].rstrip() + "..."
     return cleaned
 
 
 def speak_text(
     text: str,
     *,
-    prefer_pyttsx3: bool = True,
+    prefer_pyttsx3: bool = False,
 ) -> Dict[str, Any]:
-    """Speaks text offline via pyttsx3 or Windows built-in System.Speech (stdin-only)."""
+    """Speaks text offline via Windows System.Speech SAPI5 (stdin-only) or pyttsx3."""
     spoken = format_for_speech(text)
     if not spoken:
         return {"ok": True, "backend": "none", "spoken": ""}
 
-    if prefer_pyttsx3 and HAS_PYTTSX3 and pyttsx3 is not None:
+    if (prefer_pyttsx3 or os.name != "nt") and HAS_PYTTSX3 and pyttsx3 is not None:
         try:
             eng = pyttsx3.init()
             eng.setProperty("rate", 165)
@@ -80,7 +149,7 @@ def speak_text(
                 input=spoken,
                 text=True,
                 capture_output=True,
-                timeout=20.0,
+                timeout=25.0,
                 shell=False,
                 check=False,
             )
@@ -93,13 +162,47 @@ def speak_text(
     return {"ok": False, "backend": "none", "error": "No offline TTS backend available", "spoken": spoken}
 
 
+def listen_from_mic(
+    *,
+    timeout_s: float = 10.0,
+    choices: Sequence[str] = DEFAULT_VOICE_PHRASES,
+    choices_only: bool = False,
+) -> Tuple[Optional[str], Optional[str]]:
+    """Listens once on the Windows microphone using built-in offline SAPI5 recognizer."""
+    if os.name != "nt":
+        return None, "Built-in SAPI5 microphone listening is only available on Windows."
+
+    cfg = json.dumps({
+        "timeout_s": max(1.0, float(timeout_s)),
+        "choices": list(choices),
+        "choices_only": bool(choices_only),
+    })
+    try:
+        res = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-Command", _LISTEN_PS_SCRIPT],
+            input=cfg,
+            text=True,
+            capture_output=True,
+            timeout=float(timeout_s) + 8.0,
+            shell=False,
+            check=False,
+        )
+        if res.returncode != 0:
+            err = res.stderr.strip() or f"Speech recognizer failed (exit={res.returncode})"
+            return None, err
+        transcript = " ".join((res.stdout or "").strip().split())
+        return (transcript or None), None
+    except Exception as e:
+        return None, f"Microphone listener failed: {e}"
+
+
 def transcribe_wav_offline(wav_path: str | Path, vosk_model_dir: Optional[str | Path] = None) -> Tuple[Optional[str], Optional[str]]:
     """Transcribes a 16kHz mono PCM WAV file offline via Vosk if installed."""
     p = Path(wav_path)
     if not p.exists():
         return None, f"Audio file not found: {p}"
     if not HAS_VOSK or vosk is None:
-        return None, "Offline STT ('vosk') is not installed; use text mode or install vosk + a local acoustic model."
+        return None, "Offline STT ('vosk') is not installed; use --voice on Windows or pass a local Vosk model."
 
     model_path = Path(vosk_model_dir) if vosk_model_dir else Path(os.environ.get("VOSK_MODEL_PATH", ""))
     if not str(model_path) or not model_path.exists():
@@ -136,13 +239,13 @@ def process_voice_transcript(
     *,
     handler_fn: Callable[..., Any],
     speak_enabled: bool = True,
-    speak_fn: Callable[[str], Dict[str, Any]] = speak_text,
+    speak_fn: Optional[Callable[[str], Dict[str, Any]]] = None,
     dry_run: bool = False,
     interactive: bool = True,
     **handler_kwargs: Any,
 ) -> VoiceTurnResult:
     """Routes voice transcript strictly through the exact same safety-gated handler."""
-    # Safety & confirmation gates are NEVER skipped for voice input
+    speak_impl = speak_fn or speak_text
     outcome = handler_fn(
         transcript,
         dry_run=dry_run,
@@ -151,5 +254,88 @@ def process_voice_transcript(
     )
     tts_res = None
     if speak_enabled and getattr(outcome, "message", ""):
-        tts_res = speak_fn(outcome.message)
+        tts_res = speak_impl(outcome.message)
     return VoiceTurnResult(transcript=transcript, outcome=outcome, tts_result=tts_res)
+
+
+def _voice_reply_text(outcome: Any) -> str:
+    if getattr(outcome, "status", None) == "help":
+        return (
+            "I can open Notepad, Calculator, Explorer, or Command Prompt, remember facts, "
+            "search your documents, and list or focus windows. What would you like me to do?"
+        )
+    if getattr(outcome, "status", None) == "unknown":
+        return "I did not recognize that command, so nothing was run."
+    return format_for_speech(getattr(outcome, "message", ""))
+
+
+def run_voice_loop(
+    *,
+    handler_fn: Callable[..., Any],
+    listen_fn: Optional[Callable[..., Tuple[Optional[str], Optional[str]]]] = None,
+    speak_fn: Optional[Callable[[str], Dict[str, Any]]] = None,
+    dry_run: bool = False,
+    timeout_s: float = 10.0,
+    max_empty_turns: int = 3,
+    show_text: bool = False,
+    **handler_kwargs: Any,
+) -> int:
+    """Conversational voice loop: asks what to do, confirms risky actions aloud, and speaks answers."""
+    listen_impl = listen_fn or listen_from_mic
+    speak_impl = speak_fn or speak_text
+
+    def _say(msg: str) -> None:
+        if show_text:
+            print(f"[Assistant]: {msg}")
+        speak_impl(msg)
+
+    def _voice_confirm(_target: Any, reason: str) -> bool:
+        _say(f"Confirmation required. {reason}. Say yes to confirm, or no to cancel.")
+        reply, err = listen_impl(timeout_s=6.0, choices=YES_NO_PHRASES, choices_only=True)
+        if show_text and reply:
+            print(f"[Voice Confirm]: {reply}")
+        if err or not reply:
+            return False
+        words = set(reply.strip().lower().split())
+        return bool(words.intersection(AFFIRMATIVE_WORDS))
+
+    _say("Windows assistant is ready. What should I do?")
+    empty_streak = 0
+
+    while True:
+        transcript, mic_err = listen_impl(timeout_s=timeout_s, choices=DEFAULT_VOICE_PHRASES, choices_only=False)
+        if mic_err:
+            _say(f"Microphone error: {mic_err}")
+            return 1
+
+        if not transcript:
+            empty_streak += 1
+            if empty_streak >= max_empty_turns:
+                _say("No command heard. Going to sleep. Goodbye.")
+                return 0
+            _say("I did not catch that. What should I do?")
+            continue
+
+        empty_streak = 0
+        if show_text:
+            print(f"[Voice You>]: {transcript}")
+
+        if transcript.strip().lower() in VOICE_STOP_PHRASES:
+            _say("Goodbye.")
+            return 0
+
+        outcome = handler_fn(
+            transcript,
+            dry_run=dry_run,
+            interactive=True,
+            confirm_fn=_voice_confirm,
+            **handler_kwargs,
+        )
+        if getattr(outcome, "status", None) == "exit":
+            _say("Goodbye.")
+            return 0
+
+        reply = _voice_reply_text(outcome)
+        if reply:
+            _say(reply)
+        _say("What next?")

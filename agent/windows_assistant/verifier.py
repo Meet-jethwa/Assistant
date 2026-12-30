@@ -95,6 +95,11 @@ def _check_alive_match(
     for r_pid, img in running.items():
         if img in expected and r_pid not in pre_pids:
             return r_pid, img, f"verified spawned process '{img}' (pid={r_pid})"
+    if rc in (0, 1) and exe_lower == "explorer.exe":
+        # On Windows 11, explorer.exe returns exit code 1 after handing a new window to the running shell.
+        for r_pid, img in running.items():
+            if img in expected:
+                return r_pid, img, f"verified running image '{img}' after Explorer shell handoff (pid={r_pid})"
     if rc == 0:
         for r_pid, img in running.items():
             if img in expected:
@@ -141,7 +146,8 @@ def verify_launch(
 
     while True:
         rc = process.poll() if process is not None and hasattr(process, "poll") else None
-        if isinstance(rc, int) and rc != 0:
+        explorer_handoff = exe_lower == "explorer.exe" and rc == 1
+        if isinstance(rc, int) and rc != 0 and not explorer_handoff:
             return VerificationResult(
                 status=FAILED,
                 executable=executable,
@@ -179,6 +185,13 @@ def verify_launch(
             )
 
         if elapsed >= timeout_s:
+            if explorer_handoff:
+                return VerificationResult(
+                    status=FAILED,
+                    executable=executable,
+                    pid=pid,
+                    reason="explorer exited with code 1 and no explorer.exe process was running",
+                )
             return VerificationResult(
                 status=LAUNCHED_UNVERIFIED,
                 executable=executable,
