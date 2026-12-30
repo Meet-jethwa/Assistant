@@ -1,4 +1,6 @@
 # Computer Agent Git Ignore
+.env
+sklearn-env/
 traces/
 results/*.tmp
 __pycache__/
