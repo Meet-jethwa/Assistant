@@ -95,7 +95,18 @@ _WIN_APP_ALIASES = {
     "explorer": ("explorer", "file explorer"),
 }
 
-ALLOWED_WINDOWS_EXECUTABLES = {"notepad", "notepad.exe", "explorer", "explorer.exe"}
+ALLOWED_WINDOWS_EXECUTABLES = {
+    "notepad",
+    "notepad.exe",
+    "explorer",
+    "explorer.exe",
+    "cmd",
+    "cmd.exe",
+    "calc",
+    "calc.exe",
+}
+_NO_ARGS_WINDOWS_EXECUTABLES = {"cmd", "cmd.exe", "calc", "calc.exe"}
+_CONSOLE_WINDOWS_EXECUTABLES = {"cmd", "cmd.exe"}
 
 
 def map_win_key(key: str) -> str:
@@ -335,7 +346,13 @@ class WindowsUIABackend(DesktopBackend):
             if exe not in ALLOWED_WINDOWS_EXECUTABLES:
                 return {"ok": False, "error": f"Executable '{exe}' not in Windows allowlist {sorted(ALLOWED_WINDOWS_EXECUTABLES)}"}
             cleaned_args = [a.strip("\"'") for a in args]
-            subprocess.Popen(cleaned_args, shell=False)
-            return {"ok": True, "command": cleaned_args}
+            if exe in _NO_ARGS_WINDOWS_EXECUTABLES and len(cleaned_args) > 1:
+                return {"ok": False, "error": f"Arguments are not permitted when launching '{exe}'"}
+            popen_kwargs: Dict[str, Any] = {"shell": False}
+            if exe in _CONSOLE_WINDOWS_EXECUTABLES:
+                # Open cmd.exe in a separate console window so it does not take over the assistant CLI.
+                popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            subprocess.Popen(cleaned_args, **popen_kwargs)
+            return {"ok": True, "command": cleaned_args, **({"creationflags": popen_kwargs["creationflags"]} if "creationflags" in popen_kwargs else {})}
         except Exception as e:
             return {"ok": False, "error": str(e)}

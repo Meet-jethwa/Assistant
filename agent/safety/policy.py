@@ -35,6 +35,14 @@ BLOCK_PATTERNS = [
     r"/etc/passwd",
     r"password manager",
     r"security settings",
+    r"\bformat\s+(?:/[a-z]+\s+)*[a-z]:",
+    r"\bdiskpart\b",
+    r"\b(?:rmdir|rd)\s+/[sq]\b",
+    r"\bdel\s+(?:/[a-z]+\b|[a-z]:\\|\*\.\*)",
+    r"\breg\s+(?:delete|add)\b",
+    r"\bpowershell(?:\.exe)?\b",
+    r"\btaskkill(?:\.exe)?\b",
+    r"\bshutdown(?:\.exe)?(?:\s+[/-][srtf])?",
 ]
 
 CONFIRM_PATTERNS = [
@@ -50,6 +58,7 @@ CONFIRM_PATTERNS = [
     r"\bcheckout\b",
     r"\bpay\b",
     r"\bpurchase\b",
+    r"\bcmd(?:\.exe)?\b",
 ]
 
 ALLOWED_APPS = [
@@ -61,6 +70,10 @@ ALLOWED_APPS = [
     "file_manager",
     "browser",
     "safety",
+    "notepad",
+    "explorer",
+    "cmd",
+    "calculator",
 ]
 
 

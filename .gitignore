@@ -8,3 +8,5 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+# Stage 1 local unknown command logs (never commit personal usage logs)
+data/unknown_commands.jsonl
