@@ -26,6 +26,7 @@ from agent.windows_assistant import (
     format_help_text,
     handle_command,
     load_optional_classifier,
+    voice_layer,
 )
 
 
@@ -70,14 +71,28 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=DEFAULT_DOCS_DB_PATH,
         help=f"SQLite FTS5 doc search DB path (default: {DEFAULT_DOCS_DB_PATH}).",
     )
+    parser.add_argument("--speak", action="store_true", help="Speak assistant answers offline via Windows SAPI5 / pyttsx3.")
+    parser.add_argument("--wav", type=Path, default=None, help="Transcribe a 16kHz mono WAV file offline via Vosk and run it.")
+    parser.add_argument("--vosk-model", type=Path, default=None, help="Path to local Vosk acoustic model directory.")
     args = parser.parse_args(argv)
 
     interactive = not args.non_interactive
     classifier = load_optional_classifier(args.model_path)
 
-    if args.once is not None:
+    command_to_run = args.once
+    if args.wav is not None:
+        transcript, stt_err = voice_layer.transcribe_wav_offline(args.wav, args.vosk_model)
+        if not transcript:
+            print(f"[VOICE ERROR] {stt_err}")
+            if args.speak and stt_err:
+                voice_layer.speak_text(stt_err)
+            return 1
+        print(f"[Voice Transcript]: {transcript}")
+        command_to_run = transcript
+
+    if command_to_run is not None:
         outcome = handle_command(
-            args.once,
+            command_to_run,
             dry_run=args.dry_run,
             interactive=interactive,
             log_path=args.log_path,
@@ -90,6 +105,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
         if outcome.message:
             print(outcome.message)
+            if args.speak:
+                voice_layer.speak_text(outcome.message)
         return 1 if outcome.status == "error" else 0
 
     mode_label = "DRY-RUN" if args.dry_run else "LIVE"
@@ -119,6 +136,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
         if outcome.message:
             print(outcome.message)
+            if args.speak:
+                voice_layer.speak_text(outcome.message)
         if outcome.status == "exit":
             return 0
 

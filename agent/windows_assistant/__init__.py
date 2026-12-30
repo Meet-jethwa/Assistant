@@ -59,6 +59,13 @@ from agent.windows_assistant.verifier import (
     log_action_outcome,
     verify_launch,
 )
+from agent.windows_assistant.voice_layer import (
+    VoiceTurnResult,
+    format_for_speech,
+    process_voice_transcript,
+    speak_text,
+    transcribe_wav_offline,
+)
 
 __all__ = [
     "ALLOWED_INTENT_LABELS",
@@ -86,11 +93,13 @@ __all__ = [
     "UIActionResult",
     "TrainMetrics",
     "VerificationResult",
+    "VoiceTurnResult",
     "append_dataset_row",
     "check_dangerous_input",
     "dataset_label_counts",
     "draft_note_in_notepad",
     "focus_allowed_window",
+    "format_for_speech",
     "format_help_text",
     "format_train_report",
     "handle_command",
@@ -101,7 +110,10 @@ __all__ = [
     "log_unknown_command",
     "match_command",
     "probe_windows_backends",
+    "process_voice_transcript",
+    "speak_text",
     "train_intent_classifier",
+    "transcribe_wav_offline",
     "validate_memory_entry",
     "validate_workspace_dir",
     "verify_launch",
